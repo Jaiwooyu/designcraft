@@ -21,6 +21,7 @@ from render_api.config import Settings
 from render_api.editorial_models import PolicyInput
 from render_api.editorial_service import EditorialService
 from render_api.editorial_store import Store
+from render_api.photo_nas import NasConnection
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -59,10 +60,20 @@ def png():
 
 
 def test_nas_import_registers_original_photo_once(api, monkeypatch):
-    monkeypatch.setenv("OKINEWS_NAS_ACCOUNT", "sample-account")
-    monkeypatch.setenv("OKINEWS_NAS_PASSWORD", "sample-password")
+    site_password = "synthetic-site-password"
+    monkeypatch.setenv("DESIGNCRAFT_ACCESS_USER", "editor")
+    monkeypatch.setenv("DESIGNCRAFT_ACCESS_PASSWORD", site_password)
+    logged_out = []
+
+    def login(self, account, password):
+        assert (account, password) == ("sample-account", "sample-password")
+        return NasConnection({}, "synthetic-nas-session")
+
+    def logout(self, connection):
+        logged_out.append(connection.sid)
 
     def list_photos(self, folder, offset, limit, *, subfolder=""):
+        assert self.connection.sid == "synthetic-nas-session"
         assert (folder, offset, limit) == ("1867호", 0, 100)
         if subfolder == "":
             return {"names": [], "folders": ["마을"], "next_offset": None}
@@ -78,12 +89,33 @@ def test_nas_import_registers_original_photo_once(api, monkeypatch):
 
     monkeypatch.setattr("render_api.photo_nas.PhotoNas.list_photos", list_photos)
     monkeypatch.setattr("render_api.photo_nas.PhotoNas.download", download)
+    monkeypatch.setattr("render_api.photo_nas.PhotoNas.login", login)
+    monkeypatch.setattr("render_api.photo_nas.PhotoNas.logout", logout)
 
-    with api() as (client, _):
+    with api(base_url="https://testserver") as (client, _):
+        assert client.get("/api/site-access").status_code == 401
+        assert client.get("/api/capabilities").status_code == 401
+        client.auth = ("editor", site_password)
+        assert client.get("/api/site-access").status_code == 204
         project = result(client.post("/api/projects", json={"name": "가상 신문"}), 201)
         base = f"/api/projects/{project['id']}"
         endpoint = base + "/imports/nas/photos"
+        session = base + "/imports/nas/session"
         folder = {"folder": "1867호"}
+        credentials = {"account": "sample-account", "password": "sample-password"}
+        assert client.get(endpoint, params=folder).status_code == 403
+        assert (
+            client.post(
+                session, json=credentials, headers={"Origin": "https://other.test"}
+            ).status_code
+            == 403
+        )
+        response = client.post(session, json=credentials)
+        assert result(response) == {"connected": True}
+        assert "HttpOnly" in response.headers["set-cookie"]
+        assert "Secure" in response.headers["set-cookie"]
+        assert "SameSite=strict" in response.headers["set-cookie"]
+        assert "synthetic-nas-session" not in response.headers["set-cookie"]
         invalid_path = client.get(endpoint, params={"folder": "../1867호"})
         assert invalid_path.status_code == 422
         root = result(client.get(endpoint, params=folder))
@@ -104,6 +136,11 @@ def test_nas_import_registers_original_photo_once(api, monkeypatch):
         article = {"title": "원고", "body": "본문", "photos": [{"asset_id": first["id"]}]}
         saved = result(client.post(base + "/articles", json=article), 201)
         assert saved["data"]["photos"][0]["asset_id"].replace("-", "") == first["id"]
+        assert result(client.delete(session)) == {"connected": False}
+        assert logged_out == ["synthetic-nas-session"]
+        assert client.get(endpoint, params=folder).status_code == 403
+        client.auth = None
+        assert client.get(f"/api/assets/{first['id']}/download").status_code == 401
 
 
 def setup_job(client, template_bytes=b"PK synthetic", with_photo=True, ad_slots=None):

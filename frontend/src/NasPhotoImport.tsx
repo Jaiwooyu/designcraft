@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { type Asset, type Run } from './api/client';
+import { useEffect, useRef, useState } from 'react';
+import { ApiError, type Asset, type Run } from './api/client';
 import { Field, FormError, useApi } from './components';
 
 type PhotoPage = { names: string[]; folders: string[]; next_offset: number | null };
@@ -17,12 +17,72 @@ export function NasPhotoImport({
   attach: (asset: Asset) => void;
 }) {
   const api = useApi();
-  const endpoint = '/api/projects/' + project + '/imports/nas/photos';
+  const nas = '/api/projects/' + project + '/imports/nas';
+  const endpoint = nas + '/photos';
+  const session = nas + '/session';
+  const account = useRef<HTMLInputElement>(null);
+  const password = useRef<HTMLInputElement>(null);
+  const [connected, setConnected] = useState(false);
+  const [checking, setChecking] = useState(true);
   const [folder, setFolder] = useState('');
   const [listing, setListing] = useState<{ subfolder: string; page: PhotoPage }>();
   const [selected, setSelected] = useState<SelectedPhoto[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    const controller = new AbortController();
+    api
+      .get<{ connected: boolean }>(session, controller.signal)
+      .then((state) => setConnected(state.connected))
+      .catch(() => {
+        if (!controller.signal.aborted) setError('NAS 연결 상태를 확인하지 못했습니다.');
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setChecking(false);
+      });
+    return () => controller.abort();
+  }, [api, session]);
+
+  function resetConnection() {
+    setConnected(false);
+    setListing(undefined);
+    setSelected([]);
+  }
+
+  async function connect() {
+    const id = account.current?.value.trim();
+    const input = password.current;
+    if (!id || !input?.value) {
+      setError('NAS 아이디와 비밀번호를 입력해주세요.');
+      return;
+    }
+    setLoading(true);
+    setError('');
+    const pending = api.send(session, { account: id, password: input.value });
+    input.value = '';
+    try {
+      await pending;
+      setConnected(true);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'NAS에 연결하지 못했습니다.');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function disconnect() {
+    setLoading(true);
+    setError('');
+    try {
+      await api.send(session, undefined, 'DELETE');
+      resetConnection();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'NAS 연결을 종료하지 못했습니다.');
+    } finally {
+      setLoading(false);
+    }
+  }
 
   async function listPhotos(subfolder = '', offset = 0) {
     const name = folder.trim();
@@ -43,6 +103,7 @@ export function NasPhotoImport({
         },
       }));
     } catch (cause) {
+      if (cause instanceof ApiError && cause.status === 403) resetConnection();
       setError(cause instanceof Error ? cause.message : 'NAS 폴더를 불러오지 못했습니다.');
     } finally {
       setLoading(false);
@@ -61,6 +122,11 @@ export function NasPhotoImport({
           attach(asset);
           setSelected((current) => current.filter((item) => item !== photo));
         } catch (cause) {
+          if (cause instanceof ApiError && cause.status === 403) {
+            resetConnection();
+            setError(cause.message);
+            return;
+          }
           const message = cause instanceof Error ? cause.message : '사진을 가져오지 못했습니다.';
           const path = photo.subfolder ? photo.subfolder + '/' + photo.name : photo.name;
           failures.push(path + ' · ' + message);
@@ -71,123 +137,162 @@ export function NasPhotoImport({
   }
 
   const parts = listing?.subfolder ? listing.subfolder.split('/') : [];
-  const disabled = busy || loading;
+  const disabled = busy || loading || checking;
 
   return (
     <details className="info-box">
       <summary>옥천신문 NAS에서 사진 가져오기</summary>
-      <Field
-        label="호수 폴더 이름"
-        hint="편집국공유문서 / 기사집배신 / 사진 아래의 호수 이름을 입력하세요. 예: 1867호"
-      >
-        <input
-          value={folder}
-          maxLength={255}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
-              event.preventDefault();
-              if (!disabled) void listPhotos();
-            }
-          }}
-          onChange={(event) => {
-            setFolder(event.target.value);
-            setListing(undefined);
-            setSelected([]);
-            setError('');
-          }}
-          disabled={disabled}
-        />
-      </Field>
-      <button
-        type="button"
-        className="btn button"
-        disabled={disabled || !folder.trim()}
-        onClick={() => void listPhotos()}
-      >
-        {loading ? 'NAS 목록을 가져오는 중…' : '사진 목록 보기'}
-      </button>
-      {listing && (
+      {checking ? (
+        <p className="hint">NAS 연결을 확인하는 중…</p>
+      ) : !connected ? (
+        <fieldset disabled={disabled}>
+          <legend>내 NAS 계정으로 연결</legend>
+          <Field label="NAS 아이디">
+            <input ref={account} maxLength={255} autoComplete="off" />
+          </Field>
+          <Field label="NAS 비밀번호">
+            <input
+              ref={password}
+              type="password"
+              maxLength={1024}
+              autoComplete="off"
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+                  event.preventDefault();
+                  if (!disabled) void connect();
+                }
+              }}
+            />
+          </Field>
+          <button type="button" className="btn button" onClick={() => void connect()}>
+            NAS 연결
+          </button>
+        </fieldset>
+      ) : (
         <>
-          <nav aria-label="현재 NAS 폴더">
-            {[folder.trim(), ...parts].map((name, index) => (
-              <button
-                key={index}
-                type="button"
-                className="btn button small"
-                aria-current={index === parts.length ? 'location' : undefined}
-                disabled={disabled || index === parts.length}
-                onClick={() => void listPhotos(parts.slice(0, index).join('/'))}
-              >
-                {name}
-              </button>
-            ))}
-          </nav>
-          {listing.page.folders.length > 0 && (
-            <fieldset>
-              <legend>하위 폴더</legend>
-              {listing.page.folders.map((name) => (
-                <button
-                  key={name}
-                  type="button"
-                  className="btn button small"
-                  disabled={disabled}
-                  onClick={() => void listPhotos([...parts, name].join('/'))}
-                >
-                  {name}
-                </button>
-              ))}
-            </fieldset>
-          )}
-          <fieldset>
-            <legend>가져올 사진</legend>
-            {listing.page.names.length === 0 && listing.page.next_offset === null && (
-              <p>이 위치에 직접 저장된 JPG·PNG 사진이 없습니다.</p>
-            )}
-            {listing.page.names.map((name) => {
-              const photo = selected.find(
-                (item) => item.subfolder === listing.subfolder && item.name === name,
-              );
-              return (
-                <label className="check-line" key={name}>
-                  <input
-                    type="checkbox"
-                    checked={!!photo}
-                    disabled={disabled}
-                    onChange={(event) => {
-                      const checked = event.target.checked;
-                      setSelected((current) =>
-                        checked
-                          ? [...current, { subfolder: listing.subfolder, name }]
-                          : current.filter((item) => item !== photo),
-                      );
-                    }}
-                  />
-                  {name}
-                </label>
-              );
-            })}
-          </fieldset>
-          {listing.page.next_offset !== null && (
-            <button
-              type="button"
-              className="btn button"
+          <p className="hint">NAS 연결은 15분 뒤 만료됩니다.</p>
+          <button
+            type="button"
+            className="btn button small"
+            disabled={disabled}
+            onClick={() => void disconnect()}
+          >
+            NAS 연결 끊기
+          </button>
+          <Field
+            label="호수 폴더 이름"
+            hint="편집국공유문서 / 기사집배신 / 사진 아래의 호수 이름을 입력하세요. 예: 1867호"
+          >
+            <input
+              value={folder}
+              maxLength={255}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+                  event.preventDefault();
+                  if (!disabled) void listPhotos();
+                }
+              }}
+              onChange={(event) => {
+                setFolder(event.target.value);
+                setListing(undefined);
+                setSelected([]);
+                setError('');
+              }}
               disabled={disabled}
-              onClick={() => void listPhotos(listing.subfolder, listing.page.next_offset ?? 0)}
-            >
-              목록 더 보기
-            </button>
-          )}
-          {selected.some((photo) => photo.subfolder !== listing.subfolder) && (
-            <p className="hint">다른 폴더에서 선택한 사진도 함께 가져옵니다.</p>
-          )}
+            />
+          </Field>
           <button
             type="button"
             className="btn button"
-            disabled={disabled || !selected.length}
-            onClick={() => void importSelected()}
+            disabled={disabled || !folder.trim()}
+            onClick={() => void listPhotos()}
           >
-            선택한 사진 가져오기{selected.length ? ' (' + selected.length + '장)' : ''}
+            {loading ? 'NAS 목록을 가져오는 중…' : '사진 목록 보기'}
           </button>
+          {listing && (
+            <>
+              <nav aria-label="현재 NAS 폴더">
+                {[folder.trim(), ...parts].map((name, index) => (
+                  <button
+                    key={index}
+                    type="button"
+                    className="btn button small"
+                    aria-current={index === parts.length ? 'location' : undefined}
+                    disabled={disabled || index === parts.length}
+                    onClick={() => void listPhotos(parts.slice(0, index).join('/'))}
+                  >
+                    {name}
+                  </button>
+                ))}
+              </nav>
+              {listing.page.folders.length > 0 && (
+                <fieldset>
+                  <legend>하위 폴더</legend>
+                  {listing.page.folders.map((name) => (
+                    <button
+                      key={name}
+                      type="button"
+                      className="btn button small"
+                      disabled={disabled}
+                      onClick={() => void listPhotos([...parts, name].join('/'))}
+                    >
+                      {name}
+                    </button>
+                  ))}
+                </fieldset>
+              )}
+              <fieldset>
+                <legend>가져올 사진</legend>
+                {listing.page.names.length === 0 && listing.page.next_offset === null && (
+                  <p>이 위치에 직접 저장된 JPG·PNG 사진이 없습니다.</p>
+                )}
+                {listing.page.names.map((name) => {
+                  const photo = selected.find(
+                    (item) => item.subfolder === listing.subfolder && item.name === name,
+                  );
+                  return (
+                    <label className="check-line" key={name}>
+                      <input
+                        type="checkbox"
+                        checked={!!photo}
+                        disabled={disabled}
+                        onChange={(event) => {
+                          const checked = event.target.checked;
+                          setSelected((current) =>
+                            checked
+                              ? [...current, { subfolder: listing.subfolder, name }]
+                              : current.filter((item) => item !== photo),
+                          );
+                        }}
+                      />
+                      {name}
+                    </label>
+                  );
+                })}
+              </fieldset>
+              {listing.page.next_offset !== null && (
+                <button
+                  type="button"
+                  className="btn button"
+                  disabled={disabled}
+                  onClick={() => void listPhotos(listing.subfolder, listing.page.next_offset ?? 0)}
+                >
+                  목록 더 보기
+                </button>
+              )}
+              {selected.some((photo) => photo.subfolder !== listing.subfolder) && (
+                <p className="hint">다른 폴더에서 선택한 사진도 함께 가져옵니다.</p>
+              )}
+              <button
+                type="button"
+                className="btn button"
+                disabled={disabled || !selected.length}
+                onClick={() => void importSelected()}
+              >
+                선택한 사진 가져오기{selected.length ? ' (' + selected.length + '장)' : ''}
+              </button>
+            </>
+          )}
         </>
       )}
       <FormError message={error} />

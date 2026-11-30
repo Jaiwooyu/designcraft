@@ -10,11 +10,31 @@ from render_api.photo_nas import (
     API_NAMES,
     ORIGIN,
     PHOTO_ROOT,
+    NasConnection,
     NasError,
     NasLimitError,
+    NasSessions,
     PhotoNas,
     valid_name,
 )
+
+
+class TestNasSessions(unittest.TestCase):
+    def test_project_scope_expiration_and_logout(self):
+        sessions = NasSessions()
+        connection = NasConnection({}, "private-nas-sid")
+        with patch("render_api.photo_nas.time.monotonic", return_value=100):
+            token, previous = sessions.open("project", None, connection)
+            self.assertIsNone(previous)
+            self.assertNotEqual(token, connection.sid)
+            self.assertIs(sessions.get("project", token), connection)
+            self.assertIsNone(sessions.get("other-project", token))
+            self.assertIsNone(sessions.close("other-project", token))
+            self.assertIs(sessions.close("project", token), connection)
+            self.assertIsNone(sessions.get("project", token))
+            token, _ = sessions.open("project", None, connection)
+        with patch("render_api.photo_nas.time.monotonic", return_value=1000):
+            self.assertIsNone(sessions.get("project", token))
 
 
 class TestPhotoNas(unittest.TestCase):

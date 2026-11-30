@@ -20,6 +20,9 @@
 		file_server
 	}
 	handle {
+		forward_auth backend:8000 {
+			uri /api/site-access
+		}
 		root * /srv
 		header Cache-Control no-cache
 		try_files {path} /index.html

@@ -20,6 +20,7 @@ from .editorial_api import editorial_router
 from .editorial_service import EditorialService
 from .jobs import CapacityError, JobConflict, JobManager
 from .models import Artifact, RenderJob, RenderOptions
+from .site_access import SiteAccess, SiteAccessMiddleware
 from .uploads import CHUNK, InvalidPackage, unpack
 
 ERROR_DETAILS = {
@@ -151,9 +152,11 @@ def create_app(
     settings = settings or Settings.from_env()
     manager = manager or JobManager(settings)
     editorial = EditorialService(settings, engine=editorial_engine, planner=planner)
+    site_access = SiteAccess(settings.data_dir)
 
     @asynccontextmanager
     async def lifespan(app):
+        await run_in_threadpool(site_access.start)
         await run_in_threadpool(manager.start)
         try:
             await run_in_threadpool(editorial.start)
@@ -178,6 +181,12 @@ def create_app(
 
     @app.exception_handler(RequestValidationError)
     async def validation_error(request, error):
+        if request.url.path.endswith("/imports/nas/session"):
+            return JSONResponse(
+                {"detail": "NAS 아이디와 비밀번호 입력을 확인해주세요."},
+                status_code=422,
+                headers={"Cache-Control": "no-store"},
+            )
         if request.url.path.startswith("/api/model-connection"):
             # FastAPI's default validation response includes rejected input values.
             return JSONResponse(
@@ -194,6 +203,7 @@ def create_app(
             allow_methods=["GET", "POST", "PUT", "DELETE"],
             allow_headers=["Authorization", "Content-Type"],
         )
+    app.add_middleware(SiteAccessMiddleware, access=site_access)
     app.state.editorial = editorial
     router = APIRouter(tags=["renders"])
 
@@ -389,5 +399,5 @@ def create_app(
         return Response(status_code=204)
 
     app.include_router(router)
-    app.include_router(editorial_router(editorial))
+    app.include_router(editorial_router(editorial, site_access))
     return app
