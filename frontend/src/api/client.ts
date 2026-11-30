@@ -65,13 +65,10 @@ export class ApiError extends Error {
 }
 
 export class ApiClient {
-  constructor(private token = '') {}
-
   async response(path: string, init: RequestInit = {}) {
     if (!/^\/(api(?:\/|$)|renders(?:\/|$)|healthz$)/.test(path))
       throw new Error('허용되지 않은 API 경로입니다.');
     const headers = new Headers(init.headers);
-    if (this.token) headers.set('Authorization', `Bearer ${this.token}`);
     let response: Response;
     try {
       response = await fetch(path, {
@@ -81,17 +78,15 @@ export class ApiClient {
       });
     } catch (error) {
       if (init.signal?.aborted) throw error;
-      throw new Error('서버에 연결할 수 없습니다. 백엔드 실행 상태와 연결 설정을 확인해주세요.');
+      throw new Error('서버에 연결할 수 없습니다. 백엔드 실행 상태를 확인해주세요.');
     }
     if (!response.ok) {
       const body = await response.json().catch(() => ({}));
       const fallback = `서버가 요청을 처리하지 못했습니다 (HTTP ${response.status}). 백엔드 상태를 확인해주세요.`;
       const message =
-        response.status === 401
-          ? 'API 인증이 필요합니다. 연결 설정에서 토큰을 입력해주세요.'
-          : response.status === 409
-            ? `다른 작업으로 상태가 바뀌었거나 현재 상태에서 실행할 수 없습니다. 새로고침 후 확인해주세요. ${detail(body.detail)}`
-            : detail(body.detail || (Object.keys(body).length ? body : fallback));
+        response.status === 409
+          ? `다른 작업으로 상태가 바뀌었거나 현재 상태에서 실행할 수 없습니다. 새로고침 후 확인해주세요. ${detail(body.detail)}`
+          : detail(body.detail || (Object.keys(body).length ? body : fallback));
       throw new ApiError(response.status, message);
     }
     return response;

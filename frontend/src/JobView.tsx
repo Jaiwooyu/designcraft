@@ -65,6 +65,7 @@ export function JobView({
   busy,
   back,
   onDirty,
+  connectModel,
 }: {
   job: Job;
   caps: Capabilities | null;
@@ -72,6 +73,7 @@ export function JobView({
   busy: boolean;
   back: () => void;
   onDirty: (dirty: boolean) => void;
+  connectModel: () => void;
 }) {
   const api = useApi();
   const [number, setNumber] = useState(0);
@@ -169,7 +171,13 @@ export function JobView({
         </div>
       )}
       {job.data.status === 'awaiting_plan' && (
-        <PlanPanel job={job} configured={!!caps?.model.configured} run={run} busy={busy} />
+        <PlanPanel
+          job={job}
+          configured={!!caps?.model.configured}
+          run={run}
+          busy={busy}
+          connectModel={connectModel}
+        />
       )}
       {job.data.status === 'awaiting_input' && <Questions job={job} run={run} busy={busy} />}
       {active && (
@@ -382,11 +390,13 @@ function PlanPanel({
   configured,
   run,
   busy,
+  connectModel,
 }: {
   job: Job;
   configured: boolean;
   run: Run;
   busy: boolean;
+  connectModel: () => void;
 }) {
   const api = useApi();
   const [plan, setPlan] = useState('');
@@ -401,16 +411,21 @@ function PlanPanel({
         </span>
         <div>
           <h2>
-            {configured ? '자동 편집을 시작할 준비가 됐습니다.' : '배치 계획을 기다리고 있습니다.'}
+            {configured ? '자동 편집을 시작할 준비가 됐습니다.' : '편집 모델을 연결해주세요.'}
           </h2>
           <p>
             {configured
               ? '연결된 모델이 원고와 이번 작업의 정책을 바탕으로 배치 계획을 작성합니다.'
-              : '아직 모델이 연결되지 않았습니다. 편집 자료를 받아 외부에서 작성한 배치 계획을 제출할 수 있습니다.'}
+              : 'OpenAI 또는 Anthropic API 키를 연결하면 이 지면의 자동 편집을 시작할 수 있습니다.'}
           </p>
         </div>
       </div>
       <div className="plan-actions">
+        {!configured && (
+          <button className="btn button primary" disabled={busy} onClick={connectModel}>
+            API 키 연결하기
+          </button>
+        )}
         {configured && (
           <button
             className="btn button primary"

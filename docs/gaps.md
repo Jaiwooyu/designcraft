@@ -29,17 +29,21 @@
   remain operator responsibilities. Container limits do not replace a per-document sandbox.
 
 - The local [web frontend](../frontend/README.md) now covers the automatic-layout/revision/PDF
-  review workflow. Without a provider adapter, users submit structured plans; there is no freeform
+  review workflow. OpenAI and Anthropic keys can be connected in the UI; without a key,
+  users submit structured plans. There is no freeform
   drag-and-drop editing canvas. Review verdicts are user-authored evidence, not independent
   certification. Counts of in-progress/review jobs explicitly refer to loaded records; lists
   support loading more. PDF display relies on the browser's viewer, with PDF-derived PNGs and
-  authenticated downloads also available. The shared API token is held in memory and must be
-  reentered after a reload. Account/organization auth remains outside this work.
+  downloads also available. Account/organization auth remains outside this work.
 
 - The optional [editorial HTTP wrapper](../backend/README.md) is a single-tenant local
-  service with a shared token, not an OS sandbox or deployed multi-user application.
-  No model is configured by default: jobs await structured plans, and provider adapters must
-  enforce network deadlines. It analyzes source IDML observations/graphs; cross-issue guide
+  service, not an OS sandbox or deployed multi-user application.
+  No model is configured by default. Optional OpenAI/Anthropic adapters verify model/key access
+  before saving, use fixed HTTPS hosts, bound response/context sizes and enforce network deadlines.
+  Keys persist in a private server file (not encrypted at rest), outside resource/download trees;
+  server-volume permissions and backups remain operator responsibilities. Model requests send
+  article text, template geometry and editing instructions to the selected provider; there is no
+  autonomous visual review/retry loop. It analyzes source IDML observations/graphs; cross-issue guide
   aggregation remains in the existing scripts. PDF OCR is not implemented.
   Native preflight and source-text preservation cannot certify natural-language policy or
   visual quality; the API records a user's PDF review evidence separately. Template names and

@@ -34,7 +34,6 @@ uv sync --project backend --locked
 
 $env:DESIGNCRAFT_CLI_BIN = 'target/debug/designcraft-cli.exe'
 $env:IDML_RENDER_BIN = 'target/debug/idml-render.exe'
-$env:IDML_API_TOKEN = '<choose-a-local-token>'
 uv run --project backend --locked python -m render_api
 ```
 

@@ -1,5 +1,11 @@
 # IDML renderer roadmap
 
+- 2026-11-30: added server-side OpenAI/Anthropic API-key settings and bounded structured-plan
+  adapters. The web editor can verify/save, switch and remove provider keys; credentials stay
+  outside resources, job snapshots and downloads. Plans receive native template geometry and
+  explicit user policy, then pass existing source-preservation and rendering checks. Native
+  renderer behavior is unchanged; PDF/editorial review remains user-authored.
+
 - 2026-11-30: added article/photo folder ZIP import to the web editor, including bounded
   TXT, DOCX, HWP 5.x and HWPX body extraction in a timed worker, conservative photo
   association and atomic registration. Common project fonts (TTF/OTF or font ZIPs) now

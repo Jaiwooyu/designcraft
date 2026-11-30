@@ -1,18 +1,14 @@
 # Docker + Caddy 실행
 
 저장소 루트에서 실행합니다. Docker Engine/Desktop의 Linux 컨테이너와 Docker Compose
-2.24.4 이상, 토큰 생성용 Python 3.11 이상이 필요합니다. 서버 배포나 DNS 변경은 자동 수행하지 않습니다.
+2.24.4 이상이 필요합니다. 서버 배포나 DNS 변경은 자동 수행하지 않습니다.
 
 ```powershell
-python -X pycache_prefix=tmp/pycache deploy/init_token.py
 docker compose config --quiet
 docker compose up -d --build --wait
 ```
 
-`http://127.0.0.1:8080`을 엽니다. `deploy/secrets/api-token`의 내용을 웹 화면의
-**연결 설정**에 입력합니다. 이 파일은 Git과 Docker 빌드 컨텍스트에서 제외되며 생성기는
-기존 값을 덮어쓰지 않습니다. 빈 파일, 잘못된 토큰 파일, 파일 누락 시 백엔드는 시작하지 않습니다.
-토큰은 브라우저 메모리에만 보관되므로 새로고침 후 다시 입력해야 합니다.
+`http://127.0.0.1:8080`을 엽니다.
 다른 로컬 포트가 필요하면 `.env.example`을 `.env`로 복사하고 `HTTP_PORT`를 변경합니다.
 
 첫 빌드는 의존성을 다운로드하고 네이티브 CLI와 렌더러를 컴파일하므로 시간이 필요합니다.
@@ -86,16 +82,7 @@ docker compose -f compose.yaml -f deploy/compose.https.yaml up -d --build --wait
 `-f` 조합을 사용합니다. 도메인이 주어지면 Caddy가 인증서 발급·갱신과 HTTP→HTTPS 리다이렉트를
 처리합니다. 인증서 발급에는 DNS, 외부 연결 및 CA 조건이 필요합니다.
 [Caddy Automatic HTTPS](https://caddyserver.com/docs/automatic-https)를 참고합니다.
-공유 토큰을 아는 사람은 같은 작업 공간을 사용하므로 단일 팀의 신뢰된 사용자 범위로 운영합니다.
-
-## 토큰 교체와 업데이트
-
-`deploy/secrets/api-token`을 한 줄 ASCII 토큰으로 안전하게 교체한 뒤
-`docker compose up -d --force-recreate backend`로 다시 읽힙니다. 토큰 값을 명령 인자나 로그에 넣지 않습니다.
-생성기는 Linux에서 secret 디렉터리를 0700으로 만들고, 파일은 비 root 컨테이너가 bind mount로
-읽을 수 있게 0644로 만듭니다. 기존 디렉터리의 권한은 바꾸지 않으며 0700이 아니면 생성을 중단합니다.
-Windows에서는 secret 폴더의 ACL을 본인과 Docker가 읽을 수 있는 범위로 제한합니다.
-Compose 로컬 secret은 암호화 저장소가 아닌 파일 mount입니다.
+## 업데이트
 
 소스 업데이트 후 `docker compose up -d --build --wait`로 재빌드합니다. 먼저 볼륨을 백업하고,
 실행 중인 편집 작업이 끝난 뒤 교체합니다. 이미지 레지스트리 게시나 서버 배포는 수행하지 않습니다.

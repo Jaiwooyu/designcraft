@@ -7,8 +7,8 @@ Docker·Caddy 구성은 [배포 안내](../deploy/README.md)에 있습니다.
 전체 구조는 [웹 모노레포 안내](../WEB.md)에 정리되어 있습니다.
 기존 `feat/fastapi-render-wrapper`의 렌더 작업 API를 가져와 확장했습니다.
 
-모델/API 키는 필요하지 않습니다. 기본 편집 작업은 `awaiting_plan`에서 대기합니다.
-모델 어댑터를 주입하거나 구조화된 배치 계획을 제출하면 실제 네이티브 편집을 실행합니다.
+연결 설정에서 OpenAI 또는 Anthropic(Claude) API 키를 등록하면 자동 배치 계획을 요청할 수 있습니다.
+키가 없으면 기본 편집 작업은 `awaiting_plan`에서 대기하며 구조화된 계획을 직접 제출할 수 있습니다.
 모델이 없는 상태를 편집 성공으로 처리하지 않습니다.
 
 ## 실행
@@ -24,7 +24,6 @@ uv sync --project backend --locked
 
 $env:DESIGNCRAFT_CLI_BIN = "$PWD/target/debug/designcraft-cli.exe"
 $env:IDML_RENDER_BIN = "$PWD/target/debug/idml-render.exe"
-$env:IDML_API_TOKEN = '<choose-a-local-token>'
 $env:IDML_API_CORS_ORIGINS = 'http://localhost:5173'
 # 선택: 외부 폰트 디렉터리. 폰트 파일을 Git에 추가하지 않습니다.
 # $env:IDML_FONT_DIR = "$PWD/test/fonts"
@@ -45,8 +44,6 @@ Linux/macOS에서는 실행 파일의 `.exe`를 제외합니다.
 | `IDML_API_FINAL_DIR` | test/output/web-editorial: 채택한 최종 ZIP |
 | `IDML_EDITORIAL_POLICY` | corpus/editorial-rules.txt: 프로젝트 정책이 없을 때 읽는 사용자 원문 |
 | `IDML_FONT_DIR` | 외부 폰트 디렉터리; 생략 가능 |
-| `IDML_API_TOKEN` | 설정하면 /api 및 /renders 전체에 토큰 인증 |
-| `IDML_API_TOKEN_FILE` | 토큰 파일 경로. 4096 bytes 이하의 한 줄 ASCII 토큰, TOKEN과 동시 지정 불가. 읽기 실패·빈 파일은 시작 오류 |
 | `IDML_API_CORS_ORIGINS` | 쉼표로 구분한 정확한 프론트엔드 origin; 기본 허용 없음 |
 | `IDML_API_RENDER_WORKERS` | 렌더 큐와 편집 큐 각각 1개 작업자, 최대 8 |
 | `IDML_API_MAX_JOBS` | 각 큐의 작업 한도 16 |
@@ -66,6 +63,27 @@ Linux/macOS에서는 실행 파일의 `.exe`를 제외합니다.
 `IDML_API_DATA_DIR`에는 원본 업로드도 있으므로 서버 사용 중 임의로 지우지 않습니다.
 
 ## 프론트엔드 연결 순서
+
+웹의 **연결 설정 → 편집 모델**에서 제공자와 키를 입력하고 **저장하고 연결 확인**을 누릅니다.
+기본 모델은 OpenAI `gpt-5.4-mini`, Anthropic `claude-sonnet-5-5`이며 모델 ID를 변경할 수 있습니다.
+연결 확인은 모델 조회만 수행하며 기사 전송이나 텍스트 생성은 하지 않습니다.
+실제 자동 편집 요청은 기사 원문·지침·명시적 사용자 정책과 네이티브 템플릿 좌표를 전송합니다.
+기존 원문 보존·광고 영역·스키마 검증과 PDF 검수 과정은 계속 적용됩니다.
+
+- `GET /api/model-connection`: 버전, 활성 제공자/모델, 제공자별 키 존재 여부만 반환합니다.
+- `PUT /api/model-connection`: `{expected_version, provider, model, api_key}`로 연결을 확인한 뒤 저장합니다.
+  `provider`는 `openai`/`anthropic`입니다. `api_key: null`은 해당 제공자의 저장된 키를 재사용합니다.
+  확인에 실패하면 기존 연결을 유지합니다. 제공자별 키를 각각 보관하고 하나를 활성화합니다.
+- `DELETE /api/model-connection/{provider}?expected_version=N`: 해당 키를 삭제합니다.
+  활성 제공자를 삭제하면 연결이 해제되며 다른 제공자를 명시적으로 선택할 수 있습니다.
+
+키는 `IDML_API_DATA_DIR/model-connection.json`에
+원자적으로 저장되고 재시작 후 복원됩니다. 이 파일은 평문 비밀 파일로, 서버 볼륨 권한과 백업을
+관리해야 합니다. 리소스·작업 스냅샷·다운로드·브라우저 저장소에는 넣지 않습니다.
+제공자 요청은 고정 HTTPS 호스트, 60초 응답 기한, 2 MiB 응답/1 MiB 편집 입력 한도를 사용하며,
+자동 재시도는 하지 않습니다. 한 번에 하나의 배치 계획만 요청하며 실패 시 계획 대기 상태를 유지합니다.
+프로토콜: [OpenAI API](https://developers.openai.com/api/reference/resources/responses/methods/create),
+[Claude API](https://platform.claude.com/docs/en/build-with-claude/structured-outputs).
 
 모든 JSON 변경 요청은 알 수 없는 필드를 거부합니다. UUID는 문자열로 전달합니다.
 조회 응답은 `id`, `project_id`, `kind`, `version`, `created_at`, `updated_at`, `data`로 구성됩니다.
@@ -209,7 +227,7 @@ app = create_app(planner=MyPlanner())
 
 ## 범위와 한계
 
-단일 사용자/공유 토큰 인증의 로컬 서비스입니다. 사용자 계정·조직 격리·배포·외부 모델 연결은 포함하지 않습니다.
+로컬 워크스페이스 서비스입니다. 사용자 계정·조직 격리·배포·외부 모델 연결은 포함하지 않습니다.
 인증을 구성해도 네이티브 실행은 OS 샌드박스가 아닙니다. 업로드 IDML의 링크는 서버 파일 경로를
 참조할 수 있으므로 공개 인터넷용 다중 사용자 서비스로 노출하려면 별도 프로세스/파일 접근 격리가 필요합니다.
 본문 필드와 사진은 개별 입력이나 ZIP으로 등록합니다. ZIP은 TXT·DOCX·HWP 5.x·HWPX 본문을

@@ -137,6 +137,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/model-connection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Model Connection */
+        get: operations["model_connection_api_model_connection_get"];
+        /** Configure Model */
+        put: operations["configure_model_api_model_connection_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/model-connection/{provider}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove Model */
+        delete: operations["remove_model_api_model_connection__provider__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/capabilities": {
         parameters: {
             query?: never;
@@ -1050,6 +1085,51 @@ export interface components {
             /** Photo Count */
             photo_count: number;
         };
+        /** ModelConnectionInput */
+        ModelConnectionInput: {
+            /** Expected Version */
+            expected_version: number;
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "openai" | "anthropic";
+            /** Model */
+            model: string;
+            /** Api Key */
+            api_key?: string | null;
+        };
+        /** ModelConnectionState */
+        ModelConnectionState: {
+            /** Version */
+            version: number;
+            /** Configured */
+            configured: boolean;
+            /** Provider */
+            provider: ("openai" | "anthropic") | null;
+            /** Model */
+            model: string | null;
+            /** Providers */
+            providers: components["schemas"]["ModelProviderState"][];
+            /** Error */
+            error?: string | null;
+        };
+        /** ModelProviderState */
+        ModelProviderState: {
+            /**
+             * Id
+             * @enum {string}
+             */
+            id: "openai" | "anthropic";
+            /** Name */
+            name: string;
+            /** Default Model */
+            default_model: string;
+            /** Model */
+            model: string;
+            /** Has Key */
+            has_key: boolean;
+        };
         /** Photo */
         Photo: {
             /**
@@ -1575,17 +1655,6 @@ export interface operations {
                     "application/json": components["schemas"]["RenderJob"][];
                 };
             };
-            /** @description 설정된 토큰이 없거나 일치하지 않음 */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        detail: string;
-                    };
-                };
-            };
             /** @description Validation Error */
             422: {
                 headers: {
@@ -1621,17 +1690,6 @@ export interface operations {
             };
             /** @description 빈 파일, 잘못된 ZIP 패키지 또는 잘못된 요청 헤더 */
             400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        detail: string;
-                    };
-                };
-            };
-            /** @description 설정된 토큰이 없거나 일치하지 않음 */
-            401: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1716,17 +1774,6 @@ export interface operations {
                     "application/json": components["schemas"]["RenderJob"];
                 };
             };
-            /** @description 설정된 토큰이 없거나 일치하지 않음 */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        detail: string;
-                    };
-                };
-            };
             /** @description 작업 또는 결과 파일을 찾을 수 없음 */
             404: {
                 headers: {
@@ -1766,17 +1813,6 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
-            };
-            /** @description 설정된 토큰이 없거나 일치하지 않음 */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        detail: string;
-                    };
-                };
             };
             /** @description 작업 또는 결과 파일을 찾을 수 없음 */
             404: {
@@ -1829,17 +1865,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Artifact"][];
-                };
-            };
-            /** @description 설정된 토큰이 없거나 일치하지 않음 */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        detail: string;
-                    };
                 };
             };
             /** @description 작업 또는 결과 파일을 찾을 수 없음 */
@@ -1897,17 +1922,6 @@ export interface operations {
                     "application/pdf": string;
                 };
             };
-            /** @description 설정된 토큰이 없거나 일치하지 않음 */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        detail: string;
-                    };
-                };
-            };
             /** @description 작업 또는 결과 파일을 찾을 수 없음 */
             404: {
                 headers: {
@@ -1961,17 +1975,6 @@ export interface operations {
                     "application/json": components["schemas"]["RenderJob"];
                 };
             };
-            /** @description 설정된 토큰이 없거나 일치하지 않음 */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        detail: string;
-                    };
-                };
-            };
             /** @description 작업 또는 결과 파일을 찾을 수 없음 */
             404: {
                 headers: {
@@ -2016,6 +2019,92 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ArticleImportResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    model_connection_api_model_connection_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelConnectionState"];
+                };
+            };
+        };
+    };
+    configure_model_api_model_connection_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModelConnectionInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelConnectionState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_model_api_model_connection__provider__delete: {
+        parameters: {
+            query: {
+                expected_version: number;
+            };
+            header?: never;
+            path: {
+                provider: "openai" | "anthropic";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelConnectionState"];
                 };
             };
             /** @description Validation Error */

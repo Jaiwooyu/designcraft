@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "DesignCraft Editorial API",
-    "description": "원고·사진·사용자 정책 → 분석·템플릿 → 배치 계획 → 실제 CLI 편집·PDF 검수 API. 모델 미연결 시 계획 대기 상태이며 구조화된 계획을 제출할 수 있습니다. IDML_API_TOKEN이 설정된 서버에서는 /api 및 /renders 요청에 인증 토큰이 필요합니다. 202는 작업 접수 성공이며 렌더링 성공 여부는 작업 status로 확인합니다.",
+    "description": "원고·사진·사용자 정책 → 분석·템플릿 → 배치 계획 → 실제 CLI 편집·PDF 검수 API. 모델 미연결 시 계획 대기 상태이며 구조화된 계획을 제출할 수 있습니다. 202는 작업 접수 성공이며 렌더링 성공 여부는 작업 status로 확인합니다.",
     "version": "0.2.0"
   },
   "paths": {
@@ -67,11 +67,6 @@
         "summary": "IDML 업로드 및 렌더 작업 접수",
         "description": "multipart/form-data로 .idml 또는 패키지 .zip을 업로드합니다. ZIP 루트에는 IDML 1개, 선택적으로 Links/ 및 Document Fonts/를 넣습니다. 기본 업로드 한도는 2 GiB이며 IDML_API_MAX_UPLOAD_BYTES로 조정할 수 있습니다. 응답의 status_url을 조회해 완료를 확인합니다.",
         "operationId": "render_renders_post",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -95,24 +90,6 @@
           },
           "400": {
             "description": "빈 파일, 잘못된 ZIP 패키지 또는 잘못된 요청 헤더",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "detail"
-                  ],
-                  "properties": {
-                    "detail": {
-                      "type": "string"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "설정된 토큰이 없거나 일치하지 않음",
             "content": {
               "application/json": {
                 "schema": {
@@ -220,11 +197,6 @@
         "summary": "작업 목록 조회",
         "description": "최신 생성 순서의 배열입니다. 페이지네이션의 전체 개수는 반환하지 않습니다.",
         "operationId": "list_jobs_renders_get",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
         "parameters": [
           {
             "name": "limit",
@@ -266,24 +238,6 @@
               }
             }
           },
-          "401": {
-            "description": "설정된 토큰이 없거나 일치하지 않음",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "detail"
-                  ],
-                  "properties": {
-                    "detail": {
-                      "type": "string"
-                    }
-                  }
-                }
-              }
-            }
-          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -304,11 +258,6 @@
         ],
         "summary": "작업 상태와 진단 조회",
         "operationId": "status_renders__job_id__get",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
         "parameters": [
           {
             "name": "job_id",
@@ -328,24 +277,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RenderJob"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "설정된 토큰이 없거나 일치하지 않음",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "detail"
-                  ],
-                  "properties": {
-                    "detail": {
-                      "type": "string"
-                    }
-                  }
                 }
               }
             }
@@ -387,11 +318,6 @@
         "summary": "종료된 작업과 입력·결과 파일 삭제",
         "description": "종료된 작업만 삭제할 수 있습니다. 성공 시 본문 없이 204를 반환합니다.",
         "operationId": "delete_renders__job_id__delete",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
         "parameters": [
           {
             "name": "job_id",
@@ -407,24 +333,6 @@
         "responses": {
           "204": {
             "description": "Successful Response"
-          },
-          "401": {
-            "description": "설정된 토큰이 없거나 일치하지 않음",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "detail"
-                  ],
-                  "properties": {
-                    "detail": {
-                      "type": "string"
-                    }
-                  }
-                }
-              }
-            }
           },
           "404": {
             "description": "작업 또는 결과 파일을 찾을 수 없음",
@@ -482,11 +390,6 @@
         ],
         "summary": "성공한 작업의 결과 파일 목록",
         "operationId": "files_renders__job_id__files_get",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
         "parameters": [
           {
             "name": "job_id",
@@ -510,24 +413,6 @@
                     "$ref": "#/components/schemas/Artifact"
                   },
                   "title": "Response Files Renders  Job Id  Files Get"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "설정된 토큰이 없거나 일치하지 않음",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "detail"
-                  ],
-                  "properties": {
-                    "detail": {
-                      "type": "string"
-                    }
-                  }
                 }
               }
             }
@@ -588,11 +473,6 @@
         ],
         "summary": "PNG 또는 PDF 다운로드",
         "operationId": "download_renders__job_id__files__filename__get",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
         "parameters": [
           {
             "name": "job_id",
@@ -628,24 +508,6 @@
                 "schema": {
                   "type": "string",
                   "format": "binary"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "설정된 토큰이 없거나 일치하지 않음",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "detail"
-                  ],
-                  "properties": {
-                    "detail": {
-                      "type": "string"
-                    }
-                  }
                 }
               }
             }
@@ -707,11 +569,6 @@
         "summary": "대기 작업 취소 또는 실행 중인 렌더러 종료 요청",
         "description": "queued는 cancelled로, running은 cancelling을 거쳐 cancelled로 전환됩니다. 이미 종료된 작업과 uploading 작업은 현재 상태 그대로 반환합니다.",
         "operationId": "cancel_renders__job_id__cancel_post",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
         "parameters": [
           {
             "name": "job_id",
@@ -731,24 +588,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RenderJob"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "설정된 토큰이 없거나 일치하지 않음",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "detail"
-                  ],
-                  "properties": {
-                    "detail": {
-                      "type": "string"
-                    }
-                  }
                 }
               }
             }
@@ -791,11 +630,6 @@
         ],
         "summary": "Import Articles",
         "operationId": "import_articles_api_projects__project_id__article_packages_post",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
         "parameters": [
           {
             "name": "project_id",
@@ -842,6 +676,122 @@
         }
       }
     },
+    "/api/model-connection": {
+      "get": {
+        "tags": [
+          "editorial"
+        ],
+        "summary": "Model Connection",
+        "operationId": "model_connection_api_model_connection_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelConnectionState"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "editorial"
+        ],
+        "summary": "Configure Model",
+        "operationId": "configure_model_api_model_connection_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModelConnectionInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelConnectionState"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/model-connection/{provider}": {
+      "delete": {
+        "tags": [
+          "editorial"
+        ],
+        "summary": "Remove Model",
+        "operationId": "remove_model_api_model_connection__provider__delete",
+        "parameters": [
+          {
+            "name": "provider",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "openai",
+                "anthropic"
+              ],
+              "type": "string",
+              "title": "Provider"
+            }
+          },
+          {
+            "name": "expected_version",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "title": "Expected Version"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelConnectionState"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/capabilities": {
       "get": {
         "tags": [
@@ -858,12 +808,7 @@
               }
             }
           }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
+        }
       }
     },
     "/api/projects": {
@@ -873,11 +818,6 @@
         ],
         "summary": "Create Project",
         "operationId": "create_project_api_projects_post",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -917,11 +857,6 @@
         ],
         "summary": "Projects",
         "operationId": "projects_api_projects_get",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
         "parameters": [
           {
             "name": "limit",
@@ -979,11 +914,6 @@
         ],
         "summary": "Get Resource",
         "operationId": "get_resource_api_resources__resource_id__get",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
         "parameters": [
           {
             "name": "resource_id",
@@ -1025,11 +955,6 @@
         ],
         "summary": "Delete",
         "operationId": "delete_api_resources__resource_id__delete",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
         "parameters": [
           {
             "name": "resource_id",
@@ -1066,11 +991,6 @@
         ],
         "summary": "Get Project",
         "operationId": "get_project_api_projects__resource_id__get",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
         "parameters": [
           {
             "name": "resource_id",
@@ -1114,11 +1034,6 @@
         ],
         "summary": "Get Article",
         "operationId": "get_article_api_articles__resource_id__get",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
         "parameters": [
           {
             "name": "resource_id",
@@ -1162,11 +1077,6 @@
         ],
         "summary": "Get Asset",
         "operationId": "get_asset_api_assets__resource_id__get",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
         "parameters": [
           {
             "name": "resource_id",
@@ -1210,11 +1120,6 @@
         ],
         "summary": "Get Template",
         "operationId": "get_template_api_templates__resource_id__get",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
         "parameters": [
           {
             "name": "resource_id",
@@ -1258,11 +1163,6 @@
         ],
         "summary": "Get Analysis",
         "operationId": "get_analysis_api_analyses__resource_id__get",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
         "parameters": [
           {
             "name": "resource_id",
@@ -1306,11 +1206,6 @@
         ],
         "summary": "Get Edit Job",
         "operationId": "get_edit_job_api_edit_jobs__resource_id__get",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
         "parameters": [
           {
             "name": "resource_id",
@@ -1354,11 +1249,6 @@
         ],
         "summary": "Resources",
         "operationId": "resources_api_projects__project_id__resources_get",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
         "parameters": [
           {
             "name": "project_id",
@@ -1444,11 +1334,6 @@
         ],
         "summary": "Upload",
         "operationId": "upload_api_projects__project_id__assets_post",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
         "parameters": [
           {
             "name": "project_id",
@@ -1661,11 +1546,6 @@
         ],
         "summary": "Asset Download",
         "operationId": "asset_download_api_assets__asset_id__download_get",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
         "parameters": [
           {
             "name": "asset_id",
@@ -1702,11 +1582,6 @@
         ],
         "summary": "Create Article",
         "operationId": "create_article_api_projects__project_id__articles_post",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
         "parameters": [
           {
             "name": "project_id",
@@ -1760,11 +1635,6 @@
         ],
         "summary": "Update Article",
         "operationId": "update_article_api_articles__article_id__put",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
         "parameters": [
           {
             "name": "article_id",
@@ -1818,11 +1688,6 @@
         ],
         "summary": "Policy",
         "operationId": "policy_api_projects__project_id__policy_get",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
         "parameters": [
           {
             "name": "project_id",
@@ -1862,11 +1727,6 @@
         ],
         "summary": "Put Policy",
         "operationId": "put_policy_api_projects__project_id__policy_put",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
         "parameters": [
           {
             "name": "project_id",
@@ -1920,11 +1780,6 @@
         ],
         "summary": "Template",
         "operationId": "template_api_projects__project_id__templates_post",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
         "parameters": [
           {
             "name": "project_id",
@@ -1978,11 +1833,6 @@
         ],
         "summary": "Analysis",
         "operationId": "analysis_api_projects__project_id__analyses_post",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
         "parameters": [
           {
             "name": "project_id",
@@ -2036,11 +1886,6 @@
         ],
         "summary": "Extract Template",
         "operationId": "extract_template_api_projects__project_id__templates_extract_post",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
         "parameters": [
           {
             "name": "project_id",
@@ -2094,11 +1939,6 @@
         ],
         "summary": "Analysis Asset",
         "operationId": "analysis_asset_api_projects__project_id__assets_from_analysis_post",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
         "parameters": [
           {
             "name": "project_id",
@@ -2152,11 +1992,6 @@
         ],
         "summary": "Edit Job",
         "operationId": "edit_job_api_projects__project_id__edit_jobs_post",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
         "parameters": [
           {
             "name": "project_id",
@@ -2210,11 +2045,6 @@
         ],
         "summary": "Context",
         "operationId": "context_api_edit_jobs__job_id__context_get",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
         "parameters": [
           {
             "name": "job_id",
@@ -2256,11 +2086,6 @@
         ],
         "summary": "Submit",
         "operationId": "submit_api_edit_jobs__job_id__plan_post",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
         "parameters": [
           {
             "name": "job_id",
@@ -2314,11 +2139,6 @@
         ],
         "summary": "Request Plan",
         "operationId": "request_plan_api_edit_jobs__job_id__request_plan_post",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
         "parameters": [
           {
             "name": "job_id",
@@ -2362,11 +2182,6 @@
         ],
         "summary": "Ask Questions",
         "operationId": "ask_questions_api_edit_jobs__job_id__questions_post",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
         "parameters": [
           {
             "name": "job_id",
@@ -2420,11 +2235,6 @@
         ],
         "summary": "Answers",
         "operationId": "answers_api_edit_jobs__job_id__answers_post",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
         "parameters": [
           {
             "name": "job_id",
@@ -2478,11 +2288,6 @@
         ],
         "summary": "Revision",
         "operationId": "revision_api_edit_jobs__job_id__revisions_post",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
         "parameters": [
           {
             "name": "job_id",
@@ -2536,11 +2341,6 @@
         ],
         "summary": "Review",
         "operationId": "review_api_edit_jobs__job_id__attempts__attempt__review_put",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
         "parameters": [
           {
             "name": "job_id",
@@ -2603,11 +2403,6 @@
         ],
         "summary": "Accept",
         "operationId": "accept_api_edit_jobs__job_id__accept_post",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
         "parameters": [
           {
             "name": "job_id",
@@ -2661,11 +2456,6 @@
         ],
         "summary": "Final",
         "operationId": "final_api_edit_jobs__job_id__final_get",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
         "parameters": [
           {
             "name": "job_id",
@@ -2702,11 +2492,6 @@
         ],
         "summary": "Download",
         "operationId": "download_api_resources__resource_id__files__filename__get",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
         "parameters": [
           {
             "name": "resource_id",
@@ -2770,11 +2555,6 @@
         ],
         "summary": "Events",
         "operationId": "events_api_resources__resource_id__events_get",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
         "parameters": [
           {
             "name": "resource_id",
@@ -2845,11 +2625,6 @@
         ],
         "summary": "Cancel",
         "operationId": "cancel_api_resources__resource_id__cancel_post",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
         "parameters": [
           {
             "name": "resource_id",
@@ -3809,6 +3584,154 @@
           "photo_count"
         ],
         "title": "ImportedArticle"
+      },
+      "ModelConnectionInput": {
+        "properties": {
+          "expected_version": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Expected Version"
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "openai",
+              "anthropic"
+            ],
+            "title": "Provider"
+          },
+          "model": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9._:-]+$",
+            "title": "Model"
+          },
+          "api_key": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4096,
+                "format": "password",
+                "writeOnly": true
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Api Key"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "expected_version",
+          "provider",
+          "model"
+        ],
+        "title": "ModelConnectionInput"
+      },
+      "ModelConnectionState": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "configured": {
+            "type": "boolean",
+            "title": "Configured"
+          },
+          "provider": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "openai",
+                  "anthropic"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "providers": {
+            "items": {
+              "$ref": "#/components/schemas/ModelProviderState"
+            },
+            "type": "array",
+            "title": "Providers"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version",
+          "configured",
+          "provider",
+          "model",
+          "providers"
+        ],
+        "title": "ModelConnectionState"
+      },
+      "ModelProviderState": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "enum": [
+              "openai",
+              "anthropic"
+            ],
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "default_model": {
+            "type": "string",
+            "title": "Default Model"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "has_key": {
+            "type": "boolean",
+            "title": "Has Key"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "default_model",
+          "model",
+          "has_key"
+        ],
+        "title": "ModelProviderState"
       },
       "Photo": {
         "properties": {
@@ -4988,12 +4911,6 @@
           "type"
         ],
         "title": "ValidationError"
-      }
-    },
-    "securitySchemes": {
-      "HTTPBearer": {
-        "type": "http",
-        "scheme": "bearer"
       }
     }
   }

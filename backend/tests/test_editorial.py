@@ -316,10 +316,7 @@ def test_photo_and_ad_checklists_cannot_be_implicit(api):
 
 
 def test_project_isolation_policy_history_and_auth(api):
-    with api(token="secret") as (client, _):
-        assert client.post("/api/projects", json={"name": "x"}).status_code == 401
-        assert client.get("/api/capabilities").status_code == 401
-        client.headers["Authorization"] = "Bearer secret"
+    with api() as (client, _):
         ctx = setup_job(client, with_photo=False)
         second = result(client.post("/api/projects", json={"name": "Other"}), 201)["id"]
         assert (
@@ -592,14 +589,13 @@ def test_cancel_waiting_plan_is_idempotent(api):
 
 
 def test_json_body_limit_and_cors(api):
-    with api(token="secret", cors_origins=("http://localhost:5173",)) as (client, _):
+    with api(cors_origins=("http://localhost:5173",)) as (client, _):
         large = b"x" * (1024 * 1024 + 1)
-        assert client.post("/api/projects", content=large).status_code == 401
         assert (
             client.post(
                 "/api/projects",
                 content=large,
-                headers={"Authorization": "Bearer secret", "Content-Type": "application/json"},
+                headers={"Content-Type": "application/json"},
             ).status_code
             == 413
         )

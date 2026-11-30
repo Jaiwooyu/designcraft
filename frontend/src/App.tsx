@@ -92,9 +92,8 @@ function routeFromHash(): Route {
 }
 
 export default function App() {
-  const [token, setToken] = useState('');
   const [retry, setRetry] = useState(0);
-  const api = useMemo(() => new ApiClient(token), [token, retry]);
+  const api = useMemo(() => new ApiClient(), [retry]);
   const [caps, setCaps] = useState<Capabilities | null>(null);
   const [connected, setConnected] = useState(false);
   const [connecting, setConnecting] = useState(true);
@@ -323,7 +322,7 @@ export default function App() {
       | 'extract',
   ) => {
     if (!connected) {
-      setModal({ type: 'connection' });
+      setNotice({ tone: 'error', message: '백엔드 서버에 연결되지 않았습니다.' });
       return;
     }
     if (!project && type !== 'project') {
@@ -445,7 +444,7 @@ export default function App() {
             </div>
             <button className="connection-link" onClick={() => setModal({ type: 'connection' })}>
               <Settings2 size={17} />
-              연결 설정
+              모델 연결 설정
             </button>
             <div className="sidebar-foot">
               DesignCraft <span>v0.1</span>
@@ -471,8 +470,8 @@ export default function App() {
             <div className="topbar-actions">
               <button
                 className="connection-status"
-                aria-label={connected ? '서버 연결됨 · 연결 설정' : '서버 연결 확인 · 연결 설정'}
-                onClick={() => setModal({ type: 'connection' })}
+                aria-label={connected ? '서버 연결됨 · 다시 확인' : '서버 미연결 · 다시 확인'}
+                onClick={() => setRetry((n) => n + 1)}
               >
                 <span className={connected ? 'connected-dot' : 'offline-dot'} />
                 {connected ? '서버 연결됨' : connecting ? '연결 확인 중' : '서버 미연결'}
@@ -523,6 +522,7 @@ export default function App() {
                     busy={busy}
                     back={() => navigate('desk')}
                     onDirty={markDirty}
+                    connectModel={() => setModal({ type: 'connection' })}
                   />
                 ) : (
                   <Empty
@@ -639,6 +639,7 @@ export default function App() {
                   }
                   importArticles={() => open('article-package')}
                   configured={!!caps?.model.configured}
+                  connectModel={() => setModal({ type: 'connection' })}
                   more={() => more('edit-job')}
                 />
               )}
@@ -651,12 +652,10 @@ export default function App() {
         </div>
         {modal?.type === 'connection' && (
           <ConnectionModal
-            token={token}
+            connected={connected}
+            modelChanged={async () => setCaps(await api.get<Capabilities>('/api/capabilities'))}
             close={common.close}
-            save={(value) => {
-              setToken(value);
-              setRetry((n) => n + 1);
-            }}
+            retry={() => setRetry((n) => n + 1)}
           />
         )}
         {modal?.type === 'project' && (

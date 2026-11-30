@@ -17,42 +17,28 @@ import { NasPhotoImport } from './NasPhotoImport';
 
 type Common = { close: () => void; run: Run; busy: boolean };
 export function ConnectionModal({
-  token,
-  save,
   close,
+  connected,
+  modelChanged,
+  retry,
 }: {
-  token: string;
-  save: (token: string) => void;
   close: () => void;
+  connected: boolean;
+  modelChanged: () => Promise<void>;
+  retry: () => void;
 }) {
-  const [value, setValue] = useState(token);
   return (
-    <Modal title="백엔드 연결" description="로컬 편집 서버에 연결합니다." close={close}>
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          save(value.trim());
-          close();
-        }}
-      >
+    <Modal title="연결 설정" description="자동 편집에 사용할 모델을 연결합니다." close={close}>
+      {connected ? (
+        <ModelConnectionForm changed={modelChanged} />
+      ) : (
         <div className="info-box">
-          API는 개발 서버를 통해 연결됩니다. 인증 토큰은 현재 화면의 메모리에만 보관합니다.
-        </div>
-        <Field label="인증 토큰" hint="서버에 인증이 설정되지 않았다면 비워두세요.">
-          <input
-            type="password"
-            autoComplete="off"
-            value={value}
-            onChange={(e) => setValue(e.target.value)}
-          />
-        </Field>
-        <div className="modal-actions">
-          <button type="button" className="btn button" onClick={close}>
-            취소
+          <p>편집 서버에 연결할 수 없습니다. 서버 실행 상태를 확인해주세요.</p>
+          <button className="btn button" onClick={retry}>
+            서버 연결 다시 확인
           </button>
-          <button className="btn button primary">연결 확인</button>
         </div>
-      </form>
+      )}
     </Modal>
   );
 }
