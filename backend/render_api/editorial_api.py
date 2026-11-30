@@ -26,6 +26,8 @@ from .editorial_models import (
     EditInput,
     EditJobData,
     Event,
+    ModelConnectionInput,
+    ModelConnectionState,
     Plan,
     PolicyData,
     PolicyInput,
@@ -38,6 +40,8 @@ from .editorial_models import (
     TemplateInput,
 )
 from .editorial_service import ACTIVE, EditorialService, payload
+from .model_provider import ProviderError, ProviderPlanner
+from .planning_context import provider_context
 from .uploads import CHUNK, InvalidPackage, unpack, unpack_fonts
 
 
@@ -45,6 +49,33 @@ def editorial_router(service: EditorialService):
     router = APIRouter(prefix="/api", tags=["editorial"])
     store = service.store
     register_article_import(router, service)
+
+    @router.get("/model-connection", response_model=ModelConnectionState)
+    def model_connection(response: Response):
+        response.headers["Cache-Control"] = "no-store"
+        return service.model_connections.state()
+
+    @router.put("/model-connection", response_model=ModelConnectionState)
+    def configure_model(body: ModelConnectionInput, response: Response):
+        response.headers["Cache-Control"] = "no-store"
+        try:
+            service.model_connections.configure(body)
+            with service.model_connections.lock:
+                service.planner = service.model_connections.planner()
+                return service.model_connections.state()
+        except ProviderError as error:
+            raise HTTPException(400, str(error)) from error
+
+    @router.delete("/model-connection/{provider}", response_model=ModelConnectionState)
+    def remove_model(
+        provider: Literal["openai", "anthropic"],
+        expected_version: Annotated[int, Query(ge=0)],
+        response: Response,
+    ):
+        response.headers["Cache-Control"] = "no-store"
+        with service.model_connections.lock:
+            service.planner = service.model_connections.remove(provider, expected_version)
+            return service.model_connections.state()
 
     @router.get("/capabilities")
     def capabilities():
@@ -454,6 +485,9 @@ def editorial_router(service: EditorialService):
     def context(job_id: UUID):
         with store.transaction() as db:
             resource = store.get(db, job_id, "edit-job")
+        return plan_context(resource)
+
+    def plan_context(resource):
         return {
             "job": resource,
             "plan_schema": Plan.model_json_schema(),
@@ -477,7 +511,8 @@ def editorial_router(service: EditorialService):
         "/edit-jobs/{job_id}/request-plan", response_model=Resource[EditJobData], status_code=202
     )
     def request_plan(job_id: UUID):
-        if service.planner is None:
+        planner = service.planner
+        if planner is None:
             raise HTTPException(
                 503, {"code": "model_not_configured", "next": "POST /api/edit-jobs/{id}/plan"}
             )
@@ -487,8 +522,13 @@ def editorial_router(service: EditorialService):
             resource = store.get(db, job_id, "edit-job")
         if resource["data"]["status"] != "awaiting_plan":
             raise HTTPException(409, "Job must be awaiting a plan")
+        if not service.planning_slot.acquire(blocking=False):
+            raise HTTPException(429, "다른 배치 계획을 작성 중입니다. 잠시 후 다시 요청해주세요.")
         try:
-            output = service.planner.plan(context(job_id))
+            planning = plan_context(resource)
+            if isinstance(planner, ProviderPlanner):
+                planning = provider_context(service, resource)
+            output = planner.plan(planning)
             if (
                 isinstance(output, ClarificationRequest)
                 or isinstance(output, dict)
@@ -498,14 +538,22 @@ def editorial_router(service: EditorialService):
                 questions.expected_version = resource["version"]
                 return ask_questions(job_id, questions)
             plan = Plan.model_validate(output)
+            plan.expected_version = resource["version"]
+            return submit(job_id, plan)
         except HTTPException:
             raise
         except Exception as error:
             raise HTTPException(
-                502, {"code": "planning_failed", "detail": str(error)[:1024]}
+                502,
+                {
+                    "code": "planning_failed",
+                    "detail": str(error)
+                    if isinstance(error, ProviderError)
+                    else "배치 계획을 만들지 못했습니다. 모델 연결과 템플릿을 확인해주세요.",
+                },
             ) from error
-        plan.expected_version = resource["version"]
-        return submit(job_id, plan)
+        finally:
+            service.planning_slot.release()
 
     @router.post("/edit-jobs/{job_id}/questions", response_model=Resource[EditJobData])
     def ask_questions(job_id: UUID, body: ClarificationRequest):

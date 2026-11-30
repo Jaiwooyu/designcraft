@@ -13,33 +13,33 @@
   font-weight: 400;
 
   /* Modern Pro Studio - Dark Slate Palette (Linear / Figma / shadcn inspired) */
-  --bg: #090d16;              /* Workbench floor / canvas backdrop */
-  --surface: #111726;         /* Sidebars, topbar, primary cards */
-  --surface-subtle: #172033;  /* Sub-panels, hover surfaces, inset wells */
-  --surface-elevated: #1e293b;/* Modals, popovers, dropdowns */
-  --surface-input: #0f1626;   /* Inputs, search bars */
+  --bg: #090d16; /* Workbench floor / canvas backdrop */
+  --surface: #111726; /* Sidebars, topbar, primary cards */
+  --surface-subtle: #172033; /* Sub-panels, hover surfaces, inset wells */
+  --surface-elevated: #1e293b; /* Modals, popovers, dropdowns */
+  --surface-input: #0f1626; /* Inputs, search bars */
 
-  --border: #1e293b;          /* 1px structural hairpins (Slate 800) */
-  --border-subtle: #172236;   /* Minimal sub-dividers */
-  --line-strong: #334155;     /* Highlighted borders / active items (Slate 700) */
+  --border: #1e293b; /* 1px structural hairpins (Slate 800) */
+  --border-subtle: #172236; /* Minimal sub-dividers */
+  --line-strong: #334155; /* Highlighted borders / active items (Slate 700) */
 
-  --ink: #f8fafc;             /* Primary text (Slate 50) */
-  --label: #94a3b8;           /* Secondary text / labels (Slate 400) */
-  --muted: #64748b;           /* Tertiary text / captions / hints (Slate 500) */
+  --ink: #f8fafc; /* Primary text (Slate 50) */
+  --label: #94a3b8; /* Secondary text / labels (Slate 400) */
+  --muted: #64748b; /* Tertiary text / captions / hints (Slate 500) */
 
   /* Electric Studio Accents */
-  --accent: #6366f1;          /* Indigo 500 */
-  --accent-dark: #4f46e5;     /* Indigo 600 */
-  --accent-light: #818cf8;    /* Indigo 400 */
+  --accent: #6366f1; /* Indigo 500 */
+  --accent-dark: #4f46e5; /* Indigo 600 */
+  --accent-light: #818cf8; /* Indigo 400 */
   --accent-subtle: rgba(99, 102, 241, 0.15); /* Accent badge / active highlight */
   --action: var(--accent);
 
   /* Editorial & Preflight Semantics */
-  --green: #10b981;           /* Emerald 500 - Pass / Adopted */
+  --green: #10b981; /* Emerald 500 - Pass / Adopted */
   --green-subtle: rgba(16, 185, 129, 0.15);
-  --warning: #f59e0b;         /* Amber 500 - Inspection warning */
+  --warning: #f59e0b; /* Amber 500 - Inspection warning */
   --warning-subtle: rgba(245, 158, 11, 0.15);
-  --error: #ef4444;           /* Rose/Red 500 - Preflight Overset / Critical */
+  --error: #ef4444; /* Rose/Red 500 - Preflight Overset / Critical */
   --error-subtle: rgba(239, 68, 68, 0.15);
 
   /* High-density Tooling Radius */
@@ -152,7 +152,9 @@ select {
   padding: 8px 12px;
   font-size: 0.875rem;
   line-height: 1.5;
-  transition: border-color 0.15s, background-color 0.15s;
+  transition:
+    border-color 0.15s,
+    background-color 0.15s;
 }
 select {
   appearance: none;
@@ -343,7 +345,10 @@ nav :is(a, button) {
   min-height: 40px;
   text-decoration: none;
   cursor: pointer;
-  transition: background-color 0.15s, color 0.15s, border-color 0.15s;
+  transition:
+    background-color 0.15s,
+    color 0.15s,
+    border-color 0.15s;
 }
 nav :is(a, button).active {
   color: var(--ink);
@@ -409,7 +414,9 @@ nav :is(a, button) small {
   border: 0;
   color: var(--label);
   text-align: left;
-  transition: background-color 0.15s, color 0.15s;
+  transition:
+    background-color 0.15s,
+    color 0.15s;
 }
 .connection-link:hover {
   background: var(--surface-subtle);
@@ -595,7 +602,9 @@ main:focus-visible {
   border-radius: var(--radius-sm);
   color: var(--label);
   flex-shrink: 0;
-  transition: background-color 0.15s, color 0.15s;
+  transition:
+    background-color 0.15s,
+    color 0.15s;
 }
 .icon-button:hover:not(:disabled) {
   background: var(--surface-subtle);
@@ -618,7 +627,9 @@ main:focus-visible {
   gap: 17px;
   position: relative;
   min-height: 115px;
-  transition: border-color 0.2s, box-shadow 0.2s;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
 }
 .metrics > button:hover {
   border-color: var(--line-strong);
@@ -712,7 +723,9 @@ main:focus-visible {
   padding: 5px 10px;
   border-radius: var(--radius-sm);
   white-space: nowrap;
-  transition: background-color 0.15s, color 0.15s;
+  transition:
+    background-color 0.15s,
+    color 0.15s;
 }
 .segmented > button.active {
   color: var(--ink);
@@ -877,7 +890,9 @@ main:focus-visible {
   text-align: left;
   padding: 15px 16px;
   color: var(--label);
-  transition: background-color 0.15s, border-color 0.15s;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s;
 }
 .template-shortcut:hover {
   background: var(--surface-subtle);
@@ -1229,7 +1244,9 @@ main:focus-visible {
   padding: 9px 24px;
   color: var(--label);
   font-size: 0.875rem;
-  transition: background-color 0.15s, color 0.15s;
+  transition:
+    background-color 0.15s,
+    color 0.15s;
 }
 .load-more:hover {
   background: var(--surface-subtle);
@@ -1861,7 +1878,9 @@ main:focus-visible {
   background: var(--surface-subtle);
   padding: 16px;
   margin-bottom: 12px;
-  transition: border-color 0.15s, background-color 0.15s;
+  transition:
+    border-color 0.15s,
+    background-color 0.15s;
 }
 .article-choice.selected {
   border-color: var(--accent);
@@ -1900,7 +1919,10 @@ main:focus-visible {
   background: var(--surface-subtle);
   border-radius: var(--radius-sm);
   color: var(--label);
-  transition: background-color 0.15s, color 0.15s, border-color 0.15s;
+  transition:
+    background-color 0.15s,
+    color 0.15s,
+    border-color 0.15s;
 }
 .choice-buttons > button:hover {
   background: var(--surface-elevated);
@@ -2132,7 +2154,9 @@ main:focus-visible {
   font-size: 0.75rem;
   padding: 6px 9px;
   white-space: nowrap;
-  transition: background-color 0.15s, color 0.15s;
+  transition:
+    background-color 0.15s,
+    color 0.15s;
 }
 .toolbar-button:hover {
   background: var(--surface-subtle);
@@ -2556,6 +2580,44 @@ main:focus-visible {
     flex-wrap: wrap;
   }
 }
+.model-connection-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.model-connection-heading h3 {
+  font-size: 15px;
+}
+.model-connection-heading > span {
+  color: var(--label);
+  font-size: 12px;
+}
+.model-connection-copy {
+  color: var(--label);
+  font-size: 13px;
+  line-height: 1.8;
+  margin: 10px 0 18px;
+}
+.model-options summary {
+  cursor: pointer;
+  color: var(--label);
+  font-size: 13px;
+  padding: 12px 0;
+}
+.model-connection-success {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--green);
+}
+.model-connection-success svg {
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+
 @media (max-width: 1000px) {
   .sidebar {
     transform: translateX(-100%);
@@ -3350,7 +3412,9 @@ main:focus-visible {
 }
 .desk-article-row .row-arrow {
   color: var(--muted);
-  transition: transform 0.15s, color 0.15s;
+  transition:
+    transform 0.15s,
+    color 0.15s;
   flex-shrink: 0;
 }
 .desk-article-row:hover .row-arrow {

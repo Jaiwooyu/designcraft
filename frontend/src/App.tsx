@@ -37,6 +37,7 @@ import {
   AnalysisDialog,
   ArticleEditor,
   ArticlePackageModal,
+  ConnectionModal,
   EditWizard,
   ProjectModal,
   TemplateEditor,
@@ -57,7 +58,7 @@ type Workspace = {
 };
 type ModalState =
   | null
-  | { type: 'project' | 'article-package' | 'new-job' | 'analyze' | 'extract' }
+  | { type: 'connection' | 'project' | 'article-package' | 'new-job' | 'analyze' | 'extract' }
   | { type: 'upload'; initialType?: string }
   | { type: 'article'; article?: Article }
   | { type: 'template'; asset?: string };
@@ -441,9 +442,9 @@ export default function App() {
                 <span>{caps?.model.configured ? '편집 모델 연결됨' : '모델 연결 대기'}</span>
               </div>
             </div>
-            <button className="connection-link" onClick={() => setRetry((n) => n + 1)}>
-              <RefreshCw size={17} />
-              연결 확인
+            <button className="connection-link" onClick={() => setModal({ type: 'connection' })}>
+              <Settings2 size={17} />
+              모델 연결 설정
             </button>
             <div className="sidebar-foot">
               DesignCraft <span>v0.1</span>
@@ -521,6 +522,7 @@ export default function App() {
                     busy={busy}
                     back={() => navigate('desk')}
                     onDirty={markDirty}
+                    connectModel={() => setModal({ type: 'connection' })}
                   />
                 ) : (
                   <Empty
@@ -637,6 +639,7 @@ export default function App() {
                   }
                   importArticles={() => open('article-package')}
                   configured={!!caps?.model.configured}
+                  connectModel={() => setModal({ type: 'connection' })}
                   more={() => more('edit-job')}
                 />
               )}
@@ -647,6 +650,14 @@ export default function App() {
             </footer>
           </main>
         </div>
+        {modal?.type === 'connection' && (
+          <ConnectionModal
+            connected={connected}
+            modelChanged={async () => setCaps(await api.get<Capabilities>('/api/capabilities'))}
+            close={common.close}
+            retry={() => setRetry((n) => n + 1)}
+          />
+        )}
         {modal?.type === 'project' && (
           <ProjectModal
             {...common}

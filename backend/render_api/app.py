@@ -8,6 +8,8 @@ from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, FastAPI, File, Form, HTTPException, Query, UploadFile
+from fastapi.exception_handlers import request_validation_exception_handler
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response
 from pydantic import ValidationError
@@ -173,6 +175,18 @@ def create_app(
         lifespan=lifespan,
     )
     app.add_middleware(UploadGate, settings=settings)
+
+    @app.exception_handler(RequestValidationError)
+    async def validation_error(request, error):
+        if request.url.path.startswith("/api/model-connection"):
+            # FastAPI's default validation response includes rejected input values.
+            return JSONResponse(
+                {"detail": "제공자·모델 ID·API 키 입력을 확인해주세요."},
+                status_code=422,
+                headers={"Cache-Control": "no-store"},
+            )
+        return await request_validation_exception_handler(request, error)
+
     if settings.cors_origins:
         app.add_middleware(
             CORSMiddleware,

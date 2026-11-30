@@ -13,6 +13,7 @@ from fastapi import HTTPException
 from .editorial_engine import NativeEngine, digest, write_json
 from .editorial_models import PolicyInput
 from .editorial_store import Store
+from .model_connections import ModelConnections
 
 LOGGER = logging.getLogger(__name__)
 ACTIVE = {"queued", "running", "cancelling"}
@@ -36,6 +37,8 @@ class EditorialService:
         self.store = Store(settings.data_dir / "editorial", settings.max_resources)
         self.engine = engine or NativeEngine(settings)
         self.planner = planner
+        self.model_connections = ModelConnections(settings.data_dir / "model-connection.json")
+        self.planning_slot = threading.BoundedSemaphore(1)
         self.condition = threading.Condition()
         self.stopping = False
         self.active = {}
@@ -43,6 +46,9 @@ class EditorialService:
 
     def start(self):
         self.store.start()
+        self.model_connections.load()
+        if self.planner is None:
+            self.planner = self.model_connections.planner()
         with self.store.transaction() as db:
             rows = db.execute(
                 "SELECT * FROM resources WHERE kind IN ('analysis','edit-job')"

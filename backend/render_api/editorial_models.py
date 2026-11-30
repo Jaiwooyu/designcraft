@@ -3,7 +3,7 @@
 from typing import Annotated, Any, Generic, Literal, TypeVar
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, SecretStr, model_validator
 
 Text = Annotated[str, Field(max_length=4096)]
 ID = UUID
@@ -15,6 +15,30 @@ class Input(BaseModel):
 
 class ProjectInput(Input):
     name: str = Field(min_length=1, max_length=256)
+
+
+class ModelConnectionInput(Input):
+    expected_version: int = Field(ge=0)
+    provider: Literal["openai", "anthropic"]
+    model: str = Field(min_length=1, max_length=128, pattern=r"^[A-Za-z0-9._:-]+$")
+    api_key: SecretStr | None = Field(default=None, max_length=4096)
+
+
+class ModelProviderState(BaseModel):
+    id: Literal["openai", "anthropic"]
+    name: str
+    default_model: str
+    model: str
+    has_key: bool
+
+
+class ModelConnectionState(BaseModel):
+    version: int
+    configured: bool
+    provider: Literal["openai", "anthropic"] | None
+    model: str | None
+    providers: list[ModelProviderState]
+    error: str | None = None
 
 
 class Photo(Input):
