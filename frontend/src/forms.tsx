@@ -13,6 +13,7 @@ import {
   type Template,
 } from './api/client';
 import { AssetImage, Field, FormError, Modal, useApi } from './components';
+import { ModelConnectionForm } from './ModelConnectionForm';
 import { NasPhotoImport } from './NasPhotoImport';
 
 type Common = { close: () => void; run: Run; busy: boolean };

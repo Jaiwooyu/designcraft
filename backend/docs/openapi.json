@@ -1387,11 +1387,6 @@
         ],
         "summary": "Nas Photos",
         "operationId": "nas_photos_api_projects__project_id__imports_nas_photos_get",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
         "parameters": [
           {
             "name": "project_id",
@@ -1465,11 +1460,6 @@
         ],
         "summary": "Import Nas Photo",
         "operationId": "import_nas_photo_api_projects__project_id__imports_nas_photos_post",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
         "parameters": [
           {
             "name": "project_id",

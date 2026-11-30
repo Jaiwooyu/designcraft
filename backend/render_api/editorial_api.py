@@ -42,6 +42,7 @@ from .editorial_models import (
     TemplateInput,
 )
 from .editorial_service import ACTIVE, EditorialService, payload
+from .model_provider import ProviderError, ProviderPlanner
 from .photo_nas import (
     MAX_SUBFOLDER_LENGTH,
     NasError,
@@ -50,6 +51,7 @@ from .photo_nas import (
     issue_path,
     photo_name,
 )
+from .planning_context import provider_context
 from .uploads import CHUNK, InvalidPackage, unpack, unpack_fonts
 
 
@@ -72,6 +74,33 @@ def editorial_router(service: EditorialService):
             raise HTTPException(503, "서버에 옥천신문 NAS 연결 정보가 설정되지 않았습니다.")
         return PhotoNas(os.environ["OKINEWS_NAS_ACCOUNT"], os.environ["OKINEWS_NAS_PASSWORD"])
 
+    @router.get("/model-connection", response_model=ModelConnectionState)
+    def model_connection(response: Response):
+        response.headers["Cache-Control"] = "no-store"
+        return service.model_connections.state()
+
+    @router.put("/model-connection", response_model=ModelConnectionState)
+    def configure_model(body: ModelConnectionInput, response: Response):
+        response.headers["Cache-Control"] = "no-store"
+        try:
+            service.model_connections.configure(body)
+            with service.model_connections.lock:
+                service.planner = service.model_connections.planner()
+                return service.model_connections.state()
+        except ProviderError as error:
+            raise HTTPException(400, str(error)) from error
+
+    @router.delete("/model-connection/{provider}", response_model=ModelConnectionState)
+    def remove_model(
+        provider: Literal["openai", "anthropic"],
+        expected_version: Annotated[int, Query(ge=0)],
+        response: Response,
+    ):
+        response.headers["Cache-Control"] = "no-store"
+        with service.model_connections.lock:
+            service.planner = service.model_connections.remove(provider, expected_version)
+            return service.model_connections.state()
+
     @router.get("/capabilities")
     def capabilities():
         return {
@@ -87,9 +116,7 @@ def editorial_router(service: EditorialService):
             "max_attempts": 5,
             "max_upload_bytes": service.settings.max_upload_bytes,
             "policy": "user-authored; natural-language checks require recorded review",
-            "authentication": (
-                "none" if not service.settings.token else "single shared token; single tenant"
-            ),
+            "authentication": "none",
         }
 
     @router.post("/projects", response_model=Resource[ProjectInput], status_code=201)
