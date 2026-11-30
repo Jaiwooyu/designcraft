@@ -82,6 +82,23 @@ docker compose -f compose.yaml -f deploy/compose.https.yaml up -d --build --wait
 `-f` 조합을 사용합니다. 도메인이 주어지면 Caddy가 인증서 발급·갱신과 HTTP→HTTPS 리다이렉트를
 처리합니다. 인증서 발급에는 DNS, 외부 연결 및 CA 조건이 필요합니다.
 [Caddy Automatic HTTPS](https://caddyserver.com/docs/automatic-https)를 참고합니다.
+
+## 작업자 로그인과 옥천신문 NAS
+
+HTTPS 배포에서 서버에만 있는 `.env`에 `DESIGNCRAFT_ACCESS_USER`와
+`DESIGNCRAFT_ACCESS_PASSWORD`를 지정하고 백엔드와 프런트 컨테이너를 재생성합니다.
+작업자 비밀번호는 16자 이상의 ASCII 문자열을 사용하며, 배포 입력 파일은 작업 계정만
+읽을 수 있게 관리합니다. NAS 계정이나 비밀번호를 이 파일에 넣을 필요는 없습니다.
+
+사이트에 작업자 계정으로 접속한 다음 **원고보관함 → 직접 입력 → 옥천신문 NAS에서 사진 가져오기**
+에서 본인 NAS 계정으로 연결합니다. NAS 비밀번호는 로그인에만 쓰이며 서버는 NAS 세션을
+최대 15분간 사용합니다. 가져온 사진은 DesignCraft의 작업 볼륨에 저장되며 작업자 계정으로
+열람합니다. 이 구성은 한 편집국용이며 작업자 계정은 공유 작업공간 전체에 접근합니다.
+
+작업 볼륨에서 작업자 로그인을 켜면 접근 보호가 필요한 볼륨으로 표시됩니다. 이후 접근 자격
+증명을 지운 상태에서는 해당 볼륨으로 백엔드를 시작할 수 없습니다. 증명을 변경하려면
+새 값을 지정해 컨테이너를 재생성합니다.
+
 ## 업데이트
 
 소스 업데이트 후 `docker compose up -d --build --wait`로 재빌드합니다. 먼저 볼륨을 백업하고,

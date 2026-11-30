@@ -4,7 +4,10 @@ import json
 import re
 import time
 from contextlib import contextmanager, suppress
+from dataclasses import dataclass
 from pathlib import PurePosixPath
+from secrets import token_urlsafe
+from threading import Lock
 from urllib.parse import urlencode
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
@@ -15,6 +18,7 @@ PHOTO_ROOT = "/편집국공유문서/기사집배신/사진"
 PHOTO_SUFFIXES = {".jpg", ".jpeg", ".png"}
 MAX_SUBFOLDER_LENGTH = 2048
 API_NAMES = ("SYNO.API.Auth", "SYNO.FileStation.List", "SYNO.FileStation.Download")
+NAS_SESSION_SECONDS = 900
 
 
 class NasError(ValueError):
@@ -23,6 +27,48 @@ class NasError(ValueError):
 
 class NasLimitError(NasError):
     pass
+
+
+@dataclass(repr=False, frozen=True)
+class NasConnection:
+    endpoints: dict
+    sid: str
+
+
+class NasSessions:
+    def __init__(self):
+        self.lock = Lock()
+        self.sessions = {}
+
+    def open(self, project, previous, connection):
+        with self.lock:
+            now = time.monotonic()
+            self.sessions = {key: item for key, item in self.sessions.items() if item[0] > now}
+            previous_connection = self._take(project, previous)
+            if len(self.sessions) >= 32:
+                raise NasLimitError("NAS 연결 한도에 도달했습니다. 잠시 후 다시 시도해주세요.")
+            token = token_urlsafe(32)
+            self.sessions[token] = (now + NAS_SESSION_SECONDS, project, connection)
+            return token, previous_connection
+
+    def get(self, project, token):
+        with self.lock:
+            item = self.sessions.get(token)
+            if item and item[1] == project:
+                if item[0] > time.monotonic():
+                    return item[2]
+                self.sessions.pop(token)
+            return None
+
+    def _take(self, project, token):
+        item = self.sessions.get(token)
+        if item and item[1] == project:
+            return self.sessions.pop(token)[2]
+        return None
+
+    def close(self, project, token):
+        with self.lock:
+            return self._take(project, token)
 
 
 class NoRedirect(HTTPRedirectHandler):
@@ -55,9 +101,10 @@ def issue_path(folder: str, subfolder: str = "") -> str:
 
 
 class PhotoNas:
-    def __init__(self, account: str, password: str):
+    def __init__(self, account: str = "", password: str = "", *, connection=None):
         self.account = account
         self.password = password
+        self.connection = connection
         self.opener = build_opener(NoRedirect)
         self.deadline = time.monotonic() + 45
 
@@ -106,8 +153,7 @@ class PhotoNas:
             endpoints[api] = (path, version)
         return endpoints
 
-    @contextmanager
-    def session(self, api):
+    def login(self, account, password):
         try:
             endpoints = self.endpoints()
             auth, auth_version = endpoints["SYNO.API.Auth"]
@@ -117,21 +163,44 @@ class PhotoNas:
                 {
                     **fields,
                     "method": "login",
-                    "account": self.account,
-                    "passwd": self.password,
+                    "account": account,
+                    "passwd": password,
                     "format": "sid",
                 },
                 post=True,
             )
             sid = login["sid"]
-            if not isinstance(sid, str) or not sid:
+            if not isinstance(sid, str) or not 0 < len(sid) <= 1024:
                 raise NasError("NAS 로그인 응답에 세션 정보가 없습니다.")
-            endpoint, version = endpoints[api]
+            return NasConnection(endpoints, sid)
+        except (OSError, KeyError, TypeError, UnicodeError, json.JSONDecodeError):
+            raise NasError("NAS에 연결하지 못했거나 올바른 응답을 받지 못했습니다.") from None
+
+    def logout(self, connection):
+        auth, version = connection.endpoints["SYNO.API.Auth"]
+        with suppress(OSError, ValueError, TypeError, KeyError):
+            self.data(
+                auth,
+                {
+                    "api": "SYNO.API.Auth",
+                    "version": version,
+                    "session": "FileStation",
+                    "method": "logout",
+                    "_sid": connection.sid,
+                },
+                post=True,
+            )
+
+    @contextmanager
+    def session(self, api):
+        try:
+            connection = self.connection or self.login(self.account, self.password)
+            endpoint, version = connection.endpoints[api]
             try:
-                yield endpoint, {"api": api, "version": version, "_sid": sid}
+                yield endpoint, {"api": api, "version": version, "_sid": connection.sid}
             finally:
-                with suppress(OSError, ValueError):
-                    self.data(auth, {**fields, "method": "logout", "_sid": sid}, post=True)
+                if self.connection is None:
+                    self.logout(connection)
         except (OSError, KeyError, TypeError, UnicodeError, json.JSONDecodeError):
             raise NasError("NAS에 연결하지 못했거나 올바른 응답을 받지 못했습니다.") from None
 
@@ -147,6 +216,7 @@ class PhotoNas:
                     "offset": offset,
                     "limit": limit,
                 },
+                post=True,
             )
             files = data["files"]
             total = data["total"]

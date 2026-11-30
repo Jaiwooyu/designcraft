@@ -22,7 +22,14 @@ def pytest_configure(config):
 @pytest.fixture
 def api(tmp_path):
     @contextmanager
-    def launch(*, command=None, planner=None, editorial_engine=None, **overrides):
+    def launch(
+        *,
+        command=None,
+        planner=None,
+        editorial_engine=None,
+        base_url="http://testserver",
+        **overrides,
+    ):
         settings = replace(
             Settings(renderer=Path(sys.executable), data_dir=tmp_path / "data"), **overrides
         )
@@ -33,7 +40,8 @@ def api(tmp_path):
         with TestClient(
             create_app(
                 settings, manager=manager, planner=planner, editorial_engine=editorial_engine
-            )
+            ),
+            base_url=base_url,
         ) as client:
             yield client, manager
 

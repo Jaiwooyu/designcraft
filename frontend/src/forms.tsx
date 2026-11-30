@@ -498,8 +498,10 @@ export function ArticleEditor({
         <p className="hint">
           사진을 원고에 연결합니다. 실제 지면에 사용할지는 편집 작업에서 별도로 선택합니다.
         </p>
-        {nasConfigured && (
+        {nasConfigured ? (
           <NasPhotoImport project={project} busy={busy} run={run} attach={attachPhoto} />
+        ) : (
+          <p className="hint">NAS 사진 가져오기는 서버에서 편집 작업자 접근을 설정하면 사용할 수 있습니다.</p>
         )}
         <div className="photo-picker">
           {photos.map((photo) => {

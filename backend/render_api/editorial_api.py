@@ -2,15 +2,15 @@
 
 import hashlib
 import json
-import os
 import shutil
 from pathlib import Path
 from tempfile import TemporaryFile
 from typing import Annotated, Literal
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, File, Form, HTTPException, Query, Response, UploadFile
+from fastapi import APIRouter, File, Form, HTTPException, Query, Request, Response, UploadFile
 from fastapi.responses import FileResponse
+from pydantic import BaseModel, Field, SecretStr
 from starlette.concurrency import run_in_threadpool
 
 from .article_routes import register_article_import
@@ -45,8 +45,10 @@ from .editorial_service import ACTIVE, EditorialService, payload
 from .model_provider import ProviderError, ProviderPlanner
 from .photo_nas import (
     MAX_SUBFOLDER_LENGTH,
+    NAS_SESSION_SECONDS,
     NasError,
     NasLimitError,
+    NasSessions,
     PhotoNas,
     issue_path,
     photo_name,
@@ -54,25 +56,36 @@ from .photo_nas import (
 from .planning_context import provider_context
 from .uploads import CHUNK, InvalidPackage, unpack, unpack_fonts
 
+NAS_COOKIE = "designcraft_nas"
 
-def editorial_router(service: EditorialService):
+
+class NasLogin(BaseModel):
+    account: Annotated[str, Field(min_length=1, max_length=255)]
+    password: Annotated[SecretStr, Field(min_length=1, max_length=1024)]
+
+
+def editorial_router(service: EditorialService, site_access):
     router = APIRouter(prefix="/api", tags=["editorial"])
     store = service.store
+    nas_sessions = NasSessions()
     register_article_import(router, service)
 
-    def nas_configured():
-        return bool(os.getenv("OKINEWS_NAS_ACCOUNT") and os.getenv("OKINEWS_NAS_PASSWORD"))
-
-    def project_nas(project_id, folder, subfolder):
+    def nas_project(project_id):
+        if not site_access.enabled:
+            raise HTTPException(503, "편집 작업자 접근 보호를 설정하면 NAS에 연결할 수 있습니다.")
         with store.transaction() as db:
             store.get(db, project_id, "project")
+
+    def project_nas(project_id, request, folder, subfolder):
+        nas_project(project_id)
         try:
             issue_path(folder, subfolder)
         except NasError as error:
             raise HTTPException(422, str(error)) from None
-        if not nas_configured():
-            raise HTTPException(503, "서버에 옥천신문 NAS 연결 정보가 설정되지 않았습니다.")
-        return PhotoNas(os.environ["OKINEWS_NAS_ACCOUNT"], os.environ["OKINEWS_NAS_PASSWORD"])
+        connection = nas_sessions.get(project_id, request.cookies.get(NAS_COOKIE))
+        if connection is None:
+            raise HTTPException(403, "NAS에 연결하거나 만료된 연결을 다시 열어주세요.")
+        return PhotoNas(connection=connection)
 
     @router.get("/model-connection", response_model=ModelConnectionState)
     def model_connection(response: Response):
@@ -112,11 +125,11 @@ def editorial_router(service: EditorialService):
             "cli_available": bool(service.settings.cli and service.settings.cli.is_file()),
             "renderer_available": service.settings.renderer.is_file(),
             "pdf_preview_available": shutil.which(service.settings.pdftoppm) is not None,
-            "okinews_nas_configured": nas_configured(),
+            "okinews_nas_configured": site_access.enabled,
             "max_attempts": 5,
             "max_upload_bytes": service.settings.max_upload_bytes,
             "policy": "user-authored; natural-language checks require recorded review",
-            "authentication": "none",
+            "authentication": "operator basic auth" if site_access.enabled else "none",
         }
 
     @router.post("/projects", response_model=Resource[ProjectInput], status_code=201)
@@ -288,14 +301,64 @@ def editorial_router(service: EditorialService):
             if not committed and directory.resolve().parent == store.path("assets"):
                 await run_in_threadpool(shutil.rmtree, directory)
 
+    @router.get("/projects/{project_id}/imports/nas/session")
+    def nas_session(project_id: UUID, request: Request, response: Response):
+        nas_project(project_id)
+        response.headers["Cache-Control"] = "no-store"
+        return {
+            "connected": nas_sessions.get(project_id, request.cookies.get(NAS_COOKIE)) is not None
+        }
+
+    @router.post("/projects/{project_id}/imports/nas/session")
+    def connect_nas(project_id: UUID, body: NasLogin, request: Request, response: Response):
+        nas_project(project_id)
+        nas = PhotoNas()
+        try:
+            connection = nas.login(body.account.strip(), body.password.get_secret_value())
+        except NasError:
+            raise HTTPException(
+                502, "NAS 로그인에 실패했습니다. 계정과 연결 상태를 확인해주세요."
+            ) from None
+        try:
+            token, previous = nas_sessions.open(
+                project_id, request.cookies.get(NAS_COOKIE), connection
+            )
+        except NasLimitError as error:
+            nas.logout(connection)
+            raise HTTPException(429, str(error)) from None
+        if previous is not None and previous.sid != connection.sid:
+            nas.logout(previous)
+        response.set_cookie(
+            NAS_COOKIE,
+            token,
+            max_age=NAS_SESSION_SECONDS,
+            path=request.url.path.rsplit("/", 1)[0],
+            secure=True,
+            httponly=True,
+            samesite="strict",
+        )
+        response.headers["Cache-Control"] = "no-store"
+        return {"connected": True}
+
+    @router.delete("/projects/{project_id}/imports/nas/session")
+    def disconnect_nas(project_id: UUID, request: Request, response: Response):
+        nas_project(project_id)
+        connection = nas_sessions.close(project_id, request.cookies.get(NAS_COOKIE))
+        if connection is not None:
+            PhotoNas().logout(connection)
+        response.delete_cookie(NAS_COOKIE, path=request.url.path.rsplit("/", 1)[0], secure=True)
+        response.headers["Cache-Control"] = "no-store"
+        return {"connected": False}
+
     @router.get("/projects/{project_id}/imports/nas/photos")
     def nas_photos(
         project_id: UUID,
+        request: Request,
         folder: Annotated[str, Query(min_length=1, max_length=255)],
         offset: Annotated[int, Query(ge=0, le=10000)] = 0,
         subfolder: Annotated[str, Query(max_length=MAX_SUBFOLDER_LENGTH)] = "",
     ):
-        nas = project_nas(project_id, folder, subfolder)
+        nas = project_nas(project_id, request, folder, subfolder)
         try:
             return nas.list_photos(folder, offset, 100, subfolder=subfolder)
         except NasError as error:
@@ -308,13 +371,14 @@ def editorial_router(service: EditorialService):
     )
     async def import_nas_photo(
         project_id: UUID,
+        request: Request,
         folder: Annotated[str, Query(min_length=1, max_length=255)],
         name: Annotated[str, Query(min_length=1, max_length=255)],
         subfolder: Annotated[str, Query(max_length=MAX_SUBFOLDER_LENGTH)] = "",
     ):
         if not photo_name(name):
             raise HTTPException(422, "JPG 또는 PNG 사진 파일 이름을 입력해주세요.")
-        nas = await run_in_threadpool(project_nas, project_id, folder, subfolder)
+        nas = await run_in_threadpool(project_nas, project_id, request, folder, subfolder)
         with TemporaryFile(mode="w+b", dir=service.settings.data_dir) as stream:
             try:
                 await run_in_threadpool(
