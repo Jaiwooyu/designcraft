@@ -2,11 +2,13 @@ import {
   ArrowRight,
   Check,
   ChevronRight,
+  Cpu,
   FileText,
   FolderOpen,
   Image,
   Layers3,
   Plus,
+  Sparkles,
   Upload,
 } from 'lucide-react';
 import { useState } from 'react';
@@ -63,59 +65,116 @@ export function Dashboard({
   const hasFonts = assets.items.some((a) => a.data.type === 'font');
   const hasSources = assets.items.some((a) => ['source', 'template'].includes(a.data.type));
   const recent = articles.items.slice(0, 4);
+
+  const stage1Done = hasFonts && hasSources;
+  const stage2Done = articles.total > 0;
+  const stage3Done = jobs.total > 0;
+  const completedStages = (stage1Done ? 1 : 0) + (stage2Done ? 1 : 0) + (stage3Done ? 1 : 0);
+  const progressPercent = Math.round((completedStages / 3) * 100);
+
   return (
     <div className="editorial-desk">
-      <div className="page-heading desk-heading">
+      <div className="page-heading">
         <div>
           <span className="eyebrow">신문 편집 워크스페이스</span>
           <h1>지면 편집실</h1>
-          <p>이번 호의 원고를 준비하고, 편집한 지면을 확인하세요.</p>
+          <p>이번 호의 원고를 준비하고, 자동 조판된 지면을 실시간으로 검수하세요.</p>
         </div>
         <div className="heading-actions">
           {hasProject && (
-            <button className="button btn" onClick={newJob}>
-              <Plus size={17} />새 지면 만들기
+            <button className="button" onClick={newJob}>
+              <Plus size={16} />새 지면 만들기
             </button>
           )}
           <button
-            className="button primary btn btn--primary"
+            className="button primary"
             onClick={hasProject ? importArticles : newProject}
           >
-            {hasProject ? <Upload size={17} /> : <Plus size={17} />}
+            {hasProject ? <Upload size={16} /> : <Plus size={16} />}
             {hasProject ? '기사·사진 ZIP 가져오기' : '신문 프로젝트 만들기'}
           </button>
         </div>
       </div>
 
-      <ol className="desk-stages" aria-label="지면 제작 순서">
-        {['공통 자료 준비', '원고·사진 가져오기', '지면 편집·PDF 검수'].map((label, index) => (
-          <li key={label}>
-            <span>{String(index + 1).padStart(2, '0')}</span>
-            {label}
-            {index < 2 && <ChevronRight size={15} aria-hidden="true" />}
-          </li>
-        ))}
-      </ol>
+      {/* Tremor-style Workflow Progress Tracker */}
+      <section className="desk-tracker-card card" aria-label="지면 제작 단계">
+        <div className="tracker-top">
+          <div className="tracker-title-group">
+            <span className="section-kicker">워크플로우 단계</span>
+            <h2>지면 제작 진행도</h2>
+          </div>
+          <span className="tracker-badge">
+            {completedStages}/3 단계 준비됨 ({progressPercent}%)
+          </span>
+        </div>
+        <div className="tracker-bar" role="progressbar" aria-valuenow={progressPercent} aria-valuemin={0} aria-valuemax={100}>
+          <div className={`tracker-segment ${stage1Done ? 'complete' : 'active'}`} />
+          <div className={`tracker-segment ${stage2Done ? 'complete' : stage1Done ? 'active' : 'pending'}`} />
+          <div className={`tracker-segment ${stage3Done ? 'complete' : stage2Done ? 'active' : 'pending'}`} />
+        </div>
+        <div className="tracker-steps">
+          <button
+            type="button"
+            className={`tracker-step ${stage1Done ? 'done' : 'current'}`}
+            onClick={goLibrary}
+          >
+            <span className="tracker-step-icon">
+              {stage1Done ? <Check size={14} /> : <span>1</span>}
+            </span>
+            <div className="tracker-step-copy">
+              <strong>공통 자료 준비</strong>
+              <small>{hasFonts && hasSources ? '폰트·IDML 등록됨' : '폰트 및 템플릿 준비'}</small>
+            </div>
+          </button>
+          <button
+            type="button"
+            className={`tracker-step ${stage2Done ? 'done' : stage1Done ? 'current' : ''}`}
+            onClick={hasProject ? (articles.total > 0 ? goArticles : importArticles) : newProject}
+          >
+            <span className="tracker-step-icon">
+              {stage2Done ? <Check size={14} /> : <span>2</span>}
+            </span>
+            <div className="tracker-step-copy">
+              <strong>원고·사진 등록</strong>
+              <small>{articles.total > 0 ? `${articles.total}건 원고 등록됨` : '기사 폴더 ZIP 가져오기'}</small>
+            </div>
+          </button>
+          <button
+            type="button"
+            className={`tracker-step ${stage3Done ? 'done' : stage2Done ? 'current' : ''}`}
+            onClick={hasProject ? newJob : newProject}
+          >
+            <span className="tracker-step-icon">
+              {stage3Done ? <Check size={14} /> : <span>3</span>}
+            </span>
+            <div className="tracker-step-copy">
+              <strong>지면 편집·검수</strong>
+              <small>{jobs.total > 0 ? `${jobs.total}개 작업 진행 중` : '새 지면 편집 생성'}</small>
+            </div>
+          </button>
+        </div>
+      </section>
 
       <div className="desk-columns">
         <div className="desk-main">
-          <section className="manuscript-panel" aria-labelledby="manuscript-title">
+          {/* Tremor Manuscript Panel */}
+          <section className="manuscript-panel card" aria-labelledby="manuscript-title">
             <div className="desk-panel-heading">
               <div>
-                <span className="section-kicker">이번 호 준비</span>
+                <span className="section-kicker">원고 바인더</span>
                 <h2 id="manuscript-title">
-                  원고와 사진{' '}
-                  <data className="count" value={articles.total}>
-                    {articles.total}
-                  </data>
+                  이번 호 기사·사진{' '}
+                  <span className="count-badge">{articles.total}</span>
                 </h2>
+                <p className="desk-panel-desc">지면에 배치할 원고와 사진 연결 상태를 확인합니다.</p>
               </div>
               {articles.total > 0 && (
                 <button className="text-button" onClick={goArticles}>
-                  원고 보관함 열기 <ArrowRight size={15} />
+                  원고 보관함 열기 <ArrowRight size={14} />
                 </button>
               )}
             </div>
+
             {recent.length ? (
               <>
                 <div className="desk-article-list">
@@ -124,43 +183,42 @@ export function Dashboard({
                       <span className="article-index">{String(index + 1).padStart(2, '0')}</span>
                       <span className="desk-article-copy">
                         <strong>{article.data.title}</strong>
-                        <span>
-                          {article.data.reporter || '기자명 미입력'}
-                          <i />
-                          {article.data.body.length.toLocaleString()}자
+                        <span className="desk-article-sub">
+                          <span>{article.data.reporter || '기자명 미입력'}</span>
+                          <i className="dot" />
+                          <span className="stat-mono">{article.data.body.length.toLocaleString()}자</span>
                         </span>
                       </span>
-                      <span className="desk-photo-count">
-                        <Image size={15} />
-                        {article.data.photos?.length || 0}
-                        <span className="sr-only">장 사진</span>
+                      <span className="desk-photo-badge">
+                        <Image size={13} />
+                        <span>{article.data.photos?.length || 0}</span>
                       </span>
-                      <ChevronRight size={16} />
+                      <ChevronRight size={16} className="row-arrow" />
                     </button>
                   ))}
                 </div>
                 <div className="manuscript-foot">
-                  <span>가져온 원고의 제목·사진 연결·캡션을 확인해주세요.</span>
+                  <span>등록된 원고의 기사 중요도와 사진 캡션을 검토하세요.</span>
                   <button className="text-button" onClick={goArticles}>
-                    원고 확인하기 <ArrowRight size={15} />
+                    원고 전체 확인 <ArrowRight size={14} />
                   </button>
                 </div>
               </>
             ) : (
               <div className="manuscript-empty">
                 <div className="document-symbol" aria-hidden="true">
-                  <FileText size={34} strokeWidth={1.3} />
+                  <FileText size={32} strokeWidth={1.4} />
                 </div>
                 <h3>
                   {hasProject ? '기사 폴더를 한 번에 가져오세요' : '첫 신문 프로젝트를 준비하세요'}
                 </h3>
                 <p>
                   {hasProject
-                    ? '원고와 사진이 담긴 폴더를 ZIP으로 올리면 기사별로 모아줍니다.'
-                    : '신문별로 공통 자료와 원고, 지면 편집 기록을 함께 보관합니다.'}
+                    ? '원고와 사진이 담긴 폴더를 ZIP으로 올리면 기사별로 자동 분류됩니다.'
+                    : '신문별로 공통 자료와 원고, 지면 편집 기록을 안전하게 보관합니다.'}
                 </p>
-                <button className="button btn" onClick={hasProject ? importArticles : newProject}>
-                  {hasProject ? <Upload size={16} /> : <Plus size={16} />}
+                <button className="button" onClick={hasProject ? importArticles : newProject}>
+                  {hasProject ? <Upload size={15} /> : <Plus size={15} />}
                   {hasProject ? 'ZIP 파일 선택하기' : '신문 프로젝트 만들기'}
                 </button>
                 <div className="format-list" aria-label="지원하는 원고 형식">
@@ -173,11 +231,15 @@ export function Dashboard({
             )}
           </section>
 
+          {/* Tremor Recent Jobs Section */}
           <section className="desk-jobs" aria-labelledby="jobs-title">
             <div className="section-heading">
-              <h2 id="jobs-title">
-                편집 작업 <data value={jobs.total}>{jobs.total}</data>
-              </h2>
+              <div>
+                <h2 id="jobs-title">
+                  지면 편집 작업 <span className="count-badge">{jobs.total}</span>
+                </h2>
+                <p className="desk-panel-desc">최근 조판 시도 및 PDF 검수 대기 중인 지면 목록입니다.</p>
+              </div>
               <div className="segmented" aria-label="작업 상태 필터">
                 {[
                   ['all', '전체'],
@@ -195,6 +257,7 @@ export function Dashboard({
                 ))}
               </div>
             </div>
+
             {shown.length ? (
               <div className="job-grid">
                 {shown.map((job) => (
@@ -202,7 +265,7 @@ export function Dashboard({
                 ))}
               </div>
             ) : (
-              <div className="desk-jobs-empty">
+              <div className="desk-jobs-empty card">
                 <Layers3 size={24} strokeWidth={1.4} />
                 <div>
                   <h3>
@@ -211,18 +274,18 @@ export function Dashboard({
                   <p>
                     {filter === 'all'
                       ? '원고와 템플릿을 준비한 뒤 새 지면을 만들 수 있습니다.'
-                      : '다른 상태의 작업을 확인해보세요.'}
+                      : '다른 필터 조건을 선택하거나 새 지면을 생성하세요.'}
                   </p>
                 </div>
                 {hasProject && filter === 'all' && (
                   <button className="text-button" onClick={newJob}>
-                    지면 만들기 <ArrowRight size={15} />
+                    지면 만들기 <ArrowRight size={14} />
                   </button>
                 )}
               </div>
             )}
             {(working > 0 || waiting > 0) && (
-              <p className="loaded-note">상태별 개수는 불러온 작업 기준입니다.</p>
+              <p className="loaded-note">상태별 개수는 현재 불러온 작업 기준입니다.</p>
             )}
             {jobs.items.length < jobs.total && (
               <button className="load-more" onClick={more}>
@@ -232,69 +295,87 @@ export function Dashboard({
           </section>
         </div>
 
-        <aside className="desk-preparation" aria-labelledby="preparation-title">
-          <div className="preparation-heading">
-            <span className="section-kicker">처음 한 번 준비</span>
-            <h2 id="preparation-title">공통 자료</h2>
-            <p>이 신문에서 계속 사용할 자료입니다.</p>
-          </div>
-          <div className="preparation-list">
-            <button onClick={uploadFonts} className="preparation-row">
-              <span className="preparation-symbol" aria-hidden="true">
-                Aa
-              </span>
-              <span>
-                <strong>공통 폰트</strong>
-                <small>TTF·OTF 파일 또는 폰트 ZIP</small>
-              </span>
-              {hasFonts ? (
-                <Check className="success-text" size={17} aria-label="등록된 폰트 있음" />
-              ) : (
-                <Plus size={17} />
-              )}
-            </button>
-            <button onClick={uploadSources} className="preparation-row">
-              <span className="preparation-symbol">
-                <FolderOpen size={20} />
-              </span>
-              <span>
-                <strong>기존 신문 지면</strong>
-                <small>IDML 파일 또는 패키지 ZIP</small>
-              </span>
-              {hasSources ? (
-                <Check className="success-text" size={17} aria-label="등록된 원본 있음" />
-              ) : (
-                <Plus size={17} />
-              )}
-            </button>
-            <button onClick={goLibrary} className="preparation-row">
-              <span className="preparation-symbol">
-                <Layers3 size={20} />
-              </span>
-              <span>
-                <strong>편집 템플릿</strong>
-                <small>
-                  {templateTotal
-                    ? `${templateTotal}개 템플릿 등록됨`
-                    : '원본 지면에서 추출하거나 등록'}
-                </small>
-              </span>
-              <ChevronRight size={17} />
-            </button>
-          </div>
-          <button className="text-button preparation-library" onClick={goLibrary}>
-            자료·템플릿 관리 <ArrowRight size={15} />
-          </button>
-          <div className="desk-model-status">
-            <span className={configured ? 'connected-dot' : 'offline-dot'} />
-            <div>
-              <strong>{configured ? '편집 모델 연결됨' : '편집 모델 미연결'}</strong>
-              <p>
-                {configured
-                  ? '지면 작업에서 자동 편집을 요청할 수 있습니다.'
-                  : '원고 준비와 배치 계획 제출을 사용할 수 있습니다.'}
-              </p>
+        {/* Tremor Right Aside Bento Cards */}
+        <aside className="desk-aside" aria-labelledby="preparation-title">
+          <div className="aside-card card">
+            <div className="aside-card-head">
+              <span className="section-kicker">공통 에셋</span>
+              <h3 id="preparation-title">공통 자료 준비</h3>
+              <p>이 신문 프로젝트 전역에서 계속 사용하는 기본 자료입니다.</p>
             </div>
+            <div className="preparation-list">
+              <button onClick={uploadFonts} className="prep-item">
+                <span className="prep-symbol" aria-hidden="true">Aa</span>
+                <div className="prep-copy">
+                  <strong>공통 폰트</strong>
+                  <small>TTF·OTF 또는 폰트 ZIP</small>
+                </div>
+                {hasFonts ? (
+                  <span className="status-chip success">
+                    <Check size={12} /> 등록됨
+                  </span>
+                ) : (
+                  <span className="status-chip muted">+ 등록 필요</span>
+                )}
+              </button>
+
+              <button onClick={uploadSources} className="prep-item">
+                <span className="prep-symbol">
+                  <FolderOpen size={16} />
+                </span>
+                <div className="prep-copy">
+                  <strong>기존 신문 지면</strong>
+                  <small>IDML 파일 또는 패키지 ZIP</small>
+                </div>
+                {hasSources ? (
+                  <span className="status-chip success">
+                    <Check size={12} /> 등록됨
+                  </span>
+                ) : (
+                  <span className="status-chip muted">+ 등록 필요</span>
+                )}
+              </button>
+
+              <button onClick={goLibrary} className="prep-item">
+                <span className="prep-symbol">
+                  <Layers3 size={16} />
+                </span>
+                <div className="prep-copy">
+                  <strong>편집 템플릿</strong>
+                  <small>
+                    {templateTotal
+                      ? `${templateTotal}개 템플릿 사용 가능`
+                      : '원본 지면에서 추출하거나 등록'}
+                  </small>
+                </div>
+                <span className="status-chip info">
+                  {templateTotal > 0 ? `${templateTotal}개` : '확인'}
+                </span>
+              </button>
+            </div>
+            <div className="aside-card-foot">
+              <button className="text-button" onClick={goLibrary}>
+                자료·템플릿 라이브러리 <ArrowRight size={14} />
+              </button>
+            </div>
+          </div>
+
+          {/* Tremor Callout: AI Model Status */}
+          <div className={`model-callout card ${configured ? 'configured' : 'manual'}`}>
+            <div className="callout-top">
+              <div className="callout-icon-wrap">
+                {configured ? <Sparkles size={16} /> : <Cpu size={16} />}
+              </div>
+              <span className={`callout-badge ${configured ? 'badge-success' : 'badge-amber'}`}>
+                {configured ? '● AI 모델 연결됨' : '○ 수동 배치 모드'}
+              </span>
+            </div>
+            <h4>{configured ? 'LLM 자동 조판 준비 완료' : '배치 모델 미연결'}</h4>
+            <p>
+              {configured
+                ? '지면 생성 시 AI 모델이 원고 분량과 지면 규격에 맞춰 레이아웃 계획을 자동 수립합니다.'
+                : '모델 미연결 상태입니다. 외부에서 작성한 Plan JSON을 직접 제출하여 조판할 수 있습니다.'}
+            </p>
           </div>
         </aside>
       </div>
