@@ -1557,17 +1557,6 @@ export interface operations {
                     "application/json": components["schemas"]["RenderJob"][];
                 };
             };
-            /** @description 설정된 토큰이 없거나 일치하지 않음 */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        detail: string;
-                    };
-                };
-            };
             /** @description Validation Error */
             422: {
                 headers: {
@@ -1603,17 +1592,6 @@ export interface operations {
             };
             /** @description 빈 파일, 잘못된 ZIP 패키지 또는 잘못된 요청 헤더 */
             400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        detail: string;
-                    };
-                };
-            };
-            /** @description 설정된 토큰이 없거나 일치하지 않음 */
-            401: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1698,17 +1676,6 @@ export interface operations {
                     "application/json": components["schemas"]["RenderJob"];
                 };
             };
-            /** @description 설정된 토큰이 없거나 일치하지 않음 */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        detail: string;
-                    };
-                };
-            };
             /** @description 작업 또는 결과 파일을 찾을 수 없음 */
             404: {
                 headers: {
@@ -1748,17 +1715,6 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
-            };
-            /** @description 설정된 토큰이 없거나 일치하지 않음 */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        detail: string;
-                    };
-                };
             };
             /** @description 작업 또는 결과 파일을 찾을 수 없음 */
             404: {
@@ -1811,17 +1767,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Artifact"][];
-                };
-            };
-            /** @description 설정된 토큰이 없거나 일치하지 않음 */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        detail: string;
-                    };
                 };
             };
             /** @description 작업 또는 결과 파일을 찾을 수 없음 */
@@ -1879,17 +1824,6 @@ export interface operations {
                     "application/pdf": string;
                 };
             };
-            /** @description 설정된 토큰이 없거나 일치하지 않음 */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        detail: string;
-                    };
-                };
-            };
             /** @description 작업 또는 결과 파일을 찾을 수 없음 */
             404: {
                 headers: {
@@ -1941,17 +1875,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RenderJob"];
-                };
-            };
-            /** @description 설정된 토큰이 없거나 일치하지 않음 */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        detail: string;
-                    };
                 };
             };
             /** @description 작업 또는 결과 파일을 찾을 수 없음 */

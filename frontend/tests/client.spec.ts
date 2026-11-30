@@ -6,29 +6,28 @@ test.afterEach(() => {
   globalThis.fetch = original;
 });
 
-test('authentication stays in the header and request bodies use JSON', async () => {
+test('request bodies use JSON', async () => {
   let sent: RequestInit = {};
   globalThis.fetch = async (path, init) => {
     expect(path).toBe('/api/projects');
     sent = init || {};
     return Response.json({ id: 'synthetic' }, { status: 201 });
   };
-  const result = await new ApiClient('local-test-token').send('/api/projects', {
+  const result = await new ApiClient().send('/api/projects', {
     name: 'Synthetic',
   });
   expect(result).toEqual({ id: 'synthetic' });
-  expect(new Headers(sent.headers).get('Authorization')).toBe('Bearer local-test-token');
   expect(new Headers(sent.headers).get('Content-Type')).toBe('application/json');
   expect(sent.body).toBe('{"name":"Synthetic"}');
 });
 
-test('download URLs cannot forward the authorization token to another origin', async () => {
+test('disallowed paths are rejected before fetching', async () => {
   let called = false;
   globalThis.fetch = async () => {
     called = true;
     return Response.json({});
   };
-  const client = new ApiClient('local-test-token');
+  const client = new ApiClient();
   for (const path of [
     'https://example.invalid/api',
     '//example.invalid/file',
@@ -83,9 +82,7 @@ test('version conflict is surfaced without retrying a mutation', async () => {
   expect(calls).toBe(1);
 });
 
-test('authentication and validation errors give readable messages', async () => {
-  globalThis.fetch = async () => Response.json({ detail: 'Unauthorized' }, { status: 401 });
-  await expect(new ApiClient().get('/api/projects')).rejects.toThrow('토큰');
+test('validation errors give readable messages', async () => {
   globalThis.fetch = async () =>
     Response.json(
       { detail: [{ loc: ['body', 'text'], msg: 'invalid source field' }] },

@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Annotated, Literal
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Response, UploadFile
+from fastapi import APIRouter, File, Form, HTTPException, Query, Response, UploadFile
 from fastapi.responses import FileResponse
 from starlette.concurrency import run_in_threadpool
 
@@ -41,8 +41,8 @@ from .editorial_service import ACTIVE, EditorialService, payload
 from .uploads import CHUNK, InvalidPackage, unpack, unpack_fonts
 
 
-def editorial_router(service: EditorialService, authenticate):
-    router = APIRouter(prefix="/api", dependencies=[Depends(authenticate)], tags=["editorial"])
+def editorial_router(service: EditorialService):
+    router = APIRouter(prefix="/api", tags=["editorial"])
     store = service.store
     register_article_import(router, service)
 
@@ -60,11 +60,7 @@ def editorial_router(service: EditorialService, authenticate):
             "max_attempts": 5,
             "max_upload_bytes": service.settings.max_upload_bytes,
             "policy": "user-authored; natural-language checks require recorded review",
-            "authentication": (
-                "none"
-                if not service.settings.token
-                else "single shared token; single tenant"
-            ),
+            "authentication": "none",
         }
 
     @router.post("/projects", response_model=Resource[ProjectInput], status_code=201)

@@ -37,7 +37,6 @@ import {
   AnalysisDialog,
   ArticleEditor,
   ArticlePackageModal,
-  ConnectionModal,
   EditWizard,
   ProjectModal,
   TemplateEditor,
@@ -58,7 +57,7 @@ type Workspace = {
 };
 type ModalState =
   | null
-  | { type: 'connection' | 'project' | 'article-package' | 'new-job' | 'analyze' | 'extract' }
+  | { type: 'project' | 'article-package' | 'new-job' | 'analyze' | 'extract' }
   | { type: 'upload'; initialType?: string }
   | { type: 'article'; article?: Article }
   | { type: 'template'; asset?: string };
@@ -92,9 +91,8 @@ function routeFromHash(): Route {
 }
 
 export default function App() {
-  const [token, setToken] = useState('');
   const [retry, setRetry] = useState(0);
-  const api = useMemo(() => new ApiClient(token), [token, retry]);
+  const api = useMemo(() => new ApiClient(), [retry]);
   const [caps, setCaps] = useState<Capabilities | null>(null);
   const [connected, setConnected] = useState(false);
   const [connecting, setConnecting] = useState(true);
@@ -323,7 +321,7 @@ export default function App() {
       | 'extract',
   ) => {
     if (!connected) {
-      setModal({ type: 'connection' });
+      setNotice({ tone: 'error', message: '백엔드 서버에 연결되지 않았습니다.' });
       return;
     }
     if (!project && type !== 'project') {
@@ -443,9 +441,9 @@ export default function App() {
                 <span>{caps?.model.configured ? '편집 모델 연결됨' : '모델 연결 대기'}</span>
               </div>
             </div>
-            <button className="connection-link" onClick={() => setModal({ type: 'connection' })}>
-              <Settings2 size={17} />
-              연결 설정
+            <button className="connection-link" onClick={() => setRetry((n) => n + 1)}>
+              <RefreshCw size={17} />
+              연결 확인
             </button>
             <div className="sidebar-foot">
               DesignCraft <span>v0.1</span>
@@ -471,8 +469,8 @@ export default function App() {
             <div className="topbar-actions">
               <button
                 className="connection-status"
-                aria-label={connected ? '서버 연결됨 · 연결 설정' : '서버 연결 확인 · 연결 설정'}
-                onClick={() => setModal({ type: 'connection' })}
+                aria-label={connected ? '서버 연결됨 · 다시 확인' : '서버 미연결 · 다시 확인'}
+                onClick={() => setRetry((n) => n + 1)}
               >
                 <span className={connected ? 'connected-dot' : 'offline-dot'} />
                 {connected ? '서버 연결됨' : connecting ? '연결 확인 중' : '서버 미연결'}
@@ -649,16 +647,6 @@ export default function App() {
             </footer>
           </main>
         </div>
-        {modal?.type === 'connection' && (
-          <ConnectionModal
-            token={token}
-            close={common.close}
-            save={(value) => {
-              setToken(value);
-              setRetry((n) => n + 1);
-            }}
-          />
-        )}
         {modal?.type === 'project' && (
           <ProjectModal
             {...common}

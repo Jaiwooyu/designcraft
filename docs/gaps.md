@@ -33,11 +33,10 @@
   drag-and-drop editing canvas. Review verdicts are user-authored evidence, not independent
   certification. Counts of in-progress/review jobs explicitly refer to loaded records; lists
   support loading more. PDF display relies on the browser's viewer, with PDF-derived PNGs and
-  authenticated downloads also available. The shared API token is held in memory and must be
-  reentered after a reload. Account/organization auth remains outside this work.
+  downloads also available. Account/organization auth remains outside this work.
 
 - The optional [editorial HTTP wrapper](../backend/README.md) is a single-tenant local
-  service with a shared token, not an OS sandbox or deployed multi-user application.
+  service, not an OS sandbox or deployed multi-user application.
   No model is configured by default: jobs await structured plans, and provider adapters must
   enforce network deadlines. It analyzes source IDML observations/graphs; cross-issue guide
   aggregation remains in the existing scripts. PDF OCR is not implemented.

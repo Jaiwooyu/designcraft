@@ -24,7 +24,6 @@ uv sync --project backend --locked
 
 $env:DESIGNCRAFT_CLI_BIN = "$PWD/target/debug/designcraft-cli.exe"
 $env:IDML_RENDER_BIN = "$PWD/target/debug/idml-render.exe"
-$env:IDML_API_TOKEN = '<choose-a-local-token>'
 $env:IDML_API_CORS_ORIGINS = 'http://localhost:5173'
 # 선택: 외부 폰트 디렉터리. 폰트 파일을 Git에 추가하지 않습니다.
 # $env:IDML_FONT_DIR = "$PWD/test/fonts"
@@ -45,8 +44,6 @@ Linux/macOS에서는 실행 파일의 `.exe`를 제외합니다.
 | `IDML_API_FINAL_DIR` | test/output/web-editorial: 채택한 최종 ZIP |
 | `IDML_EDITORIAL_POLICY` | corpus/editorial-rules.txt: 프로젝트 정책이 없을 때 읽는 사용자 원문 |
 | `IDML_FONT_DIR` | 외부 폰트 디렉터리; 생략 가능 |
-| `IDML_API_TOKEN` | 설정하면 /api 및 /renders 전체에 토큰 인증 |
-| `IDML_API_TOKEN_FILE` | 토큰 파일 경로. 4096 bytes 이하의 한 줄 ASCII 토큰, TOKEN과 동시 지정 불가. 읽기 실패·빈 파일은 시작 오류 |
 | `IDML_API_CORS_ORIGINS` | 쉼표로 구분한 정확한 프론트엔드 origin; 기본 허용 없음 |
 | `IDML_API_RENDER_WORKERS` | 렌더 큐와 편집 큐 각각 1개 작업자, 최대 8 |
 | `IDML_API_MAX_JOBS` | 각 큐의 작업 한도 16 |
@@ -209,7 +206,7 @@ app = create_app(planner=MyPlanner())
 
 ## 범위와 한계
 
-단일 사용자/공유 토큰 인증의 로컬 서비스입니다. 사용자 계정·조직 격리·배포·외부 모델 연결은 포함하지 않습니다.
+로컬 워크스페이스 서비스입니다. 사용자 계정·조직 격리·배포·외부 모델 연결은 포함하지 않습니다.
 인증을 구성해도 네이티브 실행은 OS 샌드박스가 아닙니다. 업로드 IDML의 링크는 서버 파일 경로를
 참조할 수 있으므로 공개 인터넷용 다중 사용자 서비스로 노출하려면 별도 프로세스/파일 접근 격리가 필요합니다.
 본문 필드와 사진은 개별 입력이나 ZIP으로 등록합니다. ZIP은 TXT·DOCX·HWP 5.x·HWPX 본문을

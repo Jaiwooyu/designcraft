@@ -52,22 +52,6 @@ def test_output_format(api, format, names):
         assert {item["name"] for item in result["files"]} == names
 
 
-def test_authentication(api):
-    with api(token="test-secret") as (client, _):
-        assert client.get("/healthz").status_code == 200
-        assert client.post("/renders", files={"file": ("x.idml", b"ok")}).status_code == 401
-        headers = {"Authorization": "Bearer test-secret"}
-        job_id = submit(client, headers=headers)
-        assert client.get(f"/renders/{job_id}").status_code == 401
-        assert client.get("/renders").status_code == 401
-        result = complete(client, job_id, headers=headers)
-        url = result["files"][0]["download_url"]
-        assert client.get(url).status_code == 401
-        assert client.get(url, headers=headers).status_code == 200
-        assert client.delete(f"/renders/{job_id}").status_code == 401
-        assert client.delete(f"/renders/{job_id}", headers=headers).status_code == 204
-
-
 @pytest.mark.parametrize(
     "data",
     [{"scale": "nan"}, {"scale": "5"}, {"format": "svg"}, {"fallback_font": "--pdf"}],

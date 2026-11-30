@@ -1,5 +1,4 @@
 import asyncio
-import hmac
 import tempfile
 import threading
 import time
@@ -8,10 +7,9 @@ from pathlib import Path
 from typing import Annotated, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, FastAPI, File, Form, HTTPException, Query, UploadFile
+from fastapi import APIRouter, FastAPI, File, Form, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response
-from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import ValidationError
 from starlette.concurrency import run_in_threadpool
 
@@ -24,7 +22,6 @@ from .uploads import CHUNK, InvalidPackage, unpack
 
 ERROR_DETAILS = {
     400: "빈 파일, 잘못된 ZIP 패키지 또는 잘못된 요청 헤더",
-    401: "설정된 토큰이 없거나 일치하지 않음",
     404: "작업 또는 결과 파일을 찾을 수 없음",
     408: "업로드 제한 시간 초과",
     409: "현재 작업 상태에서 요청을 수행할 수 없음",
@@ -52,14 +49,6 @@ def error_responses(*codes):
     }
 
 
-def authorized(header: str, token: str) -> bool:
-    if not token:
-        return True
-    scheme, _, supplied = header.partition(" ")
-    candidate = supplied if scheme.lower() == "bearer" else header
-    return hmac.compare_digest(candidate.encode("utf-8"), token.encode("utf-8"))
-
-
 class UploadGate:
     """Bound body bytes, upload duration and concurrent spooling before multipart parsing.
 
@@ -77,14 +66,6 @@ class UploadGate:
             await self.app(scope, receive, send)
             return
         headers = dict(scope.get("headers", []))
-        if not authorized(
-            headers.get(b"authorization", b"").decode("latin-1"), self.settings.token
-        ):
-            await JSONResponse(
-                {"detail": "Invalid or missing token"},
-                status_code=401,
-            )(scope, receive, send)
-            return
         multipart = headers.get(b"content-type", b"").startswith(b"multipart/form-data")
         limit = self.settings.max_upload_bytes + 1024 * 1024 if multipart else 1024 * 1024
         try:
@@ -187,8 +168,6 @@ def create_app(
         description=(
             "원고·사진·사용자 정책 → 분석·템플릿 → 배치 계획 → 실제 CLI 편집·PDF 검수 API. "
             "모델 미연결 시 계획 대기 상태이며 구조화된 계획을 제출할 수 있습니다. "
-            "IDML_API_TOKEN이 설정된 서버에서는 /api 및 /renders 요청에 "
-            "인증 토큰이 필요합니다. "
             "202는 작업 접수 성공이며 렌더링 성공 여부는 작업 status로 확인합니다."
         ),
         lifespan=lifespan,
@@ -202,17 +181,7 @@ def create_app(
             allow_headers=["Authorization", "Content-Type"],
         )
     app.state.editorial = editorial
-    bearer = HTTPBearer(auto_error=False)
-
-    def authenticate(credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)]):
-        header = f"{credentials.scheme} {credentials.credentials}" if credentials else ""
-        if not authorized(header, settings.token):
-            raise HTTPException(
-                status_code=401,
-                detail="Invalid or missing token",
-            )
-
-    router = APIRouter(dependencies=[Depends(authenticate)], tags=["renders"])
+    router = APIRouter(tags=["renders"])
 
     @app.get(
         "/healthz",
@@ -258,7 +227,7 @@ def create_app(
             "기본 업로드 한도는 2 GiB이며 IDML_API_MAX_UPLOAD_BYTES로 조정할 수 있습니다. "
             "응답의 status_url을 조회해 완료를 확인합니다."
         ),
-        responses=error_responses(400, 401, 408, 413, 415, 429),
+        responses=error_responses(400, 408, 413, 415, 429),
     )
     async def render(
         file: Annotated[
@@ -321,7 +290,6 @@ def create_app(
         response_model=list[RenderJob],
         summary="작업 목록 조회",
         description="최신 생성 순서의 배열입니다. 페이지네이션의 전체 개수는 반환하지 않습니다.",
-        responses=error_responses(401),
     )
     def list_jobs(
         limit: Annotated[int, Query(ge=1, le=100)] = 20,
@@ -333,7 +301,7 @@ def create_app(
         "/renders/{job_id}",
         response_model=RenderJob,
         summary="작업 상태와 진단 조회",
-        responses=error_responses(401, 404),
+        responses=error_responses(404),
     )
     def status(job_id: UUID):
         return job(job_id)
@@ -342,7 +310,7 @@ def create_app(
         "/renders/{job_id}/files",
         response_model=list[Artifact],
         summary="성공한 작업의 결과 파일 목록",
-        responses=error_responses(401, 404, 409),
+        responses=error_responses(404, 409),
     )
     def files(job_id: UUID):
         result = job(job_id)
@@ -355,7 +323,7 @@ def create_app(
         response_class=FileResponse,
         summary="PNG 또는 PDF 다운로드",
         responses={
-            **error_responses(401, 404, 409),
+            **error_responses(404, 409),
             200: {
                 "description": "파일 바이너리; JSON이 아님",
                 "content": {
@@ -385,7 +353,7 @@ def create_app(
             "queued는 cancelled로, running은 cancelling을 거쳐 cancelled로 전환됩니다. "
             "이미 종료된 작업과 uploading 작업은 현재 상태 그대로 반환합니다."
         ),
-        responses=error_responses(401, 404),
+        responses=error_responses(404),
     )
     def cancel(job_id: UUID):
         job(job_id)
@@ -396,7 +364,7 @@ def create_app(
         status_code=204,
         summary="종료된 작업과 입력·결과 파일 삭제",
         description="종료된 작업만 삭제할 수 있습니다. 성공 시 본문 없이 204를 반환합니다.",
-        responses=error_responses(401, 404, 409),
+        responses=error_responses(404, 409),
     )
     def delete(job_id: UUID):
         job(job_id)
@@ -407,5 +375,5 @@ def create_app(
         return Response(status_code=204)
 
     app.include_router(router)
-    app.include_router(editorial_router(editorial, authenticate))
+    app.include_router(editorial_router(editorial))
     return app
