@@ -92,9 +92,8 @@ npm --prefix frontend run dev
 - [풀싹 프로젝트 소스](https://github.com/Jaiwooyu/designcraft)
 - [웹 편집실 개발 안내](https://github.com/Jaiwooyu/designcraft/blob/main/WEB.md) · [백엔드 API 안내](https://github.com/Jaiwooyu/designcraft/blob/main/backend/README.md)
 - [DesignCraft 오픈소스 프로젝트](https://github.com/storytold/designcraft)
-- [옥천신문 공식 사이트](https://www.okinews.com/) · [황민호 펠로우 소개](https://brianimpact.org/fellow/2598/)
+- [옥천신문 공식 사이트](https://www.okinews.com/)
 - [테크포임팩트 캠퍼스 소개](https://www.kakaocorp.com/page/detail/10747)
-- 풀싹 3차·4차 중간보고서(2026.11.13, 2026.11.27)
 - 최종 발표 자료 — 준비 중
 
 ## 팀 소개
@@ -103,15 +102,23 @@ npm --prefix frontend run dev
 
 | 팀원 | 역할 | 이메일 |
 | --- | --- | --- |
-| 이찬영 | 프로젝트 총괄·프론트엔드 | 준비 중 |
-| 권남윤 | 프론트엔드·백엔드 | 준비 중 |
-| 김민석 | 백엔드 | 준비 중 |
-| 김태정 | UI·UX 디자인 | 준비 중 |
-| 유재우 | 기획·UI 디자인 | 준비 중 |
-| 정세준 | 기획·개발 | 준비 중 |
+| 이찬영 | 프로젝트 총괄·기획 | lcy020417@kaist.ac.kr |
+| 권남윤 | UI·UX디자인·백엔드 | 준비 중 |
+| 김민석 | 기획·백엔드 | 준비 중 |
+| 김태정 | 기획·UI·UX 디자인 | 준비 중 |
+| 유재우 | 프론트엔드·백엔드 | 준비 중 |
+| 정세준 | 프론트엔드·백엔드 | 준비 중 |
 
-- **멘토** 이름·소속 준비 중
-- **펠로우** 황민호 옥천신문 대표 · 현장 문제 정의와 지면 초안 피드백. [펠로우 프로필](https://brianimpact.org/fellow/2598/)
+**카카오 멘토**
+- **김경태(simon)** · kakao
+- **손지훈(david)** · kakao mobility
+- **서민주(summer)** · kakao
+- **소병욱(tan)** · kakao healthcare
+
+**펠로우**
+- **황민호 옥천신문 대표** · 현장 문제 정의와 지면 초안 피드백.
+
+
 
 ## 지면 분석·편집 CLI 개발자 가이드
 
