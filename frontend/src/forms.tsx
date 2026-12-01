@@ -980,19 +980,57 @@ export function EditWizard({
     }));
   return (
     <Modal
-      title="새 지면 만들기"
-      description="자료와 사용 여부를 확인하고 이번 작업의 편집 기준을 고정합니다."
+      title="새 지면 만들기 · Assemble"
+      description="지면 슬롯에 템플릿·원고·사진·광고를 배정하고 이번 작업의 편집 스냅샷을 구성합니다."
       close={close}
       wide
       dirty={!!templateId || selected.length > 0}
     >
       <div className="wizard-steps">
-        {['지면 설정', '기사·사진 선택', '광고·최종 확인'].map((title, i) => (
+        {['1. 지면·템플릿 슬롯', '2. 원고·사진 슬롯 배정', '3. 광고 슬롯·스냅샷 확정'].map((title, i) => (
           <span key={title} className={i === step ? 'current' : i < step ? 'complete' : ''}>
             <i>{i < step ? <Check size={14} /> : i + 1}</i>
             {title}
           </span>
         ))}
+      </div>
+      <div className="assemble-slot-bar" aria-label="슬롯 구성 현황">
+        <span className={`slot-pill ${template ? 'filled' : ''}`}>
+          템플릿: <strong>{template ? template.data.name : '미선택'}</strong>
+        </span>
+        <span className={`slot-pill ${chosen.length > 0 ? 'filled' : ''}`}>
+          원고 슬롯: <strong>{chosen.length}건 배정</strong>
+        </span>
+        <span
+          className={`slot-pill ${
+            chosen.length > 0 &&
+            chosen.every((a) => {
+              const d = decisions[a.id];
+              return (
+                d?.decision &&
+                ((d.decision === 'use' && d.ids.length > 0) ||
+                  (d.decision === 'omit' && d.reason.trim().length > 0))
+              );
+            })
+              ? 'filled'
+              : ''
+          }`}
+        >
+          사진 슬롯:{' '}
+          <strong>
+            {chosen.reduce((n, a) => n + (decisions[a.id]?.ids.length || 0), 0)}장 연결
+          </strong>
+        </span>
+        <span className={`slot-pill ${confirmed ? 'filled' : ''}`}>
+          광고 슬롯:{' '}
+          <strong>
+            {Object.keys(template?.data.ad_slots || {}).length
+              ? `${Object.keys(ads).length}/${Object.keys(template?.data.ad_slots || {}).length} 결정`
+              : confirmed
+                ? '전면 기사 확정'
+                : '확인 대기'}
+          </strong>
+        </span>
       </div>
       <form onSubmit={submit}>
         {step === 0 && (

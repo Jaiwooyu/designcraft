@@ -10,6 +10,8 @@ import {
   LayoutDashboard,
   LoaderCircle,
   Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
   Plus,
   RefreshCw,
   Settings2,
@@ -108,6 +110,7 @@ export default function App() {
   const [notice, setNotice] = useState<Notice>(null);
   const [modal, setModal] = useState<ModalState>(null);
   const [mobile, setMobile] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(true);
   const busyRef = useRef(false);
   const projectRef = useRef(project);
   projectRef.current = project;
@@ -343,7 +346,7 @@ export default function App() {
   const common = { run, busy, close: () => setModal(null) };
   return (
     <ClientContext.Provider value={api}>
-      <div className="app-shell">
+      <div className={`app-shell ${sidebarOpen ? '' : 'sidebar-collapsed'}`}>
         <a
           href="#main"
           className="skip-link"
@@ -461,6 +464,17 @@ export default function App() {
                 onClick={() => setMobile(true)}
               >
                 <Menu size={20} />
+              </button>
+              <button
+                type="button"
+                className="icon-button desktop-sidebar-toggle"
+                aria-label={sidebarOpen ? '왼쪽 메뉴 접기' : '왼쪽 메뉴 열기'}
+                aria-expanded={sidebarOpen}
+                aria-controls="workspace-navigation"
+                title={sidebarOpen ? '왼쪽 메뉴 접기' : '왼쪽 메뉴 열기'}
+                onClick={() => setSidebarOpen((v) => !v)}
+              >
+                {sidebarOpen ? <PanelLeftClose size={18} /> : <PanelLeftOpen size={18} />}
               </button>
               <span>{currentProject?.data.name || '워크스페이스'}</span>
               <span className="breadcrumb-divider">/</span>
