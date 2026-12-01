@@ -43,6 +43,11 @@ class Store:
             )
             db.execute("CREATE INDEX IF NOT EXISTS resource_project ON resources(project,kind)")
             db.execute(
+                "CREATE TABLE IF NOT EXISTS shared_sources ("
+                "id TEXT PRIMARY KEY, name TEXT NOT NULL UNIQUE, entry TEXT NOT NULL, "
+                "size INTEGER NOT NULL, sha256 TEXT NOT NULL)"
+            )
+            db.execute(
                 "CREATE TABLE IF NOT EXISTS events (sequence INTEGER PRIMARY KEY "
                 "AUTOINCREMENT, resource TEXT, type TEXT, at TEXT, data TEXT)"
             )

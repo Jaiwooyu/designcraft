@@ -16,3 +16,13 @@ test('maps local issue packages to independent numbered page choices', () => {
   expect(options[1]).toMatchObject({ id: 'spread-0', index: 0, page: 2 });
   expect(options[2]).toMatchObject({ id: 'spread-0', index: 1, page: 3 });
 });
+
+test('maps pre-extracted shared pages to page zero inside each IDML', () => {
+  const sources = Array.from({ length: 24 }, (_, i) => ({
+    id: `page-${i + 1}`,
+    name: `1867_${String(i + 1).padStart(2, '0')}.idml`,
+  }));
+  const options = defaultTemplates(sources);
+  expect(options.map((item) => item.page)).toEqual(Array.from({ length: 24 }, (_, i) => i + 1));
+  expect(options.every((item) => item.index === 0)).toBe(true);
+});

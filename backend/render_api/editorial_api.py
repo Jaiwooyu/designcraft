@@ -310,6 +310,21 @@ def editorial_router(service: EditorialService, site_access):
                 await run_in_threadpool(shutil.rmtree, directory)
 
     def shared_sources():
+        with store.transaction() as db:
+            registered = db.execute(
+                "SELECT id,name,entry,size,sha256 FROM shared_sources ORDER BY name LIMIT 257"
+            ).fetchall()
+        if len(registered) > 256:
+            raise HTTPException(422, "공용 원본은 256개까지 지원합니다.")
+        if registered:
+            return [
+                (
+                    SharedSource(id=row["id"], name=row["name"], size=row["size"]),
+                    store.path("shared-sources", row["entry"]),
+                    row["sha256"],
+                )
+                for row in registered
+            ]
         directory = service.settings.shared_source_dir
         if directory is None or not directory.is_dir():
             return []
@@ -328,12 +343,12 @@ def editorial_router(service: EditorialService, site_access):
             name = path.name
             info = path.stat()
             key = hashlib.sha256(f"{name}\0{info.st_size}\0{info.st_mtime_ns}".encode()).hexdigest()
-            files.append((SharedSource(id=key, name=name, size=info.st_size), path))
+            files.append((SharedSource(id=key, name=name, size=info.st_size), path, None))
         return sorted(files, key=lambda item: item[0].name)
 
     @router.get("/shared-sources", response_model=list[SharedSource])
     def list_shared_sources():
-        return [item for item, _ in shared_sources()]
+        return [item for item, _, _ in shared_sources()]
 
     @router.post(
         "/projects/{project_id}/shared-sources/{source_id}",
@@ -343,16 +358,24 @@ def editorial_router(service: EditorialService, site_access):
     async def import_shared_source(project_id: UUID, source_id: str):
         if len(source_id) != 64 or any(c not in "0123456789abcdef" for c in source_id):
             raise HTTPException(404, "공용 원본을 찾을 수 없습니다.")
-        matches = [(item, path) for item, path in shared_sources() if item.id == source_id]
+        matches = [entry for entry in shared_sources() if entry[0].id == source_id]
         if len(matches) != 1:
             raise HTTPException(404, "공용 원본을 찾을 수 없습니다.")
-        item, path = matches[0]
+        item, path, expected_hash = matches[0]
         try:
             fd = os.open(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
             source = os.fdopen(fd, "rb")
-            if not stat.S_ISREG(os.fstat(source.fileno()).st_mode):
+            info = os.fstat(source.fileno())
+            if not stat.S_ISREG(info.st_mode):
                 source.close()
                 raise OSError("Not a regular file")
+            if info.st_size != item.size or info.st_size > service.settings.max_upload_bytes:
+                source.close()
+                raise HTTPException(409, "공용 원본의 크기가 변경되었거나 제한을 초과했습니다.")
+            if expected_hash and hashlib.file_digest(source, "sha256").hexdigest() != expected_hash:
+                source.close()
+                raise HTTPException(409, "공용 원본이 변경됐습니다. 관리자에게 확인해주세요.")
+            source.seek(0)
         except OSError as error:
             raise HTTPException(409, "공용 원본을 열 수 없습니다.") from error
         try:

@@ -1,6 +1,9 @@
 from zipfile import ZipFile
 
+import pytest
 from test_editorial import result
+
+from render_api.install_shared_defaults import install
 
 
 def test_local_shared_sources_are_imported_as_project_sources(api, tmp_path):
@@ -32,3 +35,34 @@ def test_local_shared_sources_are_imported_as_project_sources(api, tmp_path):
         assert (
             client.post(f"/api/projects/{projects[0]}/shared-sources/not-an-id").status_code == 404
         )
+
+
+def test_install_shared_defaults_is_atomic_and_available_to_every_project(api, tmp_path):
+    folder = tmp_path / "defaults"
+    folder.mkdir()
+    for page in range(1, 25):
+        with ZipFile(folder / f"1867_{page:02}.idml", "w") as archive:
+            archive.writestr("designmap.xml", f"<Document page='{page}'/>")
+    with api() as (client, _):
+        store = client.app.state.editorial.store
+        assert install(folder, store) == 24
+        assert install(folder, store) == 24
+        sources = result(client.get("/api/shared-sources"))
+        assert len(sources) == 24
+        project = result(client.post("/api/projects", json={"name": "other"}), 201)["id"]
+        response = client.post(f"/api/projects/{project}/shared-sources/{sources[0]['id']}")
+        assert response.status_code == 201
+        row = None
+        with store.transaction() as db:
+            row = db.execute(
+                "SELECT entry FROM shared_sources WHERE id=?", (sources[0]["id"],)
+            ).fetchone()
+        store.path("shared-sources", row["entry"]).write_bytes(b"altered")
+        assert (
+            client.post(f"/api/projects/{project}/shared-sources/{sources[0]['id']}").status_code
+            == 409
+        )
+        (folder / "1867_24.idml").unlink()
+        with pytest.raises(ValueError):
+            install(folder, store)
+        assert len(result(client.get("/api/shared-sources"))) == 24
