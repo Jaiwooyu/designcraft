@@ -5,6 +5,7 @@ import json
 import logging
 import mimetypes
 import threading
+from collections import Counter
 from uuid import UUID
 from zipfile import ZIP_DEFLATED, ZipFile
 
@@ -169,9 +170,36 @@ class EditorialService:
             (p.article_id.hex, p.field, p.photo_asset_id.hex if p.photo_asset_id else None)
             for p in plan.text
         ]
-        if len(set(actual)) != len(actual) or set(actual) != expected:
+        counts = Counter(actual)
+        missing = expected - counts.keys()
+        unexpected = counts.keys() - expected
+        duplicate = {item for item, count in counts.items() if count > 1}
+        if missing or unexpected or duplicate:
+            labels = {
+                "title": "제목",
+                "subtitle": "부제목",
+                "body": "본문",
+                "reporter": "기자명",
+                "caption": "사진 설명",
+            }
+
+            def describe(items):
+                ordered = sorted(items, key=lambda item: (item[0], item[1], item[2] or ""))
+                shown = [
+                    f"기사 {key[:8]} {labels[field]}" + (f" (사진 {photo[:8]})" if photo else "")
+                    for key, field, photo in ordered[:10]
+                ]
+                if len(ordered) > 10:
+                    shown.append(f"외 {len(ordered) - 10}개")
+                return ", ".join(shown)
+
+            problems = [
+                f"{label}: {describe(items)}"
+                for label, items in (("누락", missing), ("불필요", unexpected), ("중복", duplicate))
+                if items
+            ]
             raise HTTPException(
-                422, "Plan must place each complete source field/caption exactly once"
+                422, "배치 계획에 원고 항목이 빠졌거나 중복됐습니다. " + "; ".join(problems)
             )
         photos = [(p.article_id.hex, p.asset_id.hex) for p in plan.photos]
         if len(set(photos)) != len(photos) or set(photos) != expected_photos:

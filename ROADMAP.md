@@ -1,5 +1,9 @@
 # IDML renderer roadmap
 
+- 2026-12-01: recover valid HWP section trailers and UTF-8 ZIP filenames without the
+  language flag, and identify missing, unexpected or duplicated editorial plan fields.
+  Native renderer behavior is unchanged.
+
 - 2026-11-30: added server-side OpenAI/Anthropic API-key settings and bounded structured-plan
   adapters. The web editor can verify/save, switch and remove provider keys; credentials stay
   outside resources, job snapshots and downloads. Plans receive native template geometry and

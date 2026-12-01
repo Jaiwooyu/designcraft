@@ -3,6 +3,7 @@
 import stat
 import struct
 import unicodedata
+from contextlib import suppress
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZIP_STORED, BadZipFile, ZipFile
 
@@ -88,7 +89,11 @@ def archive_entries(archive: ZipFile, settings: Settings):
     files = []
     total = 0
     for info in archive.infolist():
-        parts = safe_parts(info.orig_filename)
+        name = info.orig_filename
+        if not info.flag_bits & 0x800:
+            with suppress(UnicodeEncodeError, UnicodeDecodeError):
+                name = name.encode("cp437").decode("utf-8")
+        parts = safe_parts(name)
         key = unicodedata.normalize("NFC", "/".join(parts)).casefold()
         mode = stat.S_IFMT(info.external_attr >> 16)
         if info.compress_type not in (ZIP_STORED, ZIP_DEFLATED):

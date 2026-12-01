@@ -52,6 +52,21 @@ docker compose up -d --wait
 작은 `/tmp` tmpfs 대신 `work` 볼륨의 `/app/tmp`에 저장합니다. 요청 임시 파일·업로드 원본·
 압축 해제 사본이 함께 존재할 수 있으므로 볼륨 여유 공간을 확보해야 합니다.
 
+### 대용량 업로드의 502 확인
+
+이 저장소의 Caddy는 백엔드 응답 헤더를 기본 1200초까지 기다립니다.
+`IDML_PROXY_RESPONSE_TIMEOUT`으로 조정할 수 있으며, 변경 후 Caddy 컨테이너를
+다시 만들어 적용합니다. 이 제한은 업로드 전송 제한과 별도입니다.
+
+운영 환경에서 별도 OAuth2 Proxy가 모든 요청을 프록시한다면 그 설정도 확인해야 합니다.
+이 저장소의 Compose에는 OAuth2 Proxy가 없으므로 여기의 Caddy 설정만 바꿔서는
+외부 프록시 설정이 변경되지 않습니다. 예를 들어 운영 중인 OAuth2 Proxy의 설정 방식에
+맞춰 `--upstream-timeout=1200s` 또는 `OAUTH2_PROXY_UPSTREAM_TIMEOUT=1200s`를 지정하고
+해당 프록시를 재시작합니다. 적용 전 실행 중인 버전과 기존 설정을 확인하세요. 다른
+로드밸런서가 있다면 그 제한도 함께 확인합니다. 502의 원인은 시간 초과 외에도 백엔드
+종료·메모리 부족·디스크 부족일 수 있으므로, 발생 시각의 프록시와 백엔드 로그 및
+컨테이너 종료 상태를 확인해야 합니다. [OAuth2 Proxy 설정](https://oauth2-proxy.github.io/oauth2-proxy/configuration/overview/)
+
 ## 외부 폰트와 사용자 전역 규칙
 
 기존 폰트 폴더와 **사용자가 직접 작성한** 규칙 파일을 읽기 전용으로 연결하려면 `.env`에

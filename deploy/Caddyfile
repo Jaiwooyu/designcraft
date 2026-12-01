@@ -10,7 +10,7 @@
 	handle @backend {
 		reverse_proxy backend:8000 {
 			transport http {
-				response_header_timeout 360s
+				response_header_timeout {$IDML_PROXY_RESPONSE_TIMEOUT:1200s}
 			}
 		}
 	}

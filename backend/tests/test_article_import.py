@@ -51,7 +51,7 @@ def hwpx():
     )
 
 
-def hwp(*, compressed=True, flags=0):
+def hwp(*, compressed=True, flags=0, trailer=False):
     """Four CFB sectors; FileHeader and BodyText/Section0 use the mini stream."""
     free, end = 0xFFFFFFFF, 0xFFFFFFFE
     header = bytearray(512)
@@ -67,7 +67,10 @@ def hwp(*, compressed=True, flags=0):
     record = struct.pack("<I", 67 | (len(text) << 20)) + text
     if compressed:
         compressor = zlib.compressobj(wbits=-15)
-        record = compressor.compress(record) + compressor.flush()
+        original = record
+        record = compressor.compress(original) + compressor.flush()
+        if trailer:
+            record += struct.pack("<II", zlib.crc32(original), len(original))
 
     def entry(name, kind, right=free, child=free, start=end, size=0):
         data = bytearray(128)
@@ -95,6 +98,31 @@ def test_real_hwp5_body_not_preview(tmp_path, compressed):
     path = tmp_path / "article.hwp"
     path.write_bytes(hwp(compressed=compressed))
     assert manuscript_text(path) == "한글 원고 본문\n다음 문단"
+
+
+def test_hwp_section_with_verified_trailer(tmp_path):
+    path = tmp_path / "article.hwp"
+    path.write_bytes(hwp(trailer=True))
+    assert manuscript_text(path) == "한글 원고 본문\n다음 문단"
+
+
+def test_zip_utf8_names_without_language_flag(tmp_path):
+    from render_api.config import Settings
+    from render_api.uploads import archive_entries
+
+    data = bytearray(zip_bytes([("원고/기사.txt", b"text")]))
+    local = data.index(b"PK\x03\x04")
+    central = data.index(b"PK\x01\x02")
+    for offset in (local + 6, central + 8):
+        flags = struct.unpack_from("<H", data, offset)[0]
+        struct.pack_into("<H", data, offset, flags & ~0x800)
+    path = tmp_path / "input.zip"
+    path.write_bytes(data)
+    with ZipFile(path) as archive:
+        assert archive_entries(archive, Settings(renderer=path, data_dir=tmp_path))[0][1] == [
+            "원고",
+            "기사.txt",
+        ]
 
 
 def test_import_all_formats_and_photo_ownership(api):

@@ -162,7 +162,12 @@ def hwp_text(path):
             if flags & 1:
                 inflater = zlib.decompressobj(-15)
                 raw = inflater.decompress(raw, MAX_XML + 1)
-                if len(raw) > MAX_XML or not inflater.eof or inflater.unused_data:
+                trailer = inflater.unused_data
+                valid_trailer = not trailer or (
+                    len(trailer) == 8
+                    and struct.unpack("<II", trailer) == (zlib.crc32(raw), len(raw))
+                )
+                if len(raw) > MAX_XML or not inflater.eof or not valid_trailer:
                     raise InvalidPackage("Invalid or oversized compressed HWP section")
             total += len(raw)
             if len(raw) > MAX_XML or total > 32 * MIB:

@@ -320,6 +320,21 @@ def test_untrusted_plans_rejected(api, mutation):
         else:
             plan["text"][0]["frames"][0]["width"] = -1
         assert client.post(f"/api/edit-jobs/{ctx['job']['id']}/plan", json=plan).status_code == 422
+
+
+def test_plan_field_errors_identify_missing_and_duplicate_entries(api):
+    with api() as (client, _):
+        ctx = setup_job(client, with_photo=True)
+        plan = ctx["plan"]
+        plan["text"] = [item for item in plan["text"] if item["field"] != "caption"]
+        plan["text"].append(plan["text"][0].copy())
+        response = client.post(f"/api/edit-jobs/{ctx['job']['id']}/plan", json=plan)
+        assert response.status_code == 422
+        detail = response.json()["detail"]
+        assert "누락" in detail and "사진 설명" in detail
+        assert "중복" in detail and "제목" in detail
+        assert ctx["article"][:8] in detail and ctx["photo"][:8] in detail
+        assert "Synthetic caption" not in detail
         assert resource(client, ctx["job"]["id"])["data"]["attempts"] == []
 
 
