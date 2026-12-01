@@ -9,6 +9,7 @@
     sans-serif;
   color: #f1f5f9;
   background: #090d16;
+  color-scheme: dark;
   font-synthesis: none;
   font-weight: 400;
 
@@ -162,6 +163,15 @@ select {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   background-position: right 12px center;
   background-repeat: no-repeat;
+}
+select option {
+  background: var(--surface-elevated);
+  color: var(--ink);
+}
+input::placeholder,
+textarea::placeholder {
+  color: var(--muted);
+  opacity: 1;
 }
 textarea {
   resize: vertical;
@@ -1424,7 +1434,7 @@ main:focus-visible {
 }
 .analysis-card .section-heading p {
   font-size: 0.75rem;
-  color: #5e6169;
+  color: var(--label);
   margin-top: 6px;
 }
 .file-list {
@@ -1437,13 +1447,16 @@ main:focus-visible {
   display: flex;
   align-items: center;
   gap: 8px;
-  border: 1px solid #edeef4;
-  border-radius: 6px;
-  background: #fafbfe;
-  color: #5f606b;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-subtle);
+  color: var(--ink);
   font-size: 0.75rem;
   padding: 9px 10px;
   text-align: left;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s;
 }
 .file-link span {
   flex: 1;
@@ -1452,10 +1465,12 @@ main:focus-visible {
   white-space: nowrap;
 }
 .file-link:hover {
-  background: #efedf8;
+  background: var(--surface-elevated);
+  border-color: var(--line-strong);
 }
 .file-link svg {
   flex-shrink: 0;
+  color: var(--label);
 }
 .policy-layout {
   display: grid;
@@ -1474,7 +1489,7 @@ main:focus-visible {
 }
 .policy-editor .section-heading > span {
   font-size: 0.813rem;
-  color: #5e6168;
+  color: var(--label);
 }
 .policy-text {
   background: var(--surface-subtle);
@@ -1647,12 +1662,12 @@ main:focus-visible {
 }
 .drop-zone > strong {
   font-size: 0.938rem;
-  color: #695d84;
+  color: var(--ink);
   font-weight: 550;
 }
 .drop-zone > span {
   font-size: 0.75rem;
-  color: #665f70;
+  color: var(--label);
 }
 .drop-zone > input {
   position: absolute;
@@ -1666,7 +1681,7 @@ main:focus-visible {
   gap: 6px;
   margin-top: 15px;
   font-size: 0.813rem;
-  color: #5b606d;
+  color: var(--label);
 }
 .selected-files > span {
   display: flex;
@@ -1708,7 +1723,7 @@ main:focus-visible {
   gap: 5px;
   align-items: center;
   font-size: 0.813rem;
-  color: #6b5e81;
+  color: var(--accent-light);
   cursor: pointer;
 }
 .text-upload > input {
@@ -1721,7 +1736,7 @@ main:focus-visible {
 }
 .character-count {
   text-align: right;
-  color: #60636a;
+  color: var(--muted);
   font-size: 0.75rem;
   margin-top: 5px;
 }
@@ -1733,14 +1748,15 @@ main:focus-visible {
 }
 .photo-option {
   border: 1px solid var(--border);
-  border-radius: 9px;
+  background: var(--surface-subtle);
+  border-radius: var(--radius);
   overflow: hidden;
   padding: 7px;
   min-width: 0;
 }
 .photo-option.selected {
-  border-color: #c8bee3;
-  background: #faf8ff;
+  border-color: var(--accent);
+  background: var(--accent-subtle);
 }
 .photo-option > label {
   display: flex;
@@ -1758,15 +1774,16 @@ main:focus-visible {
   height: 110px;
   display: grid;
   place-items: center;
-  background: #f4f4f9;
-  color: #61606a;
+  background: var(--surface);
+  color: var(--muted);
+  border-radius: var(--radius-sm);
 }
 .photo-option label > span {
   display: flex;
   align-items: center;
   padding: 8px 1px;
   font-size: 0.75rem;
-  color: #62616f;
+  color: var(--ink);
   word-break: break-all;
 }
 .photo-option > input {
@@ -1781,7 +1798,7 @@ main:focus-visible {
 .advanced > summary {
   cursor: pointer;
   font-size: 0.875rem;
-  color: #625d6f;
+  color: var(--label);
   margin-bottom: 15px;
 }
 .ad-row {
@@ -1813,7 +1830,7 @@ main:focus-visible {
   align-items: center;
   gap: 15px;
   padding: 10px 0;
-  border-bottom: 1px solid #f1f2f6;
+  border-bottom: 1px solid var(--border);
   font-size: 0.875rem;
 }
 .source-option > label {
@@ -1827,9 +1844,10 @@ main:focus-visible {
   display: flex;
   align-items: center;
   gap: 20px;
-  background: #f7f7fb;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
   padding: 15px;
-  border-radius: 8px;
+  border-radius: var(--radius);
   margin-bottom: 24px;
 }
 .wizard-steps > span {
@@ -1837,13 +1855,15 @@ main:focus-visible {
   align-items: center;
   gap: 8px;
   font-size: 0.813rem;
-  color: #61606a;
+  color: var(--label);
 }
 .wizard-steps i {
   font-style: normal;
   width: 22px;
   height: 22px;
-  background: #e9e8f1;
+  background: var(--surface-elevated);
+  border: 1px solid var(--border);
+  color: var(--label);
   border-radius: 50%;
   display: grid;
   place-items: center;
@@ -1940,8 +1960,10 @@ main:focus-visible {
   gap: 9px;
 }
 .photo-checks label {
-  border: 1px solid #ece9f3;
-  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: var(--radius);
   padding: 7px;
   cursor: pointer;
   font-size: 0.75rem;
@@ -2006,7 +2028,7 @@ main:focus-visible {
   font-size: 1.1rem;
   font-weight: 450;
   margin-left: 13px;
-  color: #5f636e;
+  color: var(--label);
 }
 .page-heading.compact p {
   font-size: 0.75rem;
@@ -2494,7 +2516,7 @@ main:focus-visible {
   justify-content: center;
   gap: 10px;
   min-height: 300px;
-  color: #646070;
+  color: var(--label);
   font-size: 0.875rem;
 }
 .main-loading {
@@ -3818,11 +3840,11 @@ nav :is(a, button) {
 }
 .drop-zone {
   background: var(--surface-subtle);
-  border-color: #d6d3e9;
+  border-color: var(--line-strong);
   padding: 32px 24px;
 }
 .drop-zone:hover {
-  background: #f3f2fa;
+  background: var(--surface-elevated);
   border-color: var(--accent);
 }
 .drop-zone > strong {
@@ -4140,13 +4162,16 @@ nav :is(a, button) {
   min-width: 0;
   margin: 0;
   padding: 1rem;
-  border: 1px solid var(--border, #e3e6ee);
-  border-radius: 0.75rem;
+  background: var(--surface-subtle);
+  color: var(--ink);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
   overflow-wrap: anywhere;
 }
 .web-photo-picker legend {
   padding-inline: 0.35rem;
   font-weight: 600;
+  color: var(--ink);
 }
 .web-photo-picker ul {
   display: grid;
