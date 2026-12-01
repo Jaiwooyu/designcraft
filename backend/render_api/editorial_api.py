@@ -708,6 +708,30 @@ def editorial_router(service: EditorialService, site_access):
                 for placement in plan.text:
                     if placement.field != "caption":
                         placement.photo_asset_id = None
+                snapshot = resource["data"]["snapshot"]
+                selected = {
+                    (decision["article_id"], photo)
+                    for decision in snapshot["request"]["photos"]
+                    for photo in decision["asset_ids"]
+                }
+                empty_captions = {
+                    (article["id"], photo["asset_id"])
+                    for article in snapshot["articles"]
+                    for photo in article["data"]["photos"]
+                    if not photo["caption"] and (article["id"], photo["asset_id"]) in selected
+                }
+                # Empty captions contain no source text to place. Keep unknown or
+                # unselected photo references for the existing validator to reject.
+                plan.text = [
+                    placement
+                    for placement in plan.text
+                    if not (
+                        placement.field == "caption"
+                        and placement.photo_asset_id is not None
+                        and (placement.article_id.hex, placement.photo_asset_id.hex)
+                        in empty_captions
+                    )
+                ]
                 try:
                     service.validate_plan(resource["data"], plan)
                 except HTTPException as error:

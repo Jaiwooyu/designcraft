@@ -263,6 +263,42 @@ def test_manual_plan_does_not_silently_change_photo_references(api):
         assert "본문" in response.json()["detail"]
 
 
+@pytest.mark.parametrize("mode", ["empty", "nonempty", "unknown", "duplicate"])
+def test_ai_caption_cleanup_preserves_source_and_rejects_ambiguous(api, monkeypatch, mode):
+    monkeypatch.setattr(
+        "render_api.editorial_api.provider_context",
+        lambda service, resource: {"job": {"version": resource["version"]}},
+    )
+    planner = ProviderPlanner("openai", "test", SecretStr(KEYS["openai"]))
+    with api(planner=planner) as (client, _):
+        ctx = setup_job(client)
+        if mode == "empty":
+            store = client.app.state.editorial.store
+            with store.transaction() as db:
+                job = store.get(db, ctx["job"]["id"], "edit-job")
+                job["data"]["snapshot"]["articles"][0]["data"]["photos"][0]["caption"] = ""
+                store.update(db, job, job["data"])
+
+        def plan(context):
+            value = json.loads(json.dumps(ctx["plan"]))
+            caption = next(item for item in value["text"] if item["field"] == "caption")
+            if mode == "unknown":
+                caption["photo_asset_id"] = ctx["article"]
+            if mode == "duplicate":
+                value["text"].append(dict(caption))
+            return Plan.model_validate(value)
+
+        monkeypatch.setattr(planner, "plan", plan)
+        response = client.post(f"/api/edit-jobs/{ctx['job']['id']}/request-plan")
+        if mode in {"unknown", "duplicate"}:
+            assert response.status_code == 422
+        else:
+            assert response.status_code == 202, response.text
+            items = response.json()["data"]["attempts"][0]["plan"]["text"]
+            captions = [item for item in items if item["field"] == "caption"]
+            assert len(captions) == (0 if mode == "empty" else 1)
+
+
 @pytest.mark.parametrize("always_invalid", [False, True])
 def test_invalid_provider_output_retries_once_without_exposing_values(
     api, monkeypatch, always_invalid

@@ -180,6 +180,8 @@ def output_schema():
 INSTRUCTIONS = """Plan a newspaper page using the supplied source material and template geometry.
 Return only the structured decision. A plan references every complete source field exactly once;
 never rewrite, summarize or invent article copy. Use only the selected photos with their captions.
+Create caption placements only when the selected photo has non-empty caption text. Do not create
+caption placements for empty captions or omitted photos. Never invent caption text.
 For each title, subtitle, body and reporter text placement set photo_asset_id to null. Only a
 caption placement uses photo_asset_id, identifying the selected photo whose caption it contains.
 For each entry in request.photos, create exactly one photos placement for each selected asset_id,
