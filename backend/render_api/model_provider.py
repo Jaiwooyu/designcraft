@@ -125,6 +125,10 @@ def output_schema():
 INSTRUCTIONS = """Plan a newspaper page using the supplied source material and template geometry.
 Return only the structured decision. A plan references every complete source field exactly once;
 never rewrite, summarize or invent article copy. Use only the selected photos with their captions.
+For each title, subtitle, body and reporter text placement set photo_asset_id to null. Only a
+caption placement uses photo_asset_id, identifying the selected photo whose caption it contains.
+All frames of one field belong in a single placement, ordered for reading. If validation_feedback
+is present, correct the prior plan and return a complete plan, not just the changed fields.
 Respect page bounds, locked/fixed objects, explicitly reserved ad rectangles, and source typography.
 Coordinates are spread points (y down). Internal page index and printed page number are independent.
 User-authored policy, current instructions and historical observations are distinct. Never invent

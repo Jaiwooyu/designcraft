@@ -678,18 +678,48 @@ def editorial_router(service: EditorialService, site_access):
             planning = plan_context(resource)
             if isinstance(planner, ProviderPlanner):
                 planning = provider_context(service, resource)
-            output = planner.plan(planning)
-            if (
-                isinstance(output, ClarificationRequest)
-                or isinstance(output, dict)
-                and "questions" in output
-            ):
-                questions = ClarificationRequest.model_validate(output)
-                questions.expected_version = resource["version"]
-                return ask_questions(job_id, questions)
-            plan = Plan.model_validate(output)
-            plan.expected_version = resource["version"]
-            return submit(job_id, plan)
+            for attempt in range(2):
+                output = planner.plan(planning)
+                if (
+                    isinstance(output, ClarificationRequest)
+                    or isinstance(output, dict)
+                    and "questions" in output
+                ):
+                    questions = ClarificationRequest.model_validate(output)
+                    questions.expected_version = resource["version"]
+                    return ask_questions(job_id, questions)
+                plan = Plan.model_validate(output).model_copy(deep=True)
+                plan.expected_version = resource["version"]
+                # A photo ID has meaning only on caption placements. Do not change
+                # article IDs, captions, frame geometry or the photo checklist.
+                for placement in plan.text:
+                    if placement.field != "caption":
+                        placement.photo_asset_id = None
+                try:
+                    service.validate_plan(resource["data"], plan)
+                except HTTPException as error:
+                    if (
+                        error.status_code != 422
+                        or attempt
+                        or not isinstance(planner, ProviderPlanner)
+                    ):
+                        raise
+                    with store.transaction() as db:
+                        current = store.get(db, job_id, "edit-job")
+                    if (
+                        current["version"] != resource["version"]
+                        or current["data"]["status"] != "awaiting_plan"
+                    ):
+                        raise HTTPException(409, "Job changed while planning") from error
+                    planning = {
+                        **planning,
+                        "validation_feedback": {
+                            "message": str(error.detail),
+                            "previous_plan": plan.model_dump(mode="json"),
+                        },
+                    }
+                    continue
+                return submit(job_id, plan)
         except HTTPException:
             raise
         except Exception as error:

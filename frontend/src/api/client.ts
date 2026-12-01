@@ -106,6 +106,15 @@ export class ApiClient {
     ).json();
   }
 
+  async requestPlan(job: string): Promise<Job> {
+    return (
+      await this.response(`/api/edit-jobs/${job}/request-plan`, {
+        method: 'POST',
+        signal: AbortSignal.timeout(180_000),
+      })
+    ).json();
+  }
+
   async upload(project: string, type: string, file: File): Promise<Asset> {
     const body = new FormData();
     body.set('type', type);

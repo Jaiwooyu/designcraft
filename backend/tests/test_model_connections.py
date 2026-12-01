@@ -201,6 +201,60 @@ def test_connected_request_uses_geometry_without_private_paths(api, monkeypatch)
         assert context["policy"]["data"]["rules"] == ctx["policy"]["data"]["rules"]
 
 
+@pytest.mark.parametrize("mode", ["normalize", "retry", "duplicate"])
+def test_ai_plan_normalization_and_bounded_retry(api, monkeypatch, mode):
+    monkeypatch.setattr(
+        "render_api.editorial_api.provider_context",
+        lambda service, resource: {"job": {"version": resource["version"]}},
+    )
+    planner = ProviderPlanner("openai", "test", SecretStr(KEYS["openai"]))
+    calls = []
+    with api(planner=planner) as (client, _):
+        ctx = setup_job(client)
+        original = ctx["plan"]
+
+        def plan(context):
+            calls.append(context)
+            data = json.loads(json.dumps(original))
+            body = next(item for item in data["text"] if item["field"] == "body")
+            body["photo_asset_id"] = ctx["photo"]
+            if mode == "retry" and len(calls) == 1:
+                data["text"] = [item for item in data["text"] if item["field"] != "reporter"]
+            if mode == "duplicate":
+                data["text"].append(dict(body))
+            return Plan.model_validate(data)
+
+        monkeypatch.setattr(planner, "plan", plan)
+        response = client.post(f"/api/edit-jobs/{ctx['job']['id']}/request-plan")
+        if mode == "duplicate":
+            assert response.status_code == 422
+            assert "중복" in response.json()["detail"]
+            assert len(calls) == 2
+            return
+        assert response.status_code == 202, response.text
+        saved = response.json()["data"]["attempts"][0]["plan"]
+        assert (
+            next(item for item in saved["text"] if item["field"] == "body")["photo_asset_id"]
+            is None
+        )
+        assert next(item for item in saved["text"] if item["field"] == "caption")["photo_asset_id"]
+        if mode == "retry":
+            assert len(calls) == 2
+            assert "기자명" in calls[1]["validation_feedback"]["message"]
+        else:
+            assert len(calls) == 1
+
+
+def test_manual_plan_does_not_silently_change_photo_references(api):
+    with api() as (client, _):
+        ctx = setup_job(client)
+        body = next(item for item in ctx["plan"]["text"] if item["field"] == "body")
+        body["photo_asset_id"] = ctx["photo"]
+        response = client.post(f"/api/edit-jobs/{ctx['job']['id']}/plan", json=ctx["plan"])
+        assert response.status_code == 422
+        assert "본문" in response.json()["detail"]
+
+
 @pytest.mark.parametrize("status", [401, 429, 500])
 def test_http_failures_never_echo_remote_body_or_key(monkeypatch, status):
     class Connection:

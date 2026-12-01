@@ -61,6 +61,26 @@ test('multipart uploads preserve their boundary and original file', async () => 
   }
 });
 
+test('automatic planning allows time for one corrective model request', async () => {
+  const timeout = AbortSignal.timeout;
+  const deadlines: number[] = [];
+  AbortSignal.timeout = (milliseconds) => {
+    deadlines.push(milliseconds);
+    return timeout(milliseconds);
+  };
+  try {
+    globalThis.fetch = async (path, init) => {
+      expect(path).toBe('/api/edit-jobs/job/request-plan');
+      expect(init?.method).toBe('POST');
+      return Response.json({ id: 'job' });
+    };
+    await new ApiClient().requestPlan('job');
+    expect(deadlines).toEqual([180_000]);
+  } finally {
+    AbortSignal.timeout = timeout;
+  }
+});
+
 test('large upload limits display in gigabytes', () => {
   expect(bytes(2 * 1024 ** 3)).toBe('2.0 GB');
   expect(bytes(128 * 1024 ** 2)).toBe('128.0 MB');

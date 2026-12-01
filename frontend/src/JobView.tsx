@@ -931,7 +931,7 @@ function PlanPanel({
             disabled={busy}
             onClick={() =>
               void run(
-                () => api.send(`/api/edit-jobs/${job.id}/request-plan`),
+                () => api.requestPlan(job.id),
                 '배치 계획을 요청했습니다.',
               )
             }
