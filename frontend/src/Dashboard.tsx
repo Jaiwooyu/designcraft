@@ -66,13 +66,16 @@ export function Dashboard({
   );
   const hasFonts = assets.items.some((a) => a.data.type === 'font');
   const hasSources = assets.items.some((a) => ['source', 'template'].includes(a.data.type));
+  const acceptedJobs = jobs.items.filter((j) => j.data.status === 'accepted');
   const recent = articles.items.slice(0, 4);
 
-  const stage1Done = hasFonts && hasSources;
-  const stage2Done = articles.total > 0;
-  const stage3Done = jobs.total > 0;
-  const completedStages = (stage1Done ? 1 : 0) + (stage2Done ? 1 : 0) + (stage3Done ? 1 : 0);
-  const progressPercent = Math.round((completedStages / 3) * 100);
+  const stage1Done = hasFonts && hasSources && articles.total > 0;
+  const stage2Done = jobs.total > 0;
+  const stage3Done = waiting > 0 || acceptedJobs.length > 0;
+  const stage4Done = acceptedJobs.length > 0;
+  const completedStages =
+    (stage1Done ? 1 : 0) + (stage2Done ? 1 : 0) + (stage3Done ? 1 : 0) + (stage4Done ? 1 : 0);
+  const progressPercent = Math.round((completedStages / 4) * 100);
 
   return (
     <div className="editorial-desk">
@@ -95,15 +98,15 @@ export function Dashboard({
         </div>
       </div>
 
-      {/* Tremor-style Workflow Progress Tracker */}
+      {/* Tremor-style 4-Step End-to-End Workflow Progress Tracker */}
       <section className="desk-tracker-card card" aria-label="지면 제작 단계">
         <div className="tracker-top">
           <div className="tracker-title-group">
-            <span className="section-kicker">워크플로우 단계</span>
-            <h2>지면 제작 진행도</h2>
+            <span className="section-kicker">End-to-End 파이프라인</span>
+            <h2>지면 제작 4단계 여정</h2>
           </div>
           <span className="tracker-badge">
-            {completedStages}/3 단계 준비됨 ({progressPercent}%)
+            {completedStages}/4 단계 완료 ({progressPercent}%)
           </span>
         </div>
         <div
@@ -120,47 +123,98 @@ export function Dashboard({
           <div
             className={`tracker-segment ${stage3Done ? 'complete' : stage2Done ? 'active' : 'pending'}`}
           />
+          <div
+            className={`tracker-segment ${stage4Done ? 'complete' : stage3Done ? 'active' : 'pending'}`}
+          />
         </div>
-        <div className="tracker-steps">
+        <div className="tracker-steps tracker-steps-4">
           <button
             type="button"
             className={`tracker-step ${stage1Done ? 'done' : 'current'}`}
-            onClick={goLibrary}
+            onClick={
+              !hasProject
+                ? newProject
+                : !hasFonts || !hasSources
+                  ? goLibrary
+                  : articles.total > 0
+                    ? goArticles
+                    : importArticles
+            }
           >
             <span className="tracker-step-icon">
               {stage1Done ? <Check size={14} /> : <span>1</span>}
             </span>
             <div className="tracker-step-copy">
-              <strong>공통 자료 준비</strong>
-              <small>{hasFonts && hasSources ? '폰트·IDML 등록됨' : '폰트 및 템플릿 준비'}</small>
+              <strong>Assemble · 재료 구성</strong>
+              <small>
+                {stage1Done
+                  ? `원고 ${articles.total}건 · 에셋 준비됨`
+                  : !hasFonts || !hasSources
+                    ? '폰트 및 템플릿 준비'
+                    : '기사 폴더 ZIP 가져오기'}
+              </small>
             </div>
           </button>
           <button
             type="button"
             className={`tracker-step ${stage2Done ? 'done' : stage1Done ? 'current' : ''}`}
-            onClick={hasProject ? (articles.total > 0 ? goArticles : importArticles) : newProject}
+            onClick={hasProject ? newJob : newProject}
           >
             <span className="tracker-step-icon">
               {stage2Done ? <Check size={14} /> : <span>2</span>}
             </span>
             <div className="tracker-step-copy">
-              <strong>원고·사진 등록</strong>
+              <strong>Compose · AI 조판 실행</strong>
               <small>
-                {articles.total > 0 ? `${articles.total}건 원고 등록됨` : '기사 폴더 ZIP 가져오기'}
+                {jobs.total > 0 ? `${jobs.total}개 지면 조판 작업` : '슬롯 배정 및 자동 조판'}
               </small>
             </div>
           </button>
           <button
             type="button"
             className={`tracker-step ${stage3Done ? 'done' : stage2Done ? 'current' : ''}`}
-            onClick={hasProject ? newJob : newProject}
+            onClick={() => {
+              const target =
+                jobs.items.find((j) => j.data.status === 'succeeded') || jobs.items[0];
+              if (target) openJob(target);
+              else if (hasProject) newJob();
+              else newProject();
+            }}
           >
             <span className="tracker-step-icon">
               {stage3Done ? <Check size={14} /> : <span>3</span>}
             </span>
             <div className="tracker-step-copy">
-              <strong>지면 편집·검수</strong>
-              <small>{jobs.total > 0 ? `${jobs.total}개 작업 진행 중` : '새 지면 편집 생성'}</small>
+              <strong>Inspect · 검수 및 수정</strong>
+              <small>
+                {waiting > 0
+                  ? `${waiting}개 지면 검수 대기 중`
+                  : working > 0
+                    ? `${working}개 지면 렌더링 중`
+                    : '2-Up 비교 및 다회차 수정'}
+              </small>
+            </div>
+          </button>
+          <button
+            type="button"
+            className={`tracker-step ${stage4Done ? 'done' : stage3Done ? 'current' : ''}`}
+            onClick={() => {
+              const target = acceptedJobs[0] || jobs.items[0];
+              if (target) openJob(target);
+              else if (hasProject) newJob();
+              else newProject();
+            }}
+          >
+            <span className="tracker-step-icon">
+              {stage4Done ? <Check size={14} /> : <span>4</span>}
+            </span>
+            <div className="tracker-step-copy">
+              <strong>Sign-off · 최종 채택</strong>
+              <small>
+                {acceptedJobs.length > 0
+                  ? `${acceptedJobs.length}개 지면 채택 완료`
+                  : '검수 승인 및 ZIP 패키징'}
+              </small>
             </div>
           </button>
         </div>
