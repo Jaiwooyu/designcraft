@@ -20,6 +20,20 @@ LOGGER = logging.getLogger(__name__)
 ACTIVE = {"queued", "running", "cancelling"}
 
 
+def photo_placement_issues(snapshot, plan):
+    expected = {
+        (decision["article_id"], photo)
+        for decision in snapshot["request"]["photos"]
+        for photo in decision["asset_ids"]
+    }
+    actual = Counter((photo.article_id.hex, photo.asset_id.hex) for photo in plan.photos)
+    return {
+        "missing": sorted(expected - actual.keys()),
+        "unexpected": sorted(actual.keys() - expected),
+        "duplicate": sorted(pair for pair, count in actual.items() if count > 1),
+    }
+
+
 def payload(value):
     if hasattr(value, "model_dump"):
         value = value.model_dump()
@@ -159,7 +173,6 @@ class EditorialService:
             if a.get(field)
         }
         decisions = {p["article_id"]: set(p["asset_ids"]) for p in snapshot["request"]["photos"]}
-        expected_photos = {(key, photo) for key, photos in decisions.items() for photo in photos}
         for key, a in articles.items():
             expected |= {
                 (key, "caption", photo["asset_id"])
@@ -201,9 +214,25 @@ class EditorialService:
             raise HTTPException(
                 422, "배치 계획에 원고 항목이 빠졌거나 중복됐습니다. " + "; ".join(problems)
             )
-        photos = [(p.article_id.hex, p.asset_id.hex) for p in plan.photos]
-        if len(set(photos)) != len(photos) or set(photos) != expected_photos:
-            raise HTTPException(422, "Photo placements must exactly match the photo checklist")
+        photo_issues = photo_placement_issues(snapshot, plan)
+        if any(photo_issues.values()):
+            problems = []
+            for key, label in (
+                ("missing", "누락"),
+                ("unexpected", "선택하지 않음"),
+                ("duplicate", "중복"),
+            ):
+                pairs = photo_issues[key]
+                if pairs:
+                    detail = ", ".join(
+                        f"기사 {article[:8]} 사진 {photo[:8]}" for article, photo in pairs[:10]
+                    )
+                    if len(pairs) > 10:
+                        detail += f" 외 {len(pairs) - 10}개"
+                    problems.append(f"{label}: {detail}")
+            raise HTTPException(
+                422, "선택한 사진과 배치 계획이 일치하지 않습니다. " + "; ".join(problems)
+            )
         if len({p.field for p in plan.identity}) != len(plan.identity):
             raise HTTPException(422, "Duplicate publication identity placement")
 

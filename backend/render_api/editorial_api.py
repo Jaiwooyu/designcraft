@@ -41,7 +41,7 @@ from .editorial_models import (
     TemplateExtraction,
     TemplateInput,
 )
-from .editorial_service import ACTIVE, EditorialService, payload
+from .editorial_service import ACTIVE, EditorialService, payload, photo_placement_issues
 from .model_provider import ProviderError, ProviderPlanner
 from .photo_nas import (
     MAX_SUBFOLDER_LENGTH,
@@ -716,6 +716,15 @@ def editorial_router(service: EditorialService, site_access):
                         "validation_feedback": {
                             "message": str(error.detail),
                             "previous_plan": plan.model_dump(mode="json"),
+                            "photo_placement_issues": {
+                                key: [
+                                    {"article_id": article, "asset_id": photo}
+                                    for article, photo in pairs[:128]
+                                ]
+                                for key, pairs in photo_placement_issues(
+                                    resource["data"]["snapshot"], plan
+                                ).items()
+                            },
                         },
                     }
                     continue

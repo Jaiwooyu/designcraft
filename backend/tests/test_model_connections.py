@@ -201,7 +201,7 @@ def test_connected_request_uses_geometry_without_private_paths(api, monkeypatch)
         assert context["policy"]["data"]["rules"] == ctx["policy"]["data"]["rules"]
 
 
-@pytest.mark.parametrize("mode", ["normalize", "retry", "duplicate"])
+@pytest.mark.parametrize("mode", ["normalize", "retry", "duplicate", "photo_retry"])
 def test_ai_plan_normalization_and_bounded_retry(api, monkeypatch, mode):
     monkeypatch.setattr(
         "render_api.editorial_api.provider_context",
@@ -222,6 +222,8 @@ def test_ai_plan_normalization_and_bounded_retry(api, monkeypatch, mode):
                 data["text"] = [item for item in data["text"] if item["field"] != "reporter"]
             if mode == "duplicate":
                 data["text"].append(dict(body))
+            if mode == "photo_retry" and len(calls) == 1:
+                data["photos"] = []
             return Plan.model_validate(data)
 
         monkeypatch.setattr(planner, "plan", plan)
@@ -238,9 +240,15 @@ def test_ai_plan_normalization_and_bounded_retry(api, monkeypatch, mode):
             is None
         )
         assert next(item for item in saved["text"] if item["field"] == "caption")["photo_asset_id"]
-        if mode == "retry":
+        if mode in {"retry", "photo_retry"}:
             assert len(calls) == 2
-            assert "기자명" in calls[1]["validation_feedback"]["message"]
+            feedback = calls[1]["validation_feedback"]
+            if mode == "retry":
+                assert "기자명" in feedback["message"]
+            else:
+                assert feedback["photo_placement_issues"]["missing"] == [
+                    {"article_id": ctx["article"], "asset_id": ctx["photo"]}
+                ]
         else:
             assert len(calls) == 1
 
@@ -253,6 +261,25 @@ def test_manual_plan_does_not_silently_change_photo_references(api):
         response = client.post(f"/api/edit-jobs/{ctx['job']['id']}/plan", json=ctx["plan"])
         assert response.status_code == 422
         assert "본문" in response.json()["detail"]
+
+
+@pytest.mark.parametrize(
+    "mutation,label", [("missing", "누락"), ("extra", "선택하지 않음"), ("duplicate", "중복")]
+)
+def test_photo_mismatch_reports_precise_problem(api, mutation, label):
+    with api() as (client, _):
+        ctx = setup_job(client)
+        photos = ctx["plan"]["photos"]
+        if mutation == "missing":
+            photos.clear()
+        elif mutation == "extra":
+            photos[0]["asset_id"] = ctx["article"]
+        else:
+            photos.append(dict(photos[0]))
+        response = client.post(f"/api/edit-jobs/{ctx['job']['id']}/plan", json=ctx["plan"])
+        assert response.status_code == 422
+        assert label in response.json()["detail"]
+        assert ctx["article"][:8] in response.json()["detail"]
 
 
 @pytest.mark.parametrize("status", [401, 429, 500])

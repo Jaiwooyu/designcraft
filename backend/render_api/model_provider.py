@@ -127,6 +127,10 @@ Return only the structured decision. A plan references every complete source fie
 never rewrite, summarize or invent article copy. Use only the selected photos with their captions.
 For each title, subtitle, body and reporter text placement set photo_asset_id to null. Only a
 caption placement uses photo_asset_id, identifying the selected photo whose caption it contains.
+For each entry in request.photos, create exactly one photos placement for each selected asset_id,
+with the matching article_id and asset_id. Do not place omitted, unselected or duplicate photos.
+Keep photo placements separate from caption text placements. If validation_feedback contains
+photo_placement_issues, repair the listed article_id and asset_id pairs and check the checklist.
 All frames of one field belong in a single placement, ordered for reading. If validation_feedback
 is present, correct the prior plan and return a complete plan, not just the changed fields.
 Respect page bounds, locked/fixed objects, explicitly reserved ad rectangles, and source typography.
