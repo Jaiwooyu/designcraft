@@ -42,7 +42,7 @@ from .editorial_models import (
     TemplateInput,
 )
 from .editorial_service import ACTIVE, EditorialService, payload, photo_placement_issues
-from .model_provider import ProviderError, ProviderPlanner
+from .model_provider import ProviderError, ProviderOutputError, ProviderPlanner
 from .photo_nas import (
     MAX_SUBFOLDER_LENGTH,
     NAS_SESSION_SECONDS,
@@ -679,7 +679,20 @@ def editorial_router(service: EditorialService, site_access):
             if isinstance(planner, ProviderPlanner):
                 planning = provider_context(service, resource)
             for attempt in range(2):
-                output = planner.plan(planning)
+                try:
+                    output = planner.plan(planning)
+                except ProviderOutputError as error:
+                    if attempt or not isinstance(planner, ProviderPlanner):
+                        raise
+                    with store.transaction() as db:
+                        current = store.get(db, job_id, "edit-job")
+                    if (
+                        current["version"] != resource["version"]
+                        or current["data"]["status"] != "awaiting_plan"
+                    ):
+                        raise HTTPException(409, "Job changed while planning") from error
+                    planning = {**planning, "validation_feedback": {"message": str(error)}}
+                    continue
                 if (
                     isinstance(output, ClarificationRequest)
                     or isinstance(output, dict)

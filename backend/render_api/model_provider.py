@@ -29,6 +29,61 @@ class ProviderError(ValueError):
     """Only prewritten messages may cross the HTTP error boundary."""
 
 
+class ProviderOutputError(ProviderError):
+    """Model output failed local validation; message excludes input values."""
+
+
+def validation_message(error):
+    # Never expose provider text, article content, arbitrary field names or validation inputs.
+    allowed = {
+        "plan",
+        "questions",
+        "expected_version",
+        "text",
+        "photos",
+        "identity",
+        "separators",
+        "rationale",
+        "article_id",
+        "field",
+        "photo_asset_id",
+        "asset_id",
+        "frames",
+        "rect",
+        "style",
+        "size",
+        "leading",
+        "font_family",
+        "fitting",
+        "orientation",
+        "x",
+        "y",
+        "width",
+        "height",
+        "id",
+        "prompt",
+    }
+    found = []
+    for item in error.errors(include_input=False, include_url=False, include_context=False)[:3]:
+        loc = item.get("loc", ())
+        path = ".".join(
+            str(part) if isinstance(part, int) or part in allowed else "항목" for part in loc
+        )[:160]
+        kind = item.get("type")
+        reason = {
+            "greater_than": "허용 범위를 벗어남",
+            "greater_than_equal": "허용 범위를 벗어남",
+            "less_than_equal": "허용 범위를 벗어남",
+            "too_long": "허용 개수 또는 길이 초과",
+            "too_short": "필수 항목 부족",
+            "uuid_parsing": "ID 형식 오류",
+            "json_invalid": "JSON 형식 오류",
+            "missing": "필수 항목 누락",
+        }.get(kind, "형식 또는 값 오류")
+        found.append(f"{path or '응답'}: {reason}")
+    return "모델 배치 계획의 형식이나 값이 올바르지 않습니다. " + "; ".join(found)
+
+
 def request_json(provider, key, path, body=None):
     headers = {"Accept": "application/json", "Content-Type": "application/json"}
     if provider == "openai":
@@ -132,7 +187,7 @@ with the matching article_id and asset_id. Do not place omitted, unselected or d
 Keep photo placements separate from caption text placements. If validation_feedback contains
 photo_placement_issues, repair the listed article_id and asset_id pairs and check the checklist.
 All frames of one field belong in a single placement, ordered for reading. If validation_feedback
-is present, correct the prior plan and return a complete plan, not just the changed fields.
+is present, correct the reported errors and return a complete plan, not just the changed fields.
 Respect page bounds, locked/fixed objects, explicitly reserved ad rectangles, and source typography.
 Coordinates are spread points (y down). Internal page index and printed page number are independent.
 User-authored policy, current instructions and historical observations are distinct. Never invent
@@ -224,6 +279,8 @@ class ProviderPlanner:
                 return ClarificationRequest(
                     expected_version=context["job"]["version"], questions=decision.questions
                 )
-        except (ValidationError, ValueError, RecursionError):
-            pass
-        raise ProviderError("모델 응답이 편집 계획 형식에 맞지 않습니다. 다시 요청해주세요.")
+        except ValidationError as error:
+            raise ProviderOutputError(validation_message(error)) from None
+        except (ValueError, RecursionError):
+            raise ProviderOutputError("모델 배치 계획의 형식이나 값이 올바르지 않습니다.") from None
+        raise ProviderOutputError("모델이 계획과 확인 질문을 올바르게 구분하지 못했습니다.")

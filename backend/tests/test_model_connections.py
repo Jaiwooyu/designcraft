@@ -263,6 +263,54 @@ def test_manual_plan_does_not_silently_change_photo_references(api):
         assert "본문" in response.json()["detail"]
 
 
+@pytest.mark.parametrize("always_invalid", [False, True])
+def test_invalid_provider_output_retries_once_without_exposing_values(
+    api, monkeypatch, always_invalid
+):
+    monkeypatch.setattr(
+        "render_api.editorial_api.provider_context",
+        lambda service, resource: {"job": {"version": resource["version"]}},
+    )
+    planner = ProviderPlanner("openai", "test", SecretStr(KEYS["openai"]))
+    calls = []
+    with api(planner=planner) as (client, _):
+        ctx = setup_job(client)
+
+        def request(provider, key, path, body=None):
+            calls.append(body)
+            plan = json.loads(json.dumps(ctx["plan"]))
+            if len(calls) == 1 or always_invalid:
+                plan["text"][0]["frames"][0]["width"] = -5
+                plan["rationale"] = "private manuscript marker"
+            return {
+                "status": "completed",
+                "output": [
+                    {
+                        "type": "message",
+                        "content": [
+                            {
+                                "type": "output_text",
+                                "text": json.dumps({"plan": plan, "questions": []}),
+                            }
+                        ],
+                    }
+                ],
+            }
+
+        monkeypatch.setattr(model_provider, "request_json", request)
+        response = client.post(f"/api/edit-jobs/{ctx['job']['id']}/request-plan")
+        assert len(calls) == 2
+        feedback = json.loads(calls[1]["input"])["validation_feedback"]["message"]
+        assert "width" in feedback and "허용 범위" in feedback
+        assert "private manuscript marker" not in feedback
+        if always_invalid:
+            assert response.status_code == 502
+            assert "width" in response.text
+            assert "private manuscript marker" not in response.text
+        else:
+            assert response.status_code == 202, response.text
+
+
 @pytest.mark.parametrize(
     "mutation,label", [("missing", "누락"), ("extra", "선택하지 않음"), ("duplicate", "중복")]
 )
