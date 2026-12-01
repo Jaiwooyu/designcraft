@@ -34,6 +34,7 @@ class Settings:
     max_resources: int = 2048
     policy_path: Path | None = None
     final_dir: Path | None = None
+    shared_source_dir: Path | None = None
 
     def __post_init__(self):
         if not 1 <= self.workers <= 8 or not 1 <= self.max_jobs <= 1024:
@@ -83,4 +84,7 @@ class Settings:
                 os.getenv("IDML_EDITORIAL_POLICY", "corpus/editorial-rules.txt")
             ),
             final_dir=repository_path(os.getenv("IDML_API_FINAL_DIR", "test/output/web-editorial")),
+            shared_source_dir=repository_path(
+                os.getenv("IDML_SHARED_SOURCE_DIR", "tmp/1867-packages")
+            ),
         )

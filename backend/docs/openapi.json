@@ -1380,6 +1380,83 @@
         }
       }
     },
+    "/api/shared-sources": {
+      "get": {
+        "tags": [
+          "editorial"
+        ],
+        "summary": "List Shared Sources",
+        "operationId": "list_shared_sources_api_shared_sources_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SharedSource"
+                  },
+                  "type": "array",
+                  "title": "Response List Shared Sources Api Shared Sources Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/{project_id}/shared-sources/{source_id}": {
+      "post": {
+        "tags": [
+          "editorial"
+        ],
+        "summary": "Import Shared Source",
+        "operationId": "import_shared_source_api_projects__project_id__shared_sources__source_id__post",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "source_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Source Id"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Resource_AssetData_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/projects/{project_id}/imports/nas/session": {
       "get": {
         "tags": [
@@ -4796,6 +4873,29 @@
           "rect"
         ],
         "title": "Separator"
+      },
+      "SharedSource": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "size"
+        ],
+        "title": "SharedSource"
       },
       "Source": {
         "properties": {

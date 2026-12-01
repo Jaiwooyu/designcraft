@@ -1,10 +1,11 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Check, Image, Plus, Trash2, Upload, FileText, CheckCircle2 } from 'lucide-react';
 import {
   assetTypes,
   canonical,
   type Article,
   type ArticleImportResult,
+  type Analysis,
   type Asset,
   type Job,
   type Project,
@@ -15,6 +16,7 @@ import {
 import { AssetImage, Field, FormError, Modal, useApi } from './components';
 import { ModelConnectionForm } from './ModelConnectionForm';
 import { NasPhotoImport } from './NasPhotoImport';
+import { defaultTemplates, type DefaultSource } from './defaultTemplates';
 
 type Common = { close: () => void; run: Run; busy: boolean };
 export function ConnectionModal({
@@ -501,7 +503,9 @@ export function ArticleEditor({
         {nasConfigured ? (
           <NasPhotoImport project={project} busy={busy} run={run} attach={attachPhoto} />
         ) : (
-          <p className="hint">NAS 사진 가져오기는 서버에서 편집 작업자 접근을 설정하면 사용할 수 있습니다.</p>
+          <p className="hint">
+            NAS 사진 가져오기는 서버에서 편집 작업자 접근을 설정하면 사용할 수 있습니다.
+          </p>
         )}
         <div className="photo-picker">
           {photos.map((photo) => {
@@ -942,12 +946,84 @@ export function EditWizard({
   const [ads, setAds] = useState<Record<string, string>>({});
   const [confirmed, setConfirmed] = useState(false);
   const [error, setError] = useState('');
-  const template = templates.find((t) => t.id === templateId);
+  const [shared, setShared] = useState<DefaultSource[]>([]);
+  const [createdTemplate, setCreatedTemplate] = useState<Template | null>(null);
+  const [preparingTemplate, setPreparingTemplate] = useState(false);
+  useEffect(() => {
+    let active = true;
+    void api
+      .get<DefaultSource[]>('/api/shared-sources')
+      .then((items) => {
+        if (active) setShared(items);
+      })
+      .catch(() => {
+        if (active) setShared([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [api]);
+  const template =
+    templates.find((t) => t.id === templateId) ||
+    (createdTemplate?.id === templateId ? createdTemplate : undefined);
+  const defaults = defaultTemplates(shared);
+  async function selectDefault(id: string, index: number, page: number) {
+    const existing = [createdTemplate, ...templates].find((item) => {
+      const source = item?.data.observations?.local_default as
+        { source_id?: string; page_index?: number } | undefined;
+      return source?.source_id === id && source.page_index === index;
+    });
+    if (existing) {
+      setCreatedTemplate(existing);
+      setTemplate(existing.id);
+      return;
+    }
+    setPreparingTemplate(true);
+    setError('');
+    try {
+      await run(async () => {
+        const source = await api.send<Asset>(`/api/projects/${project}/shared-sources/${id}`);
+        const initial = await api.send<Analysis>(`/api/projects/${project}/templates/extract`, {
+          source_asset_id: source.id,
+          page_index: index,
+          printed_page: page,
+        });
+        let analysis = initial;
+        for (
+          let i = 0;
+          i < 630 && ['queued', 'running', 'cancelling'].includes(analysis.data.status);
+          i++
+        ) {
+          await new Promise((resolve) => setTimeout(resolve, 500));
+          analysis = await api.get<Analysis>(`/api/resources/${initial.id}`);
+        }
+        if (analysis.data.status !== 'succeeded') {
+          throw new Error(analysis.data.error || '기본 템플릿을 준비하지 못했습니다.');
+        }
+        const asset = await api.send<Asset>(`/api/projects/${project}/assets/from-analysis`, {
+          analysis_id: analysis.id,
+          filename: 'template.idml',
+        });
+        const result = await api.send<Template>(`/api/projects/${project}/templates`, {
+          name: `1867호 ${page}면 기본`,
+          asset_id: asset.id,
+          page_index: 0,
+          analysis_id: analysis.id,
+          observations: { local_default: { source_id: id, page_index: index } },
+        });
+        setCreatedTemplate(result);
+        setTemplate(result.id);
+      }, '기본 템플릿을 준비했습니다.');
+    } finally {
+      setPreparingTemplate(false);
+    }
+  }
   const chosen = articles.filter((a) => selected.includes(a.id));
   function valid(index: number) {
     if (
       index === 0 &&
-      (!template ||
+      (preparingTemplate ||
+        !template ||
         Object.values(identity).some((v) => !v.trim()) ||
         Number(identity.issue) < 1 ||
         Number(identity.printed_page) < 1)
@@ -1032,12 +1108,14 @@ export function EditWizard({
       dirty={!!templateId || selected.length > 0}
     >
       <div className="wizard-steps">
-        {['1. 지면·템플릿 슬롯', '2. 원고·사진 슬롯 배정', '3. 광고 슬롯·스냅샷 확정'].map((title, i) => (
-          <span key={title} className={i === step ? 'current' : i < step ? 'complete' : ''}>
-            <i>{i < step ? <Check size={14} /> : i + 1}</i>
-            {title}
-          </span>
-        ))}
+        {['1. 지면·템플릿 슬롯', '2. 원고·사진 슬롯 배정', '3. 광고 슬롯·스냅샷 확정'].map(
+          (title, i) => (
+            <span key={title} className={i === step ? 'current' : i < step ? 'complete' : ''}>
+              <i>{i < step ? <Check size={14} /> : i + 1}</i>
+              {title}
+            </span>
+          ),
+        )}
       </div>
       <div className="assemble-slot-bar" aria-label="슬롯 구성 현황">
         <span className={`slot-pill ${template ? 'filled' : ''}`}>
@@ -1083,14 +1161,35 @@ export function EditWizard({
             <Field label="편집 템플릿">
               <select
                 required
+                disabled={busy || preparingTemplate}
                 value={templateId}
                 onChange={(e) => {
-                  setTemplate(e.target.value);
+                  const value = e.target.value;
+                  setTemplate(value.startsWith('default:') ? '' : value);
                   setAds({});
                   setConfirmed(false);
+                  if (value.startsWith('default:')) {
+                    const [, id, index, page] = value.split(':');
+                    void selectDefault(id, Number(index), Number(page));
+                  }
                 }}
               >
                 <option value="">템플릿 선택</option>
+                {defaults.length > 0 && (
+                  <optgroup label="1867호 기본 템플릿">
+                    {defaults.map((item) => (
+                      <option
+                        key={`${item.id}:${item.index}`}
+                        value={`default:${item.id}:${item.index}:${item.page}`}
+                      >
+                        {item.label}
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
+                {createdTemplate && !templates.some((t) => t.id === createdTemplate.id) && (
+                  <option value={createdTemplate.id}>{createdTemplate.data.name}</option>
+                )}
                 {templates.map((t) => (
                   <option key={t.id} value={t.id}>
                     {t.data.name}
@@ -1098,7 +1197,18 @@ export function EditWizard({
                 ))}
               </select>
             </Field>
-            {!templates.length && (
+            {preparingTemplate && (
+              <p role="status" className="hint">
+                기본 템플릿을 준비하고 있습니다. 잠시 기다려주세요.
+              </p>
+            )}
+            {defaults.length > 0 && (
+              <p className="hint">
+                1867호 원본에서 기사를 비운 지면을 만듭니다. 광고와 고정 요소는 자동 보장되지
+                않으므로 확인해 주세요.
+              </p>
+            )}
+            {!templates.length && !defaults.length && (
               <div className="info-box">
                 자료·템플릿에서 편집 시작용 템플릿을 먼저 등록해주세요.
               </div>

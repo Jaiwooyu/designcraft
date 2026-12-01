@@ -2,7 +2,9 @@
 
 import hashlib
 import json
+import os
 import shutil
+import stat
 from pathlib import Path
 from tempfile import TemporaryFile
 from typing import Annotated, Literal
@@ -62,6 +64,12 @@ NAS_COOKIE = "designcraft_nas"
 class NasLogin(BaseModel):
     account: Annotated[str, Field(min_length=1, max_length=255)]
     password: Annotated[SecretStr, Field(min_length=1, max_length=1024)]
+
+
+class SharedSource(BaseModel):
+    id: str
+    name: str
+    size: int
 
 
 def editorial_router(service: EditorialService, site_access):
@@ -300,6 +308,59 @@ def editorial_router(service: EditorialService, site_access):
             await file.close()
             if not committed and directory.resolve().parent == store.path("assets"):
                 await run_in_threadpool(shutil.rmtree, directory)
+
+    def shared_sources():
+        directory = service.settings.shared_source_dir
+        if directory is None or not directory.is_dir():
+            return []
+        files = []
+        for count, path in enumerate(directory.iterdir(), 1):
+            if count > 1024:
+                raise HTTPException(422, "공용 원본 폴더의 항목이 너무 많습니다.")
+            if (
+                path.is_symlink()
+                or not path.is_file()
+                or path.suffix.lower() not in {".zip", ".idml"}
+            ):
+                continue
+            if len(files) >= 256:
+                raise HTTPException(422, "공용 원본은 256개까지 지원합니다.")
+            name = path.name
+            info = path.stat()
+            key = hashlib.sha256(f"{name}\0{info.st_size}\0{info.st_mtime_ns}".encode()).hexdigest()
+            files.append((SharedSource(id=key, name=name, size=info.st_size), path))
+        return sorted(files, key=lambda item: item[0].name)
+
+    @router.get("/shared-sources", response_model=list[SharedSource])
+    def list_shared_sources():
+        return [item for item, _ in shared_sources()]
+
+    @router.post(
+        "/projects/{project_id}/shared-sources/{source_id}",
+        response_model=Resource[AssetData],
+        status_code=201,
+    )
+    async def import_shared_source(project_id: UUID, source_id: str):
+        if len(source_id) != 64 or any(c not in "0123456789abcdef" for c in source_id):
+            raise HTTPException(404, "공용 원본을 찾을 수 없습니다.")
+        matches = [(item, path) for item, path in shared_sources() if item.id == source_id]
+        if len(matches) != 1:
+            raise HTTPException(404, "공용 원본을 찾을 수 없습니다.")
+        item, path = matches[0]
+        try:
+            fd = os.open(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
+            source = os.fdopen(fd, "rb")
+            if not stat.S_ISREG(os.fstat(source.fileno()).st_mode):
+                source.close()
+                raise OSError("Not a regular file")
+        except OSError as error:
+            raise HTTPException(409, "공용 원본을 열 수 없습니다.") from error
+        try:
+            return await register_asset(
+                project_id, UploadFile(source, filename=item.name), "source"
+            )
+        finally:
+            source.close()
 
     @router.get("/projects/{project_id}/imports/nas/session")
     def nas_session(project_id: UUID, request: Request, response: Response):
