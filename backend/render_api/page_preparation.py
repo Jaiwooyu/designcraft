@@ -1,6 +1,7 @@
 """One queued operation: native observations, per-page blank IDMLs and atomic registration."""
 
 import json
+import math
 import shutil
 import sys
 from uuid import uuid4
@@ -184,7 +185,7 @@ def prepare(engine, snapshot, asset_path, work, cancel, records):
         # A curated source can explicitly mark a document-page graphic as fixed ad
         # artwork. Preserve only that explicit designation, never guess from filenames.
         pending = list(spread["items"])
-        fixed_ads, body_styles, count = set(), set(), 0
+        fixed_ads, body_styles, title_styles, article_tops, count = set(), set(), set(), set(), 0
         while pending:
             item = pending.pop()
             count += 1
@@ -196,10 +197,24 @@ def prepare(engine, snapshot, asset_path, work, cancel, records):
             name = item.get("name", "")
             if name.startswith("designcraft:body-style:"):
                 body_styles.add(name.removeprefix("designcraft:body-style:"))
-        if len(body_styles) > 1 or any(
-            name not in document["paragraphStyles"] for name in body_styles
+            if name.startswith("designcraft:title-style:"):
+                title_styles.add(name.removeprefix("designcraft:title-style:"))
+            if name.startswith("designcraft:article-top:"):
+                try:
+                    article_tops.add(float(name.removeprefix("designcraft:article-top:")))
+                except ValueError:
+                    raise ValueError("기사 시작 위치가 올바르지 않습니다.") from None
+        if (
+            len(body_styles) > 1
+            or len(title_styles) > 1
+            or any(name not in document["paragraphStyles"] for name in body_styles | title_styles)
         ):
-            raise ValueError("지정된 본문 단락 스타일을 템플릿에서 찾지 못했습니다.")
+            raise ValueError("지정된 단락 스타일을 템플릿에서 찾지 못했습니다.")
+        if len(article_tops) > 1 or any(
+            not math.isfinite(top) or not 0 <= top < page["bounds"][3] - page["bounds"][1]
+            for top in article_tops
+        ):
+            raise ValueError("기사 시작 위치가 지면 범위를 벗어났습니다.")
         if fixed_ads:
             params["keepGraphics"] = sorted(fixed_ads)
         if number is not None:
@@ -256,6 +271,12 @@ def prepare(engine, snapshot, asset_path, work, cancel, records):
         )
         if body_styles:
             profile["observations"]["body_paragraph_style"] = next(iter(body_styles))
+        if title_styles:
+            profile["observations"]["title_paragraph_style"] = next(iter(title_styles))
+        if article_tops:
+            profile["observations"]["article_top_pt"] = template_bounds[1] + next(
+                iter(article_tops)
+            )
         write_json(directory / "bindings.json", {k: v for k, v in bindings.items() if k != "path"})
         guide = f"{number}면" if number else f"면 번호 확인 필요 · 내부 {index + 1}페이지"
         guide += f" 원본 관찰: {page['bounds']}. 단 수 {page.get('columns', '미측정')}. "

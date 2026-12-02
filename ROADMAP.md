@@ -1,5 +1,11 @@
 # IDML renderer roadmap
 
+- 2026-12-02: curated templates may select a title style and protect the header by defining the
+  article area's top edge. Invalid article/photo placements are rejected with actionable feedback.
+
+- 2026-12-02: expose bounded JPEG/PNG photo dimensions and aspect ratios to the layout planner,
+  including standard JPEG EXIF orientation, so proportional fitting can use the frame effectively.
+
 - 2026-12-02: reconciled the React frontend with Figma v2.1: compact workspace, shared controls,
   responsive dialogs and preview/review panels, and Toss-referenced Light/Dark color tokens.
   Theme selection persists without resetting forms; existing API and acceptance checks remain.

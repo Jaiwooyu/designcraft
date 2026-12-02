@@ -195,6 +195,10 @@ photo_placement_issues, repair the listed article_id and asset_id pairs and chec
 Keep each article's headline, body, selected photos and captions together as a readable unit.
 Do not place a photo or caption in a different article's region or across a separator from its
 own headline and body. Distribute whole articles across the available page before filling frames.
+Use geometry.photo_assets for each selected photo's measured orientation and aspect ratio.
+When using fitProportionally, choose a frame ratio close to the photo ratio to avoid leaving
+most of the frame empty; allow extra height for a useful image size. If dimensions are missing,
+do not assume an aspect ratio. Avoid cropping important subjects when filling a frame.
 All frames of one field belong in a single placement, ordered for reading. If validation_feedback
 is present, correct the reported errors and return a complete plan, not just the changed fields.
 Respect page bounds, locked/fixed objects, explicitly reserved ad rectangles, and source typography.
@@ -206,6 +210,9 @@ style, null size/leading retain the legacy 11/14-point defaults. Do not invent s
 When template.observations.source_analysis.body_paragraph_style is present, every body must
 use that paragraph style with no character style or font, size or leading overrides. The
 renderer enforces this curated template setting; calculate body capacity accordingly.
+Apply the same rule to titles when title_paragraph_style is present. When article_top_pt is
+present, place every article text frame and photo at or below that y coordinate; publication
+identity fields may occupy the header above it.
 Use frame_options for native columns, gutter, inset, first baseline and column balancing.
 Separate threaded frames and multiple columns within a frame are both supported. Choose from
 the current template's measured column geometry and the article's complete length, not equal

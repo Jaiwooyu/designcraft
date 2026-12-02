@@ -237,6 +237,19 @@ class EditorialService:
             )
         if len({p.field for p in plan.identity}) != len(plan.identity):
             raise HTTPException(422, "Duplicate publication identity placement")
+        observations = (
+            snapshot["template"]["data"].get("observations", {}).get("source_analysis", {})
+        )
+        top = observations.get("article_top_pt")
+        if (
+            isinstance(top, (int, float))
+            and not isinstance(top, bool)
+            and (
+                any(frame.y < top for placement in plan.text for frame in placement.frames)
+                or any(photo.rect.y < top for photo in plan.photos)
+            )
+        ):
+            raise HTTPException(422, f"기사와 사진은 머리말 아래 y={top:g}pt부터 배치해주세요.")
 
     def submit_plan(self, db, resource, plan, *, origin="manual"):
         data = resource["data"]

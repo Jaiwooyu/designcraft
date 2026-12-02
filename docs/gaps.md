@@ -1,5 +1,13 @@
 # Known gaps
 
+- Curated `designcraft:title-style:` and `designcraft:article-top:` markers select an existing
+  title paragraph style and a page-local article-top offset. Header identity remains separately
+  placed; only explicitly marked templates enforce these controls.
+
+- The planner receives photo dimensions when PNG or JPEG headers are readable within 1 MiB.
+  JPEG EXIF orientation is recognized when it appears before the frame header; malformed or
+  unsupported metadata remains unmeasured. Dimensions do not guarantee a suitable subject crop.
+
 - The Figma v2.1 frontend supports Light/Dark themes and responsive layouts; UI browser checks use
   synthetic API responses, not live provider calls or proprietary newspaper files. Noto Sans KR
   uses locally available system fonts, with fallback when absent. Native rendering is unchanged.
