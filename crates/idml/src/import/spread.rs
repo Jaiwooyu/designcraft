@@ -1,7 +1,5 @@
 use super::frame::{fit_columns, margins_of};
-use super::{
-    Affine, Arc, Columns, Guide, Importer, ItemId, Margins, Orientation, Page, PageId, PageSide, ParentInfo, Point, Rect, Spread, SpreadId, names,
-};
+use super::{Affine, Arc, Columns, Guide, Importer, Margins, Orientation, Page, PageId, PageSide, ParentInfo, Point, Rect, Spread, SpreadId, names};
 
 /// View › Rotate Spread from a `Spread` element's `ItemTransform`: quarter turns clockwise on
 /// screen (IDML y points down, so `0 1 -1 0` is one clockwise turn). The spread's items and
@@ -160,8 +158,8 @@ impl<'r> Importer<'r> {
                 items.push(Arc::new(it));
             }
         }
-        for (pg, ov) in out_pages.iter_mut().zip(overrides) {
-            pg.overridden = ov.iter().filter_map(|s| self.item_ids.get(s)).copied().filter(|i| self.is_parent_item(*i)).collect();
+        for (pg, ov) in out_pages.iter().zip(overrides) {
+            self.pending_page_overrides.insert(pg.id, ov);
         }
         let parent = if master {
             let prefix = model_spread.parent_prefix();
@@ -188,15 +186,5 @@ impl<'r> Importer<'r> {
             }
         }
         Spread { id, pages: out_pages, items, parent, allow_shuffle: model_spread.allow_shuffle() }
-    }
-
-    pub(super) fn is_parent_item(&self, id: ItemId) -> bool {
-        self.parents.iter().any(|p| {
-            p.items.iter().any(|it| {
-                let mut found = false;
-                it.walk(&mut |i| found |= i.id == id);
-                found
-            })
-        })
     }
 }

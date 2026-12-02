@@ -1,5 +1,9 @@
 # IDML renderer roadmap
 
+- 2026-12-02: resolve parent-page override references after all spreads are imported, so a
+  derived parent listed before its base no longer resurrects overridden base artwork or text.
+  Existing IDML exports made after losing these references need to be regenerated from the source.
+
 - 2026-12-02: API-key settings discover accessible editing models and expose named model and
   reasoning-strength selectors. The saved strength applies to both layout planning and PDF image
   review; existing connections retain provider defaults. Native rendering is unchanged.

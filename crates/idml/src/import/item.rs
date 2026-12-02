@@ -32,7 +32,9 @@ impl<'r> Importer<'r> {
         it.name = model_item.name().filter(|n| *n != "$ID/").unwrap_or("").to_string();
         it.locked = model_item.locked();
         it.hidden = model_item.hidden();
-        it.overrides = model_item.overridden_page_item().and_then(|s| self.item_ids.get(s)).copied().filter(|i| self.is_parent_item(*i));
+        if let Some(parent) = model_item.overridden_page_item() {
+            self.pending_item_overrides.insert(id, parent.to_string());
+        }
         it.nonprinting = model_item.nonprinting();
         it.object_style = model_item
             .applied_object_style()

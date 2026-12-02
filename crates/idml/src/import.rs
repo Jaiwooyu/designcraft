@@ -200,6 +200,8 @@ struct Importer<'r> {
     spreads: Vec<Spread>,
     page_index: HashMap<String, usize>,
     item_ids: HashMap<String, ItemId>,
+    pending_page_overrides: HashMap<PageId, Vec<String>>,
+    pending_item_overrides: HashMap<ItemId, String>,
     assets: BTreeMap<AssetId, Arc<Asset>>,
     /// Content lookup for `assets`, so each placed graphic doesn't compare against every earlier one.
     asset_index: designcraft_doc::AssetIndex,
@@ -302,6 +304,8 @@ impl<'r> Importer<'r> {
             spreads: Vec::new(),
             page_index: HashMap::new(),
             item_ids: HashMap::new(),
+            pending_page_overrides: HashMap::new(),
+            pending_item_overrides: HashMap::new(),
             assets: BTreeMap::new(),
             asset_index: designcraft_doc::AssetIndex::new(),
             linked_assets: HashMap::new(),
@@ -584,6 +588,7 @@ impl<'r> Importer<'r> {
             let sp = self.spread_from_model(model_spread, id, false);
             self.spreads.push(sp);
         }
+        self.resolve_parent_overrides();
         // Sections. A section whose AlternateLayout differs from the one before starts that layout.
         let mut last_layout: Option<String> = None;
         for e in top_els_of(top, TopKind::Section) {
@@ -632,6 +637,38 @@ impl<'r> Importer<'r> {
     /// Hyperlink sources, destinations and the `Hyperlink` elements that join them (#1446), by
     /// name: the pages, page items and anchors they name are read later, so `finish` puts the two
     /// ends together.
+    fn resolve_parent_overrides(&mut self) {
+        // IDML may list a derived parent before the parent it overrides. Resolve references
+        // only after all parent items have been imported, independent of package order.
+        let mut parent_items = HashSet::new();
+        for spread in &self.parents {
+            for item in &spread.items {
+                item.walk(&mut |item| {
+                    parent_items.insert(item.id);
+                });
+            }
+        }
+        let item_ids = &self.item_ids;
+        let page_overrides = &self.pending_page_overrides;
+        let item_overrides = &self.pending_item_overrides;
+        fn resolve_item(item: &mut Item, refs: &HashMap<ItemId, String>, ids: &HashMap<String, ItemId>, parents: &HashSet<ItemId>) {
+            item.overrides = refs.get(&item.id).and_then(|name| ids.get(name)).copied().filter(|id| parents.contains(id));
+            for child in item.children_mut().into_iter().flatten() {
+                resolve_item(Arc::make_mut(child), refs, ids, parents);
+            }
+        }
+        for spread in self.parents.iter_mut().chain(self.spreads.iter_mut()) {
+            for page in &mut spread.pages {
+                if let Some(refs) = page_overrides.get(&page.id) {
+                    page.overridden = refs.iter().filter_map(|name| item_ids.get(name)).copied().filter(|id| parent_items.contains(id)).collect();
+                }
+            }
+            for item in &mut spread.items {
+                resolve_item(Arc::make_mut(item), item_overrides, item_ids, &parent_items);
+            }
+        }
+    }
+
     fn read_hyperlinks(&mut self, top: &[TopLevelNode]) {
         for node in top {
             let e = top_el(node);

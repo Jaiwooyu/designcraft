@@ -1,5 +1,9 @@
 # Known gaps
 
+- Parent overrides now resolve regardless of master spread order. This cannot reconstruct override
+  references already lost in a previously exported blank template; regenerate it from the source.
+  Correct parent visibility alone does not update publication identity or recover missing ad assets.
+
 - Model settings list account-accessible editing models through fixed provider endpoints. Claude
   effort options use capability metadata when available; OpenAI options use documented model-family
   mappings because its model list omits these capabilities. Unknown families retain provider defaults.

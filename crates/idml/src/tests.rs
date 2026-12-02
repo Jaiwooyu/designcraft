@@ -1138,6 +1138,40 @@ fn round_trips_overridden_parent_items() {
 }
 
 #[test]
+fn imports_overrides_when_derived_parent_precedes_base() {
+    let map = r#"<Document xmlns:idPkg="http://ns.adobe.com/AdobeInDesign/idml/1.0/packaging" Self="d">
+      <idPkg:Preferences src="Resources/Preferences.xml"/>
+      <idPkg:MasterSpread src="MasterSpreads/B.xml"/>
+      <idPkg:MasterSpread src="MasterSpreads/A.xml"/>
+      <idPkg:Spread src="Spreads/S.xml"/>
+    </Document>"#;
+    let derived = r#"<idPkg:MasterSpread xmlns:idPkg="http://ns.adobe.com/AdobeInDesign/idml/1.0/packaging">
+      <MasterSpread Self="mb" NamePrefix="B" BaseName="Derived" PageCount="1">
+        <Page Self="b" AppliedMaster="ma" OverrideList="old n" GeometricBounds="0 0 700 500" ItemTransform="1 0 0 1 0 0"/>
+        <Rectangle Self="copy" OverriddenPageItem="old" ItemLayer="L1" />
+      </MasterSpread></idPkg:MasterSpread>"#;
+    let base = r#"<idPkg:MasterSpread xmlns:idPkg="http://ns.adobe.com/AdobeInDesign/idml/1.0/packaging">
+      <MasterSpread Self="ma" NamePrefix="A" BaseName="Base" PageCount="1">
+        <Page Self="a" GeometricBounds="0 0 700 500" ItemTransform="1 0 0 1 0 0"/>
+        <Rectangle Self="old" ItemLayer="L1" />
+      </MasterSpread></idPkg:MasterSpread>"#;
+    let page = r#"<idPkg:Spread xmlns:idPkg="http://ns.adobe.com/AdobeInDesign/idml/1.0/packaging">
+      <Spread Self="s"><Page Self="p" AppliedMaster="mb" GeometricBounds="0 0 700 500" ItemTransform="1 0 0 1 0 0"/></Spread></idPkg:Spread>"#;
+    let doc = import_idml(&zip_files(&[
+        ("designmap.xml", map),
+        ("Resources/Preferences.xml", PREFS),
+        ("MasterSpreads/B.xml", derived),
+        ("MasterSpreads/A.xml", base),
+        ("Spreads/S.xml", page),
+    ]))
+    .unwrap();
+    let old = doc.parents[1].items[0].id;
+    assert_eq!(doc.parents[0].pages[0].overridden, vec![old]);
+    assert_eq!(doc.parents[0].items[0].overrides, Some(old));
+    assert!(doc.overridden_parent_items(SpreadRef::Doc(0), 0).contains(&old));
+}
+
+#[test]
 fn uri_and_base64_helpers() {
     assert_eq!(import::uri_to_path("file:/a%20b/c.png"), "/a b/c.png");
     assert_eq!(import::uri_to_path("file:///C:/x/y.jpg"), "C:/x/y.jpg");
