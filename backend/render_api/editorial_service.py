@@ -75,6 +75,25 @@ class EditorialService:
                 data = resource["data"]
                 if data["status"] not in {"running", "cancelling"}:
                     continue
+                attempts = data.get("attempts", [])
+                if (
+                    resource["kind"] == "edit-job"
+                    and data["status"] == "running"
+                    and attempts
+                    and attempts[-1].get("status") == "succeeded"
+                ):
+                    # The PDF already exists: only its automatic review/revision was interrupted.
+                    # Keep the completed attempt usable instead of relabelling it as a failure.
+                    data["status"] = "succeeded"
+                    data["error"] = None
+                    data["auto_review"] = {
+                        "status": "failed",
+                        "attempt": attempts[-1]["number"],
+                        "error": "서버 재시작으로 자동 검토가 중단됐습니다. "
+                        "생성된 PDF를 확인하거나 다시 수정해주세요.",
+                    }
+                    self.store.update(db, resource, data, event="automatic_review_interrupted")
+                    continue
                 data["status"] = "failed"
                 data["error"] = "API restarted during execution; submit a new attempt explicitly"
                 if resource["kind"] == "edit-job" and data["attempts"]:

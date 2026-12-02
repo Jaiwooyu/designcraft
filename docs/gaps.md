@@ -1,5 +1,8 @@
 # Known gaps
 
+- Restarting during automatic review preserves a completed attempt but does not automatically
+  retry the interrupted provider request. A render still in progress is marked failed on restart.
+
 - Curated `designcraft:title-style:` and `designcraft:article-top:` markers select an existing
   title paragraph style and a page-local article-top offset. Header identity remains separately
   placed; only explicitly marked templates enforce these controls.

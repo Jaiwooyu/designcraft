@@ -694,6 +694,37 @@ def test_restart_marks_interrupted_attempt_without_erasing_it(tmp_path):
         service.stop()
 
 
+def test_restart_preserves_completed_pdf_when_automatic_review_was_interrupted(tmp_path):
+    settings = Settings(renderer=Path("missing"), data_dir=tmp_path)
+    service = EditorialService(settings)
+    service.store.start()
+    with service.store.transaction() as db:
+        project = service.store.create(db, None, "project", {"name": "Synthetic"})
+        job = service.store.create(
+            db,
+            project["id"],
+            "edit-job",
+            {
+                "status": "running",
+                "attempts": [
+                    {"number": 1, "status": "succeeded", "files": [{"name": "layout.pdf"}]}
+                ],
+                "auto_review": {"status": "revising", "attempt": 1},
+            },
+        )
+    service.start()
+    try:
+        with service.store.transaction() as db:
+            recovered = service.store.get(db, job["id"])["data"]
+        assert recovered["status"] == "succeeded"
+        assert recovered["attempts"][0]["status"] == "succeeded"
+        assert recovered["attempts"][0]["files"][0]["name"] == "layout.pdf"
+        assert recovered["auto_review"]["status"] == "failed"
+        assert "재시작" in recovered["auto_review"]["error"]
+    finally:
+        service.stop()
+
+
 def test_storage_path_escape_rejected(tmp_path):
     with pytest.raises(ValueError):
         Store(tmp_path).path("..", "escape")

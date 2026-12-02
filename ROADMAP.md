@@ -1,5 +1,8 @@
 # IDML renderer roadmap
 
+- 2026-12-02: a restart during automatic review preserves a completed PDF attempt and reports
+  the interrupted review separately; attempts still rendering continue to be marked interrupted.
+
 - 2026-12-02: curated templates may select a title style and protect the header by defining the
   article area's top edge. Invalid article/photo placements are rejected with actionable feedback.
 
