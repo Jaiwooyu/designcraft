@@ -19,6 +19,7 @@ from .article_routes import register_article_import
 from .editorial_engine import digest
 from .editorial_models import (
     Accept,
+    AdSwitches,
     AnalysisAsset,
     AnalysisData,
     AnalysisInput,
@@ -32,6 +33,7 @@ from .editorial_models import (
     Event,
     ModelConnectionInput,
     ModelConnectionState,
+    PagePreparation,
     Plan,
     PolicyData,
     PolicyInput,
@@ -45,6 +47,7 @@ from .editorial_models import (
 )
 from .editorial_service import ACTIVE, EditorialService, payload, photo_placement_issues
 from .model_provider import ProviderError, ProviderOutputError, ProviderPlanner
+from .page_preparation import enqueue
 from .photo_nas import (
     MAX_SUBFOLDER_LENGTH,
     NAS_SESSION_SECONDS,
@@ -215,6 +218,28 @@ def editorial_router(service: EditorialService, site_access):
         type: Annotated[Literal["source", "template", "photo", "reference", "font"], Form()],
     ):
         return await register_asset(project_id, file, type)
+
+    @router.post(
+        "/projects/{project_id}/page-imports", response_model=Resource[AssetData], status_code=201
+    )
+    async def upload_pages(project_id: UUID, file: Annotated[UploadFile, File()]):
+        asset = await register_asset(project_id, file, "source")
+        with store.transaction() as db:
+            enqueue(service, db, project_id, asset["id"])
+            asset = store.get(db, asset["id"], "asset", project_id)
+        service.notify()
+        return asset
+
+    @router.post(
+        "/projects/{project_id}/page-preparations",
+        response_model=Resource[AnalysisData],
+        status_code=202,
+    )
+    def prepare_pages(project_id: UUID, body: PagePreparation):
+        with store.transaction() as db:
+            result = enqueue(service, db, project_id, body.source_asset_id, body.page_numbers)
+        service.notify()
+        return result
 
     async def register_asset(project_id, file, type, *, reuse_photo=False):
         suffix = Path(file.filename or "").suffix.lower()
@@ -560,6 +585,21 @@ def editorial_router(service: EditorialService, site_access):
             if body.analysis_id:
                 store.get(db, body.analysis_id, "analysis", project_id)
             return store.create(db, project_id, "template", payload(body))
+
+    @router.put("/templates/{template_id}/ads", response_model=Resource[TemplateInput])
+    def switch_ads(template_id: UUID, body: AdSwitches):
+        with store.transaction() as db:
+            resource = store.get(db, template_id, "template")
+            data = resource["data"]
+            if set(body.enabled) != set(data["ad_slots"]):
+                raise HTTPException(422, "분석된 광고 자리마다 ON/OFF를 지정해주세요.")
+            return store.update(
+                db,
+                resource,
+                {**data, "ad_defaults": body.enabled},
+                body.expected_version,
+                "ad_switches_updated",
+            )
 
     @router.post(
         "/projects/{project_id}/analyses", response_model=Resource[AnalysisData], status_code=202

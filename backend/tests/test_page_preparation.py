@@ -1,0 +1,275 @@
+"""Combined page preparation uses synthetic source documents only."""
+
+import json
+import subprocess
+import threading
+
+from test_editorial import native, result, wait  # noqa: F401, F811
+
+from render_api import editorial_service
+from render_api.page_preparation import ad_slots
+
+
+def upload(client, name="23면.idml", contents=b"PK synthetic"):
+    project = result(client.post("/api/projects", json={"name": "Test newspaper"}), 201)["id"]
+    asset = result(
+        client.post(f"/api/projects/{project}/page-imports", files={"file": (name, contents)}), 201
+    )
+    return project, asset, asset["data"]["page_preparation_id"]
+
+
+def fake_prepare(engine, snapshot, asset_path, work, cancel, records):
+    pages = []
+    for index in range(2):
+        directory = work / f"page-{index + 1:03}"
+        directory.mkdir()
+        (directory / "template.idml").write_bytes(b"PK synthetic template")
+        (work / f"profile-{index + 1:03}.json").write_text('{"observed_only":true}')
+        pages.append(
+            {
+                "printed_page": 23 + index,
+                "source_page_index": index,
+                "entry": f"page-{index + 1:03}/template.idml",
+                "replaceable_names": [],
+                "guide": "Measured source observations; no user rules inferred.",
+                "observations": {},
+                "identity": {},
+                "warnings": [],
+                "ad_slots": {"광고 1": {"x": 0, "y": 600, "width": 600, "height": 100}},
+            }
+        )
+    return {"pages": pages}
+
+
+def test_upload_prepares_all_pages_and_ads_without_issue_input(api, monkeypatch):
+    monkeypatch.setattr(editorial_service, "prepare", fake_prepare)
+    with api() as (client, _):
+        project, asset, job_id = upload(client)
+        job = wait(client, job_id)
+        assert job["data"]["status"] == "succeeded", job
+        templates = client.get(f"/api/projects/{project}/resources?kind=template").json()["items"]
+        assert sorted(t["data"]["printed_page"] for t in templates) == [23, 24]
+        template = templates[0]
+        assert client.delete(f"/api/resources/{template['data']['asset_id']}").status_code == 409
+        assert template["data"]["ad_defaults"] == {"광고 1": True}
+        switched = result(
+            client.put(
+                f"/api/templates/{template['id']}/ads",
+                json={
+                    "expected_version": template["version"],
+                    "enabled": {"광고 1": False},
+                },
+            )
+        )
+        assert switched["data"]["ad_slots"] == template["data"]["ad_slots"]
+        assert switched["data"]["ad_defaults"] == {"광고 1": False}
+        assert (
+            client.put(
+                f"/api/templates/{template['id']}/ads",
+                json={
+                    "expected_version": switched["version"],
+                    "enabled": {},
+                },
+            ).status_code
+            == 422
+        )
+        duplicate = result(
+            client.post(
+                f"/api/projects/{project}/page-preparations",
+                json={
+                    "source_asset_id": asset["id"],
+                },
+            ),
+            202,
+        )
+        assert duplicate["id"] == job_id
+        assert client.get(f"/api/projects/{project}/resources?kind=template").json()["total"] == 2
+        assert client.get(f"/api/projects/{project}/policy").json()["data"]["rules"] == []
+
+
+def test_cancel_does_not_publish_partial_templates(api, monkeypatch):
+    entered, release = threading.Event(), threading.Event()
+
+    def slow(*args):
+        entered.set()
+        release.wait(5)
+        return fake_prepare(*args)
+
+    monkeypatch.setattr(editorial_service, "prepare", slow)
+    with api() as (client, _):
+        project, _, job_id = upload(client)
+        assert entered.wait(2)
+        client.post(f"/api/resources/{job_id}/cancel")
+        release.set()
+        assert wait(client, job_id)["data"]["status"] == "cancelled"
+        assert client.get(f"/api/projects/{project}/resources?kind=template").json()["total"] == 0
+
+
+def test_failed_publication_is_atomic(api, monkeypatch):
+    monkeypatch.setattr(editorial_service, "prepare", fake_prepare)
+    with api(max_resources=4) as (client, _):
+        project, _, job_id = upload(client)
+        assert wait(client, job_id)["data"]["status"] == "failed"
+        assert client.get(f"/api/projects/{project}/resources?kind=template").json()["total"] == 0
+        assert client.get(f"/api/projects/{project}/resources?kind=asset").json()["total"] == 1
+
+
+def test_ad_rectangles_keep_page_offset_and_collapse_nested_candidates():
+    slots = ad_slots(
+        {
+            "regions": [
+                {"clipped_bounds_pt": [0, 600, 300, 700]},
+                {"clipped_bounds_pt": [10, 610, 100, 630]},
+                {"clipped_bounds_pt": [0, 600, 300, 700]},
+            ]
+        },
+        [612, 0, 1224, 792],
+    )
+    assert slots == {"광고 1": {"x": 612, "y": 600, "width": 300, "height": 100}}
+
+
+def test_native_analysis_and_template_with_detected_ad(native):  # noqa: F811
+    with native() as (client, blank, settings):
+        script = settings.data_dir.parent / "ad-source.json"
+        target = settings.data_dir.parent / "ad-source.idml"
+        original = settings.data_dir.parent / "original.idml"
+        original.write_bytes(blank)
+        script.write_text(
+            json.dumps(
+                [
+                    {
+                        "command": "frame.create",
+                        "params": {
+                            "spread": 0,
+                            "rect": [36, 620, 576, 740],
+                            "content": "text",
+                            "text": "ADVERTISEMENT",
+                        },
+                    },
+                    {
+                        "command": "object.rename",
+                        "params": {"id": "$0.id", "name": "advertisement"},
+                    },
+                    {
+                        "command": "frame.create",
+                        "params": {
+                            "spread": 0,
+                            "rect": [300, 20, 330, 40],
+                            "content": "text",
+                            "text": "23",
+                        },
+                    },
+                ]
+            )
+        )
+        subprocess.run(
+            [
+                str(settings.cli),
+                "script",
+                str(script),
+                "--in",
+                str(original),
+                "--export",
+                str(target),
+            ],
+            check=True,
+            capture_output=True,
+            timeout=30,
+        )
+        project, _, job_id = upload(client, name="신문.idml", contents=target.read_bytes())
+        job = wait(client, job_id)
+        assert job["data"]["status"] == "succeeded", job["data"].get("error")
+        templates = client.get(f"/api/projects/{project}/resources?kind=template").json()["items"]
+        assert len(templates) == 1
+        data = templates[0]["data"]
+        assert data["printed_page"] == 23 and data["ad_slots"]
+        assert data["replaceable_names"]
+        profile = client.get(data["observations"]["page_library"]["profile_url"]).json()
+        assert profile["advertising"]["presence"] == "candidate_present"
+        asset = client.get(f"/api/resources/{data['asset_id']}").json()
+        assert client.get(f"/api/assets/{asset['id']}/download").content.startswith(b"PK")
+        article = result(
+            client.post(
+                f"/api/projects/{project}/articles",
+                json={
+                    "title": "Headline",
+                    "body": "A complete short body.",
+                    "photos": [],
+                },
+            ),
+            201,
+        )
+        for enabled, expected in ((True, "failed"), (False, "succeeded")):
+            request = {
+                "template_id": templates[0]["id"],
+                "article_ids": [article["id"]],
+                "issue": 2000,
+                "printed_page": 23,
+                "section": "News",
+                "publication_date": "2026-12-02",
+                "ads_reviewed": True,
+                "ads": {key: enabled for key in data["ad_slots"]},
+                "photos": [
+                    {"article_id": article["id"], "decision": "omit", "reason": "No photos"}
+                ],
+            }
+            job = result(client.post(f"/api/projects/{project}/edit-jobs", json=request), 201)
+            plan = {
+                "expected_version": job["version"],
+                "text": [
+                    {
+                        "article_id": article["id"],
+                        "field": "title",
+                        "frames": [{"x": 36, "y": 630, "width": 540, "height": 30}],
+                    },
+                    {
+                        "article_id": article["id"],
+                        "field": "body",
+                        "frames": [{"x": 36, "y": 670, "width": 540, "height": 50}],
+                    },
+                ],
+                "identity": [
+                    {
+                        "field": field,
+                        "rect": {"x": 36 + index * 135, "y": 20, "width": 130, "height": 20},
+                    }
+                    for index, field in enumerate(
+                        ("issue", "printed_page", "section", "publication_date")
+                    )
+                ],
+            }
+            result(client.post(f"/api/edit-jobs/{job['id']}/plan", json=plan), 202)
+            completed = wait(client, job["id"])
+            assert completed["data"]["status"] == expected, completed["data"].get("error")
+
+
+def test_native_multi_page_source_publishes_every_page(native):  # noqa: F811
+    with native() as (client, _, settings):
+        script = settings.data_dir.parent / "two-pages.json"
+        target = settings.data_dir.parent / "two-pages.idml"
+        script.write_text(
+            json.dumps(
+                [
+                    {
+                        "command": "file.new",
+                        "params": {
+                            "width": 612,
+                            "height": 792,
+                            "pages": 2,
+                            "facingPages": False,
+                        },
+                    }
+                ]
+            )
+        )
+        subprocess.run(
+            [str(settings.cli), "script", str(script), "--export", str(target)],
+            check=True,
+            capture_output=True,
+            timeout=30,
+        )
+        project, _, job_id = upload(client, "23면,24면.idml", target.read_bytes())
+        job = wait(client, job_id)
+        assert job["data"]["status"] == "succeeded", job["data"].get("error")
+        templates = client.get(f"/api/projects/{project}/resources?kind=template").json()["items"]
+        assert sorted(t["data"]["printed_page"] for t in templates) == [23, 24]

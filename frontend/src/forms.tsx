@@ -16,6 +16,7 @@ import {
 import { AssetImage, Field, FormError, Modal, useApi } from './components';
 import { ModelConnectionForm } from './ModelConnectionForm';
 import { NasPhotoImport } from './NasPhotoImport';
+import { AdSlotSwitches, adDefaults, pageGroups } from './AdSlotSwitches';
 import { defaultTemplates, type DefaultSource } from './defaultTemplates';
 
 type Common = { close: () => void; run: Run; busy: boolean };
@@ -130,14 +131,19 @@ export function UploadModal({
             );
             return;
           }
-          void run(async () => {
-            for (const [i, file] of files.entries()) {
-              setProgress(`${i + 1} / ${files.length} · ${file.name}`);
-              await api.upload(project, type, file);
-              setFiles((left) => left.filter((f) => f !== file));
-            }
-            close();
-          }, '자료를 등록했습니다.');
+          void run(
+            async () => {
+              for (const [i, file] of files.entries()) {
+                setProgress(`${i + 1} / ${files.length} · ${file.name}`);
+                await api.upload(project, type, file);
+                setFiles((left) => left.filter((f) => f !== file));
+              }
+              close();
+            },
+            ['source', 'template'].includes(type)
+              ? '업로드했습니다. 분석과 면별 템플릿 생성을 자동으로 시작합니다.'
+              : '자료를 등록했습니다.',
+          );
         }}
       >
         <Field label="자료 종류">
@@ -176,7 +182,8 @@ export function UploadModal({
         {['source', 'template'].includes(type) && (
           <p className="hint">
             IDML 파일이나 기존 패키지 ZIP을 그대로 올리세요. 패키지 폴더 안의 IDML 한 개와 Links/,
-            Document Fonts/를 함께 읽습니다. INDD만 있는 패키지는 IDML도 포함해주세요.
+            Document Fonts/를 함께 읽습니다. INDD만 있는 패키지는 IDML도 포함해주세요. 업로드 후
+            모든 면을 분석하고 면 번호별 템플릿과 광고 자리를 자동 생성합니다.
           </p>
         )}
         {type === 'font' && (
@@ -578,7 +585,6 @@ export function ArticleEditor({
   );
 }
 
-type AdRow = { name: string; x: number; y: number; width: number; height: number; names: string };
 export function TemplateEditor({
   project,
   assets,
@@ -587,328 +593,99 @@ export function TemplateEditor({
   run,
   busy,
 }: Common & { project: string; assets: Asset[]; initialAsset?: string }) {
-  const api = useApi();
-  const [name, setName] = useState('');
-  const [asset, setAsset] = useState(initialAsset || '');
-  const [guide, setGuide] = useState('');
-  const [replace, setReplace] = useState('');
-  const [index, setIndex] = useState(0);
-  const [ads, setAds] = useState<AdRow[]>([]);
-  const [error, setError] = useState('');
   return (
-    <Modal
-      title="템플릿 등록"
-      description="실제 편집을 시작할 빈 IDML과 확인한 광고 자리를 등록합니다."
+    <AnalysisDialog
+      project={project}
+      assets={assets}
+      initialSource={initialAsset}
       close={close}
-      wide
-      dirty={!!name || !!guide || ads.length > 0}
-    >
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          setError('');
-          if (
-            ads.some((a) => !a.name.trim()) ||
-            new Set(ads.map((a) => a.name.trim())).size !== ads.length
-          ) {
-            setError('광고 자리 이름은 비어 있거나 중복될 수 없습니다.');
-            return;
-          }
-          void run(async () => {
-            await api.send(`/api/projects/${project}/templates`, {
-              name,
-              asset_id: asset,
-              guide,
-              page_index: index,
-              replaceable_names: replace
-                .split('\n')
-                .map((s) => s.trim())
-                .filter(Boolean),
-              ad_slots: Object.fromEntries(
-                ads.map(({ name, x, y, width, height }) => [name.trim(), { x, y, width, height }]),
-              ),
-              ad_slot_names: Object.fromEntries(
-                ads.map((a) => [
-                  a.name.trim(),
-                  a.names
-                    .split('\n')
-                    .map((s) => s.trim())
-                    .filter(Boolean),
-                ]),
-              ),
-            });
-            close();
-          }, '템플릿을 등록했습니다.');
-        }}
-      >
-        <div className="form-grid">
-          <Field label="템플릿 이름">
-            <input
-              required
-              value={name}
-              maxLength={256}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="템플릿 이름"
-            />
-          </Field>
-          <Field label="편집 시작 IDML">
-            <select required value={asset} onChange={(e) => setAsset(e.target.value)}>
-              <option value="">자료 선택</option>
-              {assets
-                .filter((a) => ['template', 'source'].includes(a.data.type))
-                .map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.data.original_name}
-                  </option>
-                ))}
-            </select>
-          </Field>
-          <Field label="내부 페이지 인덱스" hint="0부터 시작하며 실제 면 번호와 다릅니다.">
-            <input
-              type="number"
-              min={0}
-              max={999}
-              required
-              value={index}
-              onChange={(e) => setIndex(Number(e.target.value))}
-            />
-          </Field>
-        </div>
-        <Field label="템플릿 가이드">
-          <textarea
-            rows={4}
-            maxLength={100_000}
-            value={guide}
-            onChange={(e) => setGuide(e.target.value)}
-          />
-        </Field>
-        <div className="field-heading">
-          <span>
-            확인한 광고 자리 <small>{ads.length}곳</small>
-          </span>
-          <button
-            type="button"
-            className="btn button small"
-            disabled={ads.length >= 32}
-            onClick={() =>
-              setAds((prev) => [
-                ...prev,
-                { name: '', x: 0, y: 0, width: 100, height: 100, names: '' },
-              ])
-            }
-          >
-            <Plus size={14} />
-            광고 자리 추가
-          </button>
-        </div>
-        <p className="hint">
-          원본에서 확인한 자리를 입력하세요. 좌표와 크기는 spread 공간의 pt 단위입니다.
-        </p>
-        {ads.map((ad, i) => (
-          <div className="ad-row" key={i}>
-            <input
-              aria-label={`광고 ${i + 1} 이름`}
-              placeholder="광고 자리 이름"
-              required
-              value={ad.name}
-              onChange={(e) =>
-                setAds((p) => p.map((a, n) => (n === i ? { ...a, name: e.target.value } : a)))
-              }
-            />
-            <div className="ad-coordinates">
-              {(['x', 'y', 'width', 'height'] as const).map((key) => (
-                <Field key={key} label={{ x: 'X', y: 'Y', width: '너비', height: '높이' }[key]}>
-                  <input
-                    type="number"
-                    min={['width', 'height'].includes(key) ? 0.01 : -100_000}
-                    max={20_000}
-                    step="any"
-                    value={ad[key]}
-                    onChange={(e) =>
-                      setAds((p) =>
-                        p.map((a, n) => (n === i ? { ...a, [key]: Number(e.target.value) } : a)),
-                      )
-                    }
-                  />
-                </Field>
-              ))}
-              <button
-                type="button"
-                className="icon-button"
-                aria-label={`광고 ${i + 1} 삭제`}
-                onClick={() => setAds((p) => p.filter((_, n) => n !== i))}
-              >
-                <Trash2 size={17} />
-              </button>
-            </div>
-            <textarea
-              rows={2}
-              placeholder="이 광고에 속한 확인된 객체 이름 (한 줄에 하나, 선택)"
-              aria-label={`광고 ${i + 1} 객체 이름`}
-              value={ad.names}
-              onChange={(e) =>
-                setAds((p) => p.map((a, n) => (n === i ? { ...a, names: e.target.value } : a)))
-              }
-            />
-          </div>
-        ))}
-        <details className="advanced">
-          <summary>교체 가능한 원본 프레임 설정</summary>
-          <Field
-            label="확인된 객체 이름"
-            hint="교체해도 되는 프레임의 실제 이름만 한 줄에 하나씩 입력하세요."
-          >
-            <textarea rows={3} value={replace} onChange={(e) => setReplace(e.target.value)} />
-          </Field>
-        </details>
-        <FormError message={error} />
-        <div className="modal-actions">
-          <button className="btn button" type="button" onClick={close}>
-            취소
-          </button>
-          <button className="btn button primary" disabled={busy}>
-            템플릿 등록
-          </button>
-        </div>
-      </form>
-    </Modal>
+      run={run}
+      busy={busy}
+    />
   );
 }
 
 export function AnalysisDialog({
   project,
   assets,
-  extract,
+  initialSource = '',
   close,
   run,
   busy,
-}: Common & { project: string; assets: Asset[]; extract: boolean }) {
+}: Common & { project: string; assets: Asset[]; initialSource?: string }) {
   const api = useApi();
-  const [sources, setSources] = useState<Record<string, string>>({});
-  const [source, setSource] = useState('');
-  const [page, setPage] = useState('');
-  const [index, setIndex] = useState('0');
+  const [source, setSource] = useState(initialSource);
+  const [numbers, setNumbers] = useState('');
   const [error, setError] = useState('');
-  const options = assets.filter((a) => a.data.type === 'source');
+  const options = assets.filter((a) => ['source', 'template'].includes(a.data.type));
   return (
     <Modal
-      title={extract ? '빈 템플릿 추출' : '원본 분석 실행'}
-      description={
-        extract
-          ? '원본의 실제 한 면에서 편집 시작용 템플릿을 만듭니다.'
-          : '소스별 서식·프레임과 기사 연결 근거를 추출합니다.'
-      }
+      title="지면 분석·템플릿 생성"
+      description="호수 입력 없이 모든 면을 분석하고 면별 템플릿과 광고 자리를 함께 등록합니다."
       close={close}
     >
       <form
         onSubmit={(e) => {
           e.preventDefault();
           setError('');
+          const pages = numbers.trim() ? numbers.split(',').map((v) => Number(v.trim())) : null;
           if (
-            !extract &&
-            (!Object.keys(sources).length ||
-              Object.values(sources).some((v) => !v || Number(v) < 1) ||
-              Object.keys(sources).length > 16)
+            pages &&
+            (pages.length > 64 || pages.some((v) => !Number.isInteger(v) || v < 1 || v > 999))
           ) {
-            setError('호수를 입력한 원본을 1~16개 선택해주세요.');
+            setError('실제 면 번호를 1~999 사이 숫자로 쉼표로 구분해주세요.');
             return;
           }
           void run(async () => {
-            await api.send(
-              `/api/projects/${project}/${extract ? 'templates/extract' : 'analyses'}`,
-              extract
-                ? { source_asset_id: source, printed_page: Number(page), page_index: Number(index) }
-                : {
-                    sources: Object.entries(sources).map(([asset_id, issue]) => ({
-                      asset_id,
-                      issue: Number(issue),
-                    })),
-                  },
-            );
+            await api.send(`/api/projects/${project}/page-preparations`, {
+              source_asset_id: source,
+              page_numbers: pages,
+            });
             close();
-          }, '작업을 접수했습니다. 자료실에서 진행 상태를 확인할 수 있습니다.');
+          }, '분석과 면별 템플릿 생성을 접수했습니다. 자료실에서 진행 상태를 확인할 수 있습니다.');
         }}
       >
-        {extract ? (
-          <>
-            <Field label="원본 IDML">
-              <select required value={source} onChange={(e) => setSource(e.target.value)}>
-                <option value="">원본 선택</option>
-                {options.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.data.original_name}
-                  </option>
-                ))}
-              </select>
-            </Field>
-            <div className="form-grid">
-              <Field label="실제 면 번호">
-                <input
-                  type="number"
-                  min={1}
-                  max={999}
-                  required
-                  value={page}
-                  onChange={(e) => setPage(e.target.value)}
-                />
-              </Field>
-              <Field label="내부 페이지 인덱스" hint="0부터 시작합니다.">
-                <input
-                  type="number"
-                  min={0}
-                  max={999}
-                  required
-                  value={index}
-                  onChange={(e) => setIndex(e.target.value)}
-                />
-              </Field>
-            </div>
-          </>
-        ) : (
-          <div className="source-options">
+        <Field label="원본 지면">
+          <select
+            required
+            value={source}
+            disabled={busy}
+            onChange={(e) => setSource(e.target.value)}
+          >
+            <option value="">원본을 선택하세요</option>
             {options.map((a) => (
-              <div className="source-option" key={a.id}>
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={a.id in sources}
-                    onChange={(e) =>
-                      setSources((prev) => {
-                        const next = { ...prev };
-                        if (e.target.checked) next[a.id] = '';
-                        else delete next[a.id];
-                        return next;
-                      })
-                    }
-                  />
-                  {a.data.original_name}
-                </label>
-                {a.id in sources && (
-                  <input
-                    aria-label={`${a.data.original_name} 호수`}
-                    type="number"
-                    min={1}
-                    max={999999}
-                    required
-                    placeholder="호수"
-                    value={sources[a.id]}
-                    onChange={(e) => setSources((p) => ({ ...p, [a.id]: e.target.value }))}
-                  />
-                )}
-              </div>
+              <option key={a.id} value={a.id}>
+                {a.data.original_name}
+              </option>
             ))}
-          </div>
-        )}
-        {!options.length && (
-          <div className="info-box">자료실에서 원본 IDML을 먼저 업로드해주세요.</div>
-        )}
+          </select>
+        </Field>
+        <details className="advanced">
+          <summary>면 번호 보정 (선택)</summary>
+          <Field
+            label="실제 면 번호"
+            hint="예: 23,24. 비우면 원본 근거로 식별하며 불확실한 면은 확인 필요로 표시합니다."
+          >
+            <input
+              value={numbers}
+              onChange={(e) => setNumbers(e.target.value)}
+              placeholder="23,24"
+            />
+          </Field>
+        </details>
+        <p className="hint">
+          광고 공간은 분석된 위치에 자동 등록합니다. 생성 후 각 광고 자리의 ON/OFF만 선택하세요.
+        </p>
         <FormError message={error} />
+        {!options.length && (
+          <p className="info-box">원본 IDML 또는 패키지 ZIP을 업로드하면 자동으로 시작합니다.</p>
+        )}
         <div className="modal-actions">
-          <button type="button" className="btn button" onClick={close}>
+          <button type="button" className="btn button" onClick={close} disabled={busy}>
             취소
           </button>
-          <button className="btn button primary" disabled={busy || !options.length}>
-            작업 시작
+          <button className="btn button primary" disabled={busy || !source}>
+            분석·템플릿 생성
           </button>
         </div>
       </form>
@@ -966,27 +743,25 @@ export function EditWizard({
   const template =
     templates.find((t) => t.id === templateId) ||
     (createdTemplate?.id === templateId ? createdTemplate : undefined);
+  useEffect(() => {
+    if (!template) return;
+    setAds(
+      Object.fromEntries(
+        Object.entries(adDefaults(template)).map(([key, value]) => [key, value ? 'yes' : 'no']),
+      ),
+    );
+    if (template.data.printed_page)
+      setIdentity((value) => ({ ...value, printed_page: String(template.data.printed_page) }));
+  }, [templateId, template?.version]);
   const defaults = defaultTemplates(shared);
-  async function selectDefault(id: string, index: number, page: number) {
-    const existing = [createdTemplate, ...templates].find((item) => {
-      const source = item?.data.observations?.local_default as
-        { source_id?: string; page_index?: number } | undefined;
-      return source?.source_id === id && source.page_index === index;
-    });
-    if (existing) {
-      setCreatedTemplate(existing);
-      setTemplate(existing.id);
-      return;
-    }
+  async function selectDefault(id: string, index: number) {
     setPreparingTemplate(true);
     setError('');
     try {
       await run(async () => {
         const source = await api.send<Asset>(`/api/projects/${project}/shared-sources/${id}`);
-        const initial = await api.send<Analysis>(`/api/projects/${project}/templates/extract`, {
+        const initial = await api.send<Analysis>(`/api/projects/${project}/page-preparations`, {
           source_asset_id: source.id,
-          page_index: index,
-          printed_page: page,
         });
         let analysis = initial;
         for (
@@ -997,20 +772,13 @@ export function EditWizard({
           await new Promise((resolve) => setTimeout(resolve, 500));
           analysis = await api.get<Analysis>(`/api/resources/${initial.id}`);
         }
-        if (analysis.data.status !== 'succeeded') {
+        if (analysis.data.status !== 'succeeded')
           throw new Error(analysis.data.error || '기본 템플릿을 준비하지 못했습니다.');
-        }
-        const asset = await api.send<Asset>(`/api/projects/${project}/assets/from-analysis`, {
-          analysis_id: analysis.id,
-          filename: 'template.idml',
-        });
-        const result = await api.send<Template>(`/api/projects/${project}/templates`, {
-          name: `1867호 ${page}면 기본`,
-          asset_id: asset.id,
-          page_index: 0,
-          analysis_id: analysis.id,
-          observations: { local_default: { source_id: id, page_index: index } },
-        });
+        const prepared = analysis.data.result?.templates as
+          { template_id: string; source_page_index: number }[] | undefined;
+        const match = prepared?.find((t) => t.source_page_index === index);
+        if (!match) throw new Error('해당 면의 템플릿을 찾지 못했습니다.');
+        const result = await api.get<Template>(`/api/templates/${match.template_id}`);
         setCreatedTemplate(result);
         setTemplate(result.id);
       }, '기본 템플릿을 준비했습니다.');
@@ -1169,14 +937,14 @@ export function EditWizard({
                   setAds({});
                   setConfirmed(false);
                   if (value.startsWith('default:')) {
-                    const [, id, index, page] = value.split(':');
-                    void selectDefault(id, Number(index), Number(page));
+                    const [, id, index] = value.split(':');
+                    void selectDefault(id, Number(index));
                   }
                 }}
               >
                 <option value="">템플릿 선택</option>
                 {defaults.length > 0 && (
-                  <optgroup label="1867호 기본 템플릿">
+                  <optgroup label="공용 기본 지면">
                     {defaults.map((item) => (
                       <option
                         key={`${item.id}:${item.index}`}
@@ -1190,10 +958,18 @@ export function EditWizard({
                 {createdTemplate && !templates.some((t) => t.id === createdTemplate.id) && (
                   <option value={createdTemplate.id}>{createdTemplate.data.name}</option>
                 )}
-                {templates.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.data.name}
-                  </option>
+                {pageGroups(templates).map(([page, items]) => (
+                  <optgroup key={page} label={page ? `${page}면` : '면 번호 확인 필요 · 직접 등록'}>
+                    {items.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.data.name} ·{' '}
+                        {String(
+                          (t.data.observations?.page_library as { source_name?: string })
+                            ?.source_name || '직접 등록',
+                        )}
+                      </option>
+                    ))}
+                  </optgroup>
                 ))}
               </select>
             </Field>
@@ -1204,8 +980,8 @@ export function EditWizard({
             )}
             {defaults.length > 0 && (
               <p className="hint">
-                1867호 원본에서 기사를 비운 지면을 만듭니다. 광고와 고정 요소는 자동 보장되지
-                않으므로 확인해 주세요.
+                공용 지면을 분석해 면별 템플릿과 광고 자리를 만듭니다. 광고와 고정 요소는 자동
+                보장되지 않으므로 확인해 주세요.
               </p>
             )}
             {!templates.length && !defaults.length && (
@@ -1368,27 +1144,17 @@ export function EditWizard({
               </div>
             </div>
             <h3 className="section-label">광고 사용 여부</h3>
-            {Object.entries(template?.data.ad_slots || {}).map(([key, rect]) => (
-              <Field
-                key={key}
-                label={key}
-                hint={`${rect.width} × ${rect.height} pt · (${rect.x}, ${rect.y})`}
-              >
-                <select
-                  required
-                  value={ads[key] || ''}
-                  onChange={(e) => setAds((p) => ({ ...p, [key]: e.target.value }))}
-                >
-                  <option value="">사용 여부를 선택하세요</option>
-                  <option value="yes">광고 있음 · 해당 공간 비우기</option>
-                  <option value="no">광고 없음 · 기사 편집에 사용</option>
-                </select>
-              </Field>
-            ))}
-            {!Object.keys(template?.data.ad_slots || {}).length && (
-              <p className="hint">
-                등록된 광고 자리가 없습니다. 원본과 템플릿을 확인한 후 아래 항목을 체크해주세요.
-              </p>
+            {template && (
+              <AdSlotSwitches
+                template={template}
+                values={Object.fromEntries(
+                  Object.keys(template.data.ad_slots || {}).map((key) => [key, ads[key] === 'yes']),
+                )}
+                disabled={busy}
+                change={(key, enabled) =>
+                  setAds((value) => ({ ...value, [key]: enabled ? 'yes' : 'no' }))
+                }
+              />
             )}
             <label className="check-line">
               <input

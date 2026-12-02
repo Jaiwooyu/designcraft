@@ -81,8 +81,8 @@ const initial = (): Workspace => ({
 });
 const initialLimits: Record<Kind, number> = {
   article: 20,
-  asset: 20,
-  template: 20,
+  asset: 100,
+  template: 100,
   'edit-job': 20,
   analysis: 20,
 };
@@ -568,7 +568,7 @@ export default function App() {
                   uploadFonts={() => setModal({ type: 'upload', initialType: 'font' })}
                   newTemplate={() => open('template')}
                   analyze={() => open('analyze')}
-                  extract={() => open('extract')}
+                  busy={busy}
                   run={run}
                   more={more}
                   importTemplate={(analysis) =>
@@ -722,7 +722,6 @@ export default function App() {
             {...common}
             project={project}
             assets={data.asset.items}
-            extract={modal.type === 'extract'}
           />
         )}
         {modal?.type === 'new-job' && project && (

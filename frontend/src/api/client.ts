@@ -120,12 +120,15 @@ export class ApiClient {
     body.set('type', type);
     body.set('file', file);
     return (
-      await this.response(`/api/projects/${project}/assets`, {
-        method: 'POST',
-        body,
-        // Allow the server's configurable upload deadline (up to one hour).
-        signal: AbortSignal.timeout(3_720_000),
-      })
+      await this.response(
+        `/api/projects/${project}/${['source', 'template'].includes(type) ? 'page-imports' : 'assets'}`,
+        {
+          method: 'POST',
+          body,
+          // Allow the server's configurable upload deadline (up to one hour).
+          signal: AbortSignal.timeout(3_720_000),
+        },
+      )
     ).json();
   }
 

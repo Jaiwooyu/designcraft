@@ -2,6 +2,16 @@ import { test, expect } from '@playwright/test';
 import { ApiClient, ApiError, bytes, canonical } from '../src/api/client';
 
 const original = globalThis.fetch;
+
+test('page uploads start the combined analysis and template pipeline', async () => {
+  globalThis.fetch = async (path, init) => {
+    expect(path).toBe('/api/projects/project/page-imports');
+    expect((init?.body as FormData).get('file')).toBeInstanceOf(File);
+    return Response.json({ id: 'source', data: { page_preparation_id: 'job' } });
+  };
+  const asset = await new ApiClient().upload('project', 'source', new File(['PK'], '23면.idml'));
+  expect(asset.data.page_preparation_id).toBe('job');
+});
 test.afterEach(() => {
   globalThis.fetch = original;
 });

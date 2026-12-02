@@ -1,5 +1,16 @@
 # Known gaps
 
+- Web IDML/package uploads now queue source analysis plus blank templates for all 1–64 pages.
+  Publication is atomic within the newspaper project and grouping uses printed page, not issue.
+  Unresolved page identity remains unclassified until an explicit page-number override. Source
+  profiles use the existing bounded 32 MiB analysis reader; original API analysis/extraction
+  endpoints remain compatible. Previously uploaded sources can use the combined preparation action.
+  Automatic advertising slots come from source metadata candidates (names/styles/asset labels),
+  with duplicate/contained rectangles consolidated, at most 32 slots. No matches do not certify
+  absence; parent-page, unnamed, rotated or complex-clipped advertisements still need review.
+  The UI exposes analyzed positions and ON/OFF only. ON reserves the rectangle, OFF releases it
+  for articles; original ad artwork is not restored. User policy remains separate and unchanged.
+
 - Web uploads default to 2 GiB per file, 8 GiB expanded per package and 2 GiB per
   expanded file; operators can adjust these and the 900-second transfer deadline
   through environment variables. Extraction still limits packages to 512 entries and

@@ -4,6 +4,7 @@ import hashlib
 import json
 import logging
 import mimetypes
+import shutil
 import threading
 from collections import Counter
 from uuid import UUID
@@ -15,6 +16,7 @@ from .editorial_engine import NativeEngine, digest, write_json
 from .editorial_models import PolicyInput
 from .editorial_store import Store
 from .model_connections import ModelConnections
+from .page_preparation import prepare, publish
 
 LOGGER = logging.getLogger(__name__)
 ACTIVE = {"queued", "running", "cancelling"}
@@ -353,6 +355,11 @@ class EditorialService:
                     cancel,
                     records,
                 )
+            elif data["snapshot"].get("prepare_pages"):
+                result = prepare(
+                    self.engine, data["snapshot"], self.asset_path, work, cancel, records
+                )
+                write_json(work / "result.json", result)
             else:
                 result = self.engine.analyze(
                     data["snapshot"], self.asset_path, work, cancel, records
@@ -370,18 +377,33 @@ class EditorialService:
                 encoding="utf-8",
             )
         status = "cancelled" if cancel.is_set() else "failed" if error else "succeeded"
-        files = self.manifest(resource, work)
-        with self.store.transaction() as db:
-            current = self.store.get(db, resource["id"])
-            data = current["data"]
-            if data["status"] == "cancelling":
-                status = "cancelled"
-            data.update(status=status, error=error)
-            if attempt:
-                data["attempts"][-1].update(status=status, error=error, qa=result, files=files)
-            else:
-                data.update(result=result, files=files)
-            self.store.update(db, current, data, event=status)
+        staged = []
+        try:
+            files = self.manifest(resource, work)
+            with self.store.transaction() as db:
+                current = self.store.get(db, resource["id"])
+                data = current["data"]
+                if data["status"] == "cancelling" or cancel.is_set():
+                    status = "cancelled"
+                if status == "succeeded" and data["snapshot"].get("prepare_pages"):
+                    result = publish(self, db, current, result, staged)
+                data.update(status=status, error=error)
+                if attempt:
+                    data["attempts"][-1].update(status=status, error=error, qa=result, files=files)
+                else:
+                    data.update(result=result, files=files)
+                self.store.update(db, current, data, event=status)
+        except Exception as exception:
+            for directory in staged:
+                if directory.parent == self.store.path("assets"):
+                    shutil.rmtree(directory)
+            with self.store.transaction() as db:
+                current = self.store.get(db, resource["id"])
+                data = current["data"]
+                data.update(status="failed", error=str(exception)[:4096])
+                if attempt:
+                    data["attempts"][-1].update(status="failed", error=data["error"])
+                self.store.update(db, current, data, event="failed")
 
     def cancel(self, resource_id):
         # Same lock order as claiming: condition then SQLite transaction.

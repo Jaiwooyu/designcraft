@@ -2606,6 +2606,22 @@ main:focus-visible {
     flex-wrap: wrap;
   }
 }
+.ad-slot-switches {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin: 12px 0;
+}
+.ad-slot-map {
+  width: 140px;
+  height: 190px;
+  flex-shrink: 0;
+}
+.ad-slot-controls {
+  flex: 1;
+  min-width: 170px;
+}
 .model-connection-heading {
   display: flex;
   align-items: center;
@@ -4822,10 +4838,14 @@ nav :is(a, button) {
   color: var(--label);
 }
 .sidebar {
-  transition: transform 0.2s var(--ease), visibility 0.2s;
+  transition:
+    transform 0.2s var(--ease),
+    visibility 0.2s;
 }
 .main-shell {
-  transition: margin-left 0.2s var(--ease), width 0.2s var(--ease);
+  transition:
+    margin-left 0.2s var(--ease),
+    width 0.2s var(--ease);
 }
 @media (min-width: 1001px) {
   .app-shell.sidebar-collapsed .sidebar {
@@ -4881,4 +4901,3 @@ nav :is(a, button) {
     grid-template-columns: 1fr;
   }
 }
-

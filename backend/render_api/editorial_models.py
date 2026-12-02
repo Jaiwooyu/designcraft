@@ -96,13 +96,17 @@ class TemplateInput(Input):
     observations: dict[str, Any] = Field(default_factory=dict)
     analysis_id: ID | None = None
     page_index: int = Field(default=0, ge=0, le=999)
+    printed_page: int | None = Field(default=None, ge=1, le=999)
     # Explicit names of editable objects; no proximity-based deletion of source content.
     replaceable_names: list[Text] = Field(default_factory=list, max_length=512)
     ad_slots: dict[str, Rect] = Field(default_factory=dict, max_length=32)
+    ad_defaults: dict[str, bool] = Field(default_factory=dict, max_length=32)
     ad_slot_names: dict[str, list[Text]] = Field(default_factory=dict, max_length=32)
 
     @model_validator(mode="after")
     def ad_names(self):
+        if not set(self.ad_defaults) <= set(self.ad_slots):
+            raise ValueError("Advertising switches must refer to analyzed slots")
         if not set(self.ad_slot_names) <= set(self.ad_slots):
             raise ValueError("Ad object names must refer to defined slots")
         if sum(map(len, self.ad_slot_names.values())) > 512:
@@ -114,6 +118,18 @@ class TemplateExtraction(Input):
     source_asset_id: ID
     page_index: int = Field(ge=0, le=999)
     printed_page: int = Field(ge=1, le=999)
+
+
+class PagePreparation(Input):
+    source_asset_id: ID
+    page_numbers: list[Annotated[int, Field(ge=1, le=999)]] | None = Field(
+        default=None, min_length=1, max_length=64
+    )
+
+
+class AdSwitches(Input):
+    expected_version: int = Field(ge=1)
+    enabled: dict[str, bool] = Field(max_length=32)
 
 
 class AnalysisAsset(Input):

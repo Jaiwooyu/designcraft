@@ -1,5 +1,11 @@
 # IDML renderer roadmap
 
+- 2026-12-02: unified web page upload, source analysis and per-page blank template creation
+  into one queued operation. Templates group by printed page independently of issue; uncertain
+  page identity stays explicit. Native profiles retain advertising evidence, automatically
+  register detected footprints and expose ON/OFF controls without coordinate entry. All page
+  templates publish atomically; observations never become user-authored editorial rules.
+
 - 2026-12-01: recover valid HWP section trailers and UTF-8 ZIP filenames without the
   language flag, and identify missing, unexpected or duplicated editorial plan fields.
   Native renderer behavior is unchanged.

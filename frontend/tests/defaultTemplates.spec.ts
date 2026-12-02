@@ -26,3 +26,11 @@ test('maps pre-extracted shared pages to page zero inside each IDML', () => {
   expect(options.map((item) => item.page)).toEqual(Array.from({ length: 24 }, (_, i) => i + 1));
   expect(options.every((item) => item.index === 0)).toBe(true);
 });
+
+test('groups shared choices by page irrespective of issue number', () => {
+  const options = defaultTemplates([
+    { id: 'a', name: '1867_23.idml' },
+    { id: 'b', name: '2000_23면.zip' },
+  ]);
+  expect(options.map((p) => p.label)).toEqual(['23면 공용 기본', '23면 공용 기본']);
+});

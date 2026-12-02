@@ -1380,6 +1380,112 @@
         }
       }
     },
+    "/api/projects/{project_id}/page-imports": {
+      "post": {
+        "tags": [
+          "editorial"
+        ],
+        "summary": "Upload Pages",
+        "operationId": "upload_pages_api_projects__project_id__page_imports_post",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_pages_api_projects__project_id__page_imports_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Resource_AssetData_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/{project_id}/page-preparations": {
+      "post": {
+        "tags": [
+          "editorial"
+        ],
+        "summary": "Prepare Pages",
+        "operationId": "prepare_pages_api_projects__project_id__page_preparations_post",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PagePreparation"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Resource_AnalysisData_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/shared-sources": {
       "get": {
         "tags": [
@@ -2000,6 +2106,59 @@
         },
         "responses": {
           "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Resource_TemplateInput_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/templates/{template_id}/ads": {
+      "put": {
+        "tags": [
+          "editorial"
+        ],
+        "summary": "Switch Ads",
+        "operationId": "switch_ads_api_templates__template_id__ads_put",
+        "parameters": [
+          {
+            "name": "template_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Template Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdSwitches"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
@@ -2893,6 +3052,30 @@
         ],
         "title": "Accept"
       },
+      "AdSwitches": {
+        "properties": {
+          "expected_version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Expected Version"
+          },
+          "enabled": {
+            "additionalProperties": {
+              "type": "boolean"
+            },
+            "type": "object",
+            "maxProperties": 32,
+            "title": "Enabled"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "expected_version",
+          "enabled"
+        ],
+        "title": "AdSwitches"
+      },
       "AnalysisAsset": {
         "properties": {
           "analysis_id": {
@@ -3425,6 +3608,20 @@
         ],
         "title": "Body_upload_api_projects__project_id__assets_post"
       },
+      "Body_upload_pages_api_projects__project_id__page_imports_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_upload_pages_api_projects__project_id__page_imports_post"
+      },
       "ClarificationRequest": {
         "properties": {
           "expected_version": {
@@ -3952,6 +4149,39 @@
           "password"
         ],
         "title": "NasLogin"
+      },
+      "PagePreparation": {
+        "properties": {
+          "source_asset_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Source Asset Id"
+          },
+          "page_numbers": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer",
+                  "maximum": 999.0,
+                  "minimum": 1.0
+                },
+                "type": "array",
+                "maxItems": 64,
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Numbers"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "source_asset_id"
+        ],
+        "title": "PagePreparation"
       },
       "Photo": {
         "properties": {
@@ -5025,6 +5255,19 @@
             "title": "Page Index",
             "default": 0
           },
+          "printed_page": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 999.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Printed Page"
+          },
           "replaceable_names": {
             "items": {
               "type": "string",
@@ -5041,6 +5284,14 @@
             "type": "object",
             "maxProperties": 32,
             "title": "Ad Slots"
+          },
+          "ad_defaults": {
+            "additionalProperties": {
+              "type": "boolean"
+            },
+            "type": "object",
+            "maxProperties": 32,
+            "title": "Ad Defaults"
           },
           "ad_slot_names": {
             "additionalProperties": {
