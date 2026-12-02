@@ -11,7 +11,8 @@ export default defineConfig(({ mode }) => {
       {
         target:
           process.env.DESIGNCRAFT_API_URL || env.DESIGNCRAFT_API_URL || 'http://127.0.0.1:8000',
-        changeOrigin: true,
+        // Keep the browser-facing Host for the API's same-origin check.
+        changeOrigin: false,
       },
     ]),
   );

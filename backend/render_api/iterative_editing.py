@@ -84,7 +84,10 @@ def review_and_revise(service, resource_id, cancel):
             return
         instructions = review.revision_instructions
         if overset:
-            instructions += "\n네이티브 검사에서 텍스트 넘침이 확인됐습니다. 원문을 줄이지 말고 프레임과 흐름을 수정하세요."
+            instructions += (
+                "\n네이티브 검사에서 텍스트 넘침이 확인됐습니다. "
+                "원문을 줄이지 말고 프레임과 흐름을 수정하세요."
+            )
         with store.transaction() as db:
             current = store.get(db, resource_id, "edit-job")
             if current["version"] != resource["version"] or cancel.is_set():

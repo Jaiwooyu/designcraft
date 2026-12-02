@@ -60,14 +60,16 @@ def png():
 
 
 def test_nas_import_registers_original_photo_once(api, monkeypatch):
-    site_password = "synthetic-site-password"
-    monkeypatch.setenv("DESIGNCRAFT_ACCESS_USER", "editor")
-    monkeypatch.setenv("DESIGNCRAFT_ACCESS_PASSWORD", site_password)
+    monkeypatch.delenv("DESIGNCRAFT_ACCESS_USER", raising=False)
+    monkeypatch.delenv("DESIGNCRAFT_ACCESS_PASSWORD", raising=False)
     logged_out = []
 
     def login(self, account, password):
-        assert (account, password) == ("sample-account", "sample-password")
-        return NasConnection({}, "synthetic-nas-session")
+        assert account in {"sample-account", "other-account"}
+        assert password == "sample-password"
+        return NasConnection(
+            {}, "synthetic-nas-session" if account == "sample-account" else "other-sid"
+        )
 
     def logout(self, connection):
         logged_out.append(connection.sid)
@@ -93,17 +95,13 @@ def test_nas_import_registers_original_photo_once(api, monkeypatch):
     monkeypatch.setattr("render_api.photo_nas.PhotoNas.logout", logout)
 
     with api(base_url="https://testserver") as (client, _):
-        assert client.get("/api/site-access").status_code == 401
-        assert client.get("/api/capabilities").status_code == 401
-        client.auth = ("editor", site_password)
-        assert client.get("/api/site-access").status_code == 204
-        project = result(client.post("/api/projects", json={"name": "가상 신문"}), 201)
-        base = f"/api/projects/{project['id']}"
-        endpoint = base + "/imports/nas/photos"
-        session = base + "/imports/nas/session"
+        client.headers["Origin"] = "https://testserver"
+        assert result(client.get("/api/capabilities"))["okinews_nas_configured"]
+        shared = result(client.post("/api/projects", json={"name": "가상 신문"}), 201)["id"]
+        session = "/api/nas/session"
         folder = {"folder": "1867호"}
         credentials = {"account": "sample-account", "password": "sample-password"}
-        assert client.get(endpoint, params=folder).status_code == 403
+        assert result(client.get(session)) == {"project_id": None}
         assert (
             client.post(
                 session, json=credentials, headers={"Origin": "https://other.test"}
@@ -111,7 +109,14 @@ def test_nas_import_registers_original_photo_once(api, monkeypatch):
             == 403
         )
         response = client.post(session, json=credentials)
-        assert result(response) == {"connected": True}
+        project = result(response)["project_id"]
+        assert project != shared
+        base = f"/api/projects/{project}"
+        endpoint = base + "/imports/nas/photos"
+        assert (
+            client.get(f"/api/projects/{shared}/imports/nas/photos", params=folder).status_code
+            == 403
+        )
         assert "HttpOnly" in response.headers["set-cookie"]
         assert "Secure" in response.headers["set-cookie"]
         assert "SameSite=strict" in response.headers["set-cookie"]
@@ -136,11 +141,19 @@ def test_nas_import_registers_original_photo_once(api, monkeypatch):
         article = {"title": "원고", "body": "본문", "photos": [{"asset_id": first["id"]}]}
         saved = result(client.post(base + "/articles", json=article), 201)
         assert saved["data"]["photos"][0]["asset_id"].replace("-", "") == first["id"]
-        assert result(client.delete(session)) == {"connected": False}
+        assert result(client.delete(session)) == {"project_id": None}
         assert logged_out == ["synthetic-nas-session"]
         assert client.get(endpoint, params=folder).status_code == 403
-        client.auth = None
-        assert client.get(f"/api/assets/{first['id']}/download").status_code == 401
+        asset = f"/api/assets/{first['id']}/download"
+        assert client.get(asset).status_code == 404
+        assert client.get(f"/api/resources/{saved['id']}").status_code == 404
+        assert client.get(base + "/resources?kind=asset").status_code == 404
+        assert [item["id"] for item in result(client.get("/api/projects"))["items"]] == [shared]
+        other = result(client.post(session, json={**credentials, "account": "other-account"}))
+        assert other["project_id"] not in {project, shared}
+        assert client.get(asset).status_code == 404
+        assert result(client.post(session, json=credentials))["project_id"] == project
+        assert client.get(asset).content == png()
 
 
 def setup_job(client, template_bytes=b"PK synthetic", with_photo=True, ad_slots=None):

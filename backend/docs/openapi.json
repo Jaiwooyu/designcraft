@@ -1604,40 +1604,20 @@
         }
       }
     },
-    "/api/projects/{project_id}/imports/nas/session": {
+    "/api/nas/session": {
       "get": {
         "tags": [
           "editorial"
         ],
         "summary": "Nas Session",
-        "operationId": "nas_session_api_projects__project_id__imports_nas_session_get",
-        "parameters": [
-          {
-            "name": "project_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Project Id"
-            }
-          }
-        ],
+        "operationId": "nas_session_api_nas_session_get",
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/NasSessionState"
                 }
               }
             }
@@ -1649,35 +1629,25 @@
           "editorial"
         ],
         "summary": "Connect Nas",
-        "operationId": "connect_nas_api_projects__project_id__imports_nas_session_post",
-        "parameters": [
-          {
-            "name": "project_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Project Id"
-            }
-          }
-        ],
+        "operationId": "connect_nas_api_nas_session_post",
         "requestBody": {
-          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/NasLogin"
               }
             }
-          }
+          },
+          "required": true
         },
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/NasSessionState"
+                }
               }
             }
           },
@@ -1698,34 +1668,14 @@
           "editorial"
         ],
         "summary": "Disconnect Nas",
-        "operationId": "disconnect_nas_api_projects__project_id__imports_nas_session_delete",
-        "parameters": [
-          {
-            "name": "project_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Project Id"
-            }
-          }
-        ],
+        "operationId": "disconnect_nas_api_nas_session_delete",
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/NasSessionState"
                 }
               }
             }
@@ -4392,6 +4342,26 @@
           "password"
         ],
         "title": "NasLogin"
+      },
+      "NasSessionState": {
+        "properties": {
+          "project_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "project_id"
+        ],
+        "title": "NasSessionState"
       },
       "PagePreparation": {
         "properties": {

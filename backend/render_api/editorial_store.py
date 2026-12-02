@@ -3,11 +3,15 @@
 import json
 import sqlite3
 from contextlib import contextmanager
+from contextvars import ContextVar
 from datetime import UTC, datetime
 from pathlib import Path
 from uuid import UUID, uuid4
 
 from fastapi import HTTPException
+
+INTERNAL_ACCESS = object()
+request_nas_project = ContextVar("request_nas_project", default=INTERNAL_ACCESS)
 
 
 def now():
@@ -43,6 +47,10 @@ class Store:
             )
             db.execute("CREATE INDEX IF NOT EXISTS resource_project ON resources(project,kind)")
             db.execute(
+                "CREATE TABLE IF NOT EXISTS nas_projects "
+                "(project TEXT PRIMARY KEY, account TEXT NOT NULL UNIQUE)"
+            )
+            db.execute(
                 "CREATE TABLE IF NOT EXISTS shared_sources ("
                 "id TEXT PRIMARY KEY, name TEXT NOT NULL UNIQUE, entry TEXT NOT NULL, "
                 "size INTEGER NOT NULL, sha256 TEXT NOT NULL)"
@@ -71,9 +79,27 @@ class Store:
             row is None
             or (kind and row["kind"] != kind)
             or (project and row["project"] != identifier(project))
+            or not self.can_access(db, row["project"])
         ):
             raise HTTPException(404, "Resource not found")
         return self.decode(row)
+
+    def can_access(self, db, project):
+        authorized = request_nas_project.get()
+        return (
+            authorized is INTERNAL_ACCESS
+            or authorized == project
+            or db.execute("SELECT 1 FROM nas_projects WHERE project=?", (project,)).fetchone()
+            is None
+        )
+
+    def nas_project(self, db, account):
+        row = db.execute("SELECT project FROM nas_projects WHERE account=?", (account,)).fetchone()
+        if row is not None:
+            return row["project"]
+        resource = self.create(db, None, "project", {"name": "내 NAS 작업공간"})
+        db.execute("INSERT INTO nas_projects VALUES (?, ?)", (resource["id"], account))
+        return resource["id"]
 
     def create(self, db, project, kind, data, resource_id=None):
         if db.execute("SELECT count(*) FROM resources").fetchone()[0] >= self.limit:
@@ -114,6 +140,8 @@ class Store:
         )
 
     def list(self, db, project, kind, limit, offset):
+        if not self.can_access(db, identifier(project)):
+            raise HTTPException(404, "Resource not found")
         args = (identifier(project), kind)
         total = db.execute(
             "SELECT count(*) FROM resources WHERE project=? AND kind=?", args

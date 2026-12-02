@@ -339,10 +339,19 @@ export function ArticleEditor({
   assets,
   article,
   nasConfigured,
+  openNasWorkspace,
+  leaveNasWorkspace,
   close,
   run,
   busy,
-}: Common & { project: string; assets: Asset[]; article?: Article; nasConfigured: boolean }) {
+}: Common & {
+  project: string;
+  assets: Asset[];
+  article?: Article;
+  nasConfigured: boolean;
+  openNasWorkspace: (id: string) => void;
+  leaveNasWorkspace: () => void;
+}) {
   const api = useApi();
   const [value, setValue] = useState<Schema['ArticleInput']>(
     article?.data || {
@@ -402,6 +411,7 @@ export function ArticleEditor({
       <form
         onSubmit={(e) => {
           e.preventDefault();
+          if (!project) return;
           void run(async () => {
             await api.send(
               article ? `/api/articles/${article.id}` : `/api/projects/${project}/articles`,
@@ -484,6 +494,7 @@ export function ArticleEditor({
             <input
               type="file"
               accept=".png,.jpg,.jpeg"
+              disabled={!project || busy}
               onChange={(e) => {
                 const file = e.target.files?.[0];
                 if (file)
@@ -499,9 +510,35 @@ export function ArticleEditor({
           사진을 원고에 연결합니다. 실제 지면에 사용할지는 편집 작업에서 별도로 선택합니다.
         </p>
         {nasConfigured ? (
-          <NasPhotoImport project={project} busy={busy} run={run} attach={attachPhoto} />
-        ) : (
-          <p className="hint">NAS 사진 가져오기는 서버에서 편집 작업자 접근을 설정하면 사용할 수 있습니다.</p>
+          <NasPhotoImport
+            project={project}
+            busy={busy}
+            run={run}
+            attach={attachPhoto}
+            openWorkspace={
+              article
+                ? undefined
+                : (id) => {
+                    if (
+                      selected.length &&
+                      !confirm(
+                        '내 NAS 작업공간으로 전환하면 현재 초안에 연결한 기존 프로젝트 사진이 빠집니다. 전환할까요?',
+                      )
+                    )
+                      return;
+                    setExtraPhotos([]);
+                    setValue((previous) => ({ ...previous, photos: [] }));
+                    openNasWorkspace(id);
+                  }
+            }
+            leaveWorkspace={leaveNasWorkspace}
+            canLeaveWorkspace={() =>
+              !dirty || confirm('저장하지 않은 원고 입력이 있습니다. NAS 연결을 끊을까요?')
+            }
+          />
+        ) : null}
+        {!project && (
+          <p className="hint">원고를 저장하려면 프로젝트를 선택하거나 NAS에 연결하세요.</p>
         )}
         <div className="photo-picker">
           {photos.map((photo) => {
@@ -565,7 +602,7 @@ export function ArticleEditor({
           >
             취소
           </button>
-          <button className="btn button primary" disabled={busy}>
+          <button className="btn button primary" disabled={busy || !project}>
             원고 저장
           </button>
         </div>

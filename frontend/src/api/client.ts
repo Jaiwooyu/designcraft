@@ -106,17 +106,29 @@ export class ApiClient {
     ).json();
   }
 
+  async requestPlan(job: string): Promise<Job> {
+    return (
+      await this.response(`/api/edit-jobs/${job}/request-plan`, {
+        method: 'POST',
+        signal: AbortSignal.timeout(180_000),
+      })
+    ).json();
+  }
+
   async upload(project: string, type: string, file: File): Promise<Asset> {
     const body = new FormData();
     body.set('type', type);
     body.set('file', file);
     return (
-      await this.response(`/api/projects/${project}/assets`, {
-        method: 'POST',
-        body,
-        // Allow the server's configurable upload deadline (up to one hour).
-        signal: AbortSignal.timeout(3_720_000),
-      })
+      await this.response(
+        `/api/projects/${project}/${['source', 'template'].includes(type) ? 'page-imports' : 'assets'}`,
+        {
+          method: 'POST',
+          body,
+          // Allow the server's configurable upload deadline (up to one hour).
+          signal: AbortSignal.timeout(3_720_000),
+        },
+      )
     ).json();
   }
 
