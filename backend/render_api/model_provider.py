@@ -98,7 +98,7 @@ def request_json(provider, key, path, body=None, *, request_limit=MAX_CONTEXT + 
     if data is not None and len(data) > request_limit:
         raise ProviderError("편집 자료가 모델 요청 한도를 넘었습니다. 기사를 나누어 편집해주세요.")
     connection = http.client.HTTPSConnection(PROVIDERS[provider]["host"], timeout=15)
-    deadline = time.monotonic() + 60
+    deadline = time.monotonic() + 180
     try:
         connection.request("POST" if body is not None else "GET", path, body=data, headers=headers)
         if connection.sock is not None:
