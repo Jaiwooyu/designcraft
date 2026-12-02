@@ -168,6 +168,24 @@ def test_curated_publication_identity_formats_real_date_and_issue():
     }
     snapshot["request"]["publication_date"] = "unknown"
     assert identity_display(snapshot)["publication_date"] == "unknown"
+    snapshot["template"]["data"]["observations"]["source_analysis"]["identity_format"] = "ko-front"
+    assert identity_display(snapshot)["issue"] == "제1869호"
+
+
+def test_review_detects_unresolved_preflight_errors_separately_from_overset():
+    from render_api.iterative_editing import unresolved_preflight_errors
+
+    qa = {
+        "preflight": {
+            "issues": [
+                {"kind": "overset", "severity": "error"},
+                {"kind": "missingFontStyle", "severity": "error"},
+                {"kind": "rgbColor", "severity": "warning"},
+            ]
+        }
+    }
+    assert unresolved_preflight_errors(qa) == [{"kind": "missingFontStyle", "severity": "error"}]
+    assert unresolved_preflight_errors({}) == []
 
 
 def test_curated_article_top_rejects_content_in_header():
@@ -224,6 +242,9 @@ def test_curated_article_top_rejects_content_in_header():
         "ko-newspaper"
     )
     with pytest.raises(HTTPException, match="발행일"):
+        EditorialService.validate_plan(None, {"snapshot": snapshot}, plan)
+    snapshot["template"]["data"]["observations"]["source_analysis"]["identity_format"] = "ko-front"
+    with pytest.raises(HTTPException, match="발행일과 호수만"):
         EditorialService.validate_plan(None, {"snapshot": snapshot}, plan)
 
 

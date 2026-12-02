@@ -217,6 +217,8 @@ No text, photo, identity or separator may overlap the fixed_regions listed in th
 source_analysis observations.
 Size publication-identity frames for the exact strings in identity_display; the renderer uses
 those strings, which can be longer than the raw request's date or issue number.
+For identity_format ko-front place only issue and publication_date; for ko-newspaper place
+issue, printed_page, section and publication_date.
 Use frame_options for native columns, gutter, inset, first baseline and column balancing.
 Separate threaded frames and multiple columns within a frame are both supported. Choose from
 the current template's measured column geometry and the article's complete length, not equal
@@ -228,6 +230,9 @@ When overset_details names source fields and frame bounds, use them to repair th
 article fields; empty or multiple source matches mean the mapping is uncertain. A
 fixed_or_unmanaged story is not an editable article frame: do not move unrelated articles
 to address it, and ask for template review when the fixed content itself needs repair.
+Budget the full page together: if one article needs more room, verify that neighbouring
+articles retain enough body capacity rather than moving overflow from one story to another.
+Reconsider photo size and local spacing before sacrificing the required typeface or source text.
 When visual_review is present, use its image-backed findings and revision_instructions to repair
 the complete current plan. Retain the article/photo checklist, user policy and publication identity.
 Never shorten source copy or invent global rules to make a page fit. A review does not authorize

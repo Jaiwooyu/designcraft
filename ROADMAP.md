@@ -1,5 +1,11 @@
 # IDML renderer roadmap
 
+- 2026-12-02: automatic visual review no longer reports completion while non-overflow
+  preflight errors remain; the PDF is retained with a technical-review message.
+
+- 2026-12-02: curated front-page headers can use date and issue without adding an inner-page
+  section label or page number; masthead and article-area constraints remain independently set.
+
 - 2026-12-02: curated templates can request Korean newspaper date and issue formatting; the
   planner receives the actual display strings before placing publication identity.
 

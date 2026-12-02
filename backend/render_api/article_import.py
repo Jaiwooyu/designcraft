@@ -340,8 +340,8 @@ def infer_article_fields(text, photos):
         not lines[header_end].strip() or lines[header_end].lstrip().startswith("-")
     ):
         header_end += 1
-    subtitle = "\n".join(line.strip() for line in lines[1:header_end] if line.strip())
-    if not subtitle:
+    subtitle = "\n".join(line.lstrip()[1:].lstrip() for line in lines[1:header_end] if line.strip())
+    if not subtitle.strip():
         return None
     byline = re.compile(
         r"^[가-힣A-Za-z][가-힣A-Za-z·\s]{0,30}\s+[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}$"
@@ -474,7 +474,8 @@ def package_plan(path, destination, settings):
     if any(a.get("inferred") for a in articles):
         warnings.insert(
             0,
-            "원고의 제목·부제·기자명과 사진 설명을 추정 분리했습니다. 원문과 연결을 확인해주세요.",
+            "원고의 제목·부제·기자명과 사진 설명을 추정 분리하고 부제 줄머리 '-'를 제거했습니다. "
+            "원문과 연결을 확인해주세요.",
         )
     if any(not a.get("structured") and not a.get("inferred") for a in articles):
         warnings.insert(

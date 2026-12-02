@@ -11,6 +11,16 @@ from .planning_context import provider_context
 from .visual_review import VisualReview
 
 
+def unresolved_preflight_errors(technical):
+    """Do not report a completed review while other technical errors remain."""
+    preflight = technical.get("preflight") or {}
+    return [
+        item
+        for item in preflight.get("issues", [])
+        if item.get("severity") == "error" and item.get("kind") != "overset"
+    ]
+
+
 def review_and_revise(service, resource_id, cancel):
     store = service.store
 
@@ -76,7 +86,10 @@ def review_and_revise(service, resource_id, cancel):
         technical = attempt.get("qa") or {}
         overset = technical.get("overset_stories", [])
         if not review.requires_changes and not overset:
-            finish("complete")
+            if unresolved_preflight_errors(technical):
+                finish("failed", error="PDF는 생성됐지만 기술 검사 오류가 남아 확인이 필요합니다.")
+            else:
+                finish("complete")
             return
         budget = min(5, resource["data"]["snapshot"]["request"].get("max_auto_attempts", 3))
         if number >= budget:

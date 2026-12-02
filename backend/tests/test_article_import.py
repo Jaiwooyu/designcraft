@@ -182,7 +182,7 @@ def test_unstructured_manuscript_fields_are_inferred_only_when_unambiguous(api):
         )
         article = client.get(f"/api/articles/{imported['articles'][0]['id']}").json()["data"]
         assert article["title"] == "실제 기사 제목"
-        assert article["subtitle"] == "- 첫 번째 부제\n- 두 번째 부제"
+        assert article["subtitle"] == "첫 번째 부제\n두 번째 부제"
         assert article["body"] == "본문 첫 문단.\n본문 둘째 문단."
         assert article["reporter"] == "기자명 news@example.com"
         assert article["photos"][0]["caption"] == "사진 원문 설명"

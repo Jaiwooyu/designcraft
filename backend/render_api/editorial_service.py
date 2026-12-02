@@ -260,10 +260,17 @@ class EditorialService:
         observations = (
             snapshot["template"]["data"].get("observations", {}).get("source_analysis", {})
         )
-        if observations.get("identity_format") == "ko-newspaper" and {
-            p.field for p in plan.identity
-        } != {"issue", "printed_page", "section", "publication_date"}:
+        identity_format = observations.get("identity_format")
+        fields = {p.field for p in plan.identity}
+        if identity_format == "ko-newspaper" and fields != {
+            "issue",
+            "printed_page",
+            "section",
+            "publication_date",
+        }:
             raise HTTPException(422, "발행일, 호수, 면수와 면명을 모두 배치해주세요.")
+        if identity_format == "ko-front" and fields != {"issue", "publication_date"}:
+            raise HTTPException(422, "1면 머리말에는 발행일과 호수만 배치해주세요.")
         top = observations.get("article_top_pt")
         if (
             isinstance(top, (int, float))

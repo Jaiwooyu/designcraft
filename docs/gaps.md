@@ -1,5 +1,11 @@
 # Known gaps
 
+- A clean AI visual review does not resolve missing links, fonts or other preflight errors;
+  those stop automatic completion and require template or asset correction.
+
+- The `designcraft:identity-format:ko-front` marker reserves front-page identity for date and
+  issue only; a different front-page convention requires its own template configuration.
+
 - The `designcraft:identity-format:ko-newspaper` marker formats ISO dates in Korean and appends
   호 to the issue. Templates without the marker retain their existing raw identity strings.
 
@@ -9,7 +15,8 @@
 
 - Unstructured manuscript splitting requires a title, hyphenated leads and one explicit email
   byline. A trailing photo caption is assigned only when exactly one photo is associated; other
-  forms stay unsplit for review. These heuristics do not reconstruct tables or embedded artwork.
+  forms stay unsplit for review. Inferred leads drop their leading hyphen as an editorial marker;
+  the uploaded source is retained for verification. Tables and embedded artwork are not reconstructed.
 
 - Restarting during automatic review preserves a completed attempt but does not automatically
   retry the interrupted provider request. A render still in progress is marked failed on restart.

@@ -241,7 +241,7 @@ def prepare(engine, snapshot, asset_path, work, cancel, records):
             for top in article_tops
         ):
             raise ValueError("기사 시작 위치가 지면 범위를 벗어났습니다.")
-        if identity_formats - {"ko-newspaper"} or len(identity_formats) > 1:
+        if identity_formats - {"ko-newspaper", "ko-front"} or len(identity_formats) > 1:
             raise ValueError("지원하지 않는 머리말 표기 형식입니다.")
         if fixed_ads:
             params["keepGraphics"] = sorted(fixed_ads)

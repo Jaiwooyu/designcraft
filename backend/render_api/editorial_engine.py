@@ -35,7 +35,8 @@ def identity_display(snapshot):
         for key in ("issue", "printed_page", "section", "publication_date")
     }
     observations = snapshot["template"]["data"].get("observations", {}).get("source_analysis", {})
-    if observations.get("identity_format") == "ko-newspaper":
+    identity_format = observations.get("identity_format")
+    if identity_format in {"ko-newspaper", "ko-front"}:
         try:
             day = date.fromisoformat(result["publication_date"])
         except ValueError:
@@ -43,7 +44,7 @@ def identity_display(snapshot):
         else:
             weekday = "월화수목금토일"[day.weekday()]
             result["publication_date"] = f"{day.year}년 {day.month}월 {day.day}일 {weekday}요일"
-        result["issue"] += "호"
+        result["issue"] = ("제" if identity_format == "ko-front" else "") + result["issue"] + "호"
     return result
 
 
