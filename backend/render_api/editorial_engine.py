@@ -44,6 +44,41 @@ def placement_style(placement, template):
     )
 
 
+def overset_details(reopened, stories, articles, managed):
+    """Map reopened overset stories to complete source fields without copying their text."""
+    sources = {}
+    for article_id, article in articles.items():
+        for field in ("title", "subtitle", "body", "reporter"):
+            if text := article.get(field):
+                sources.setdefault(text, []).append({"article_id": article_id, "field": field})
+        for photo in article.get("photos", []):
+            if text := photo.get("caption"):
+                sources.setdefault(text, []).append(
+                    {
+                        "article_id": article_id,
+                        "field": "caption",
+                        "photo_asset_id": photo["asset_id"],
+                    }
+                )
+    result = []
+    for info, story in zip(reopened, stories, strict=True):
+        if info.get("overset"):
+            frames = [
+                item["bounds"]
+                for item in managed
+                if item.get("story") == info["id"] and "bounds" in item
+            ]
+            result.append(
+                {
+                    "story_id": info["id"],
+                    "source_fields": sources.get(story["text"], []),
+                    "scope": "managed" if frames else "fixed_or_unmanaged",
+                    "frames": frames,
+                }
+            )
+    return result
+
+
 class NativeEngine:
     def __init__(self, settings):
         self.settings = settings
@@ -579,6 +614,7 @@ class NativeEngine:
             "pdf_preview_generated": True,
             "pdf_visually_reviewed": False,
             "overset_stories": [s["id"] for s in reopened["stories"] if s.get("overset")],
+            "overset_details": overset_details(reopened["stories"], stories, articles, managed),
             "preflight": result[-1],
             "editorial_quality": "requires_review",
             "policy": [

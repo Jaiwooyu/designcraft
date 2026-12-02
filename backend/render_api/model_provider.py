@@ -192,6 +192,9 @@ For each entry in request.photos, create exactly one photos placement for each s
 with the matching article_id and asset_id. Do not place omitted, unselected or duplicate photos.
 Keep photo placements separate from caption text placements. If validation_feedback contains
 photo_placement_issues, repair the listed article_id and asset_id pairs and check the checklist.
+Keep each article's headline, body, selected photos and captions together as a readable unit.
+Do not place a photo or caption in a different article's region or across a separator from its
+own headline and body. Distribute whole articles across the available page before filling frames.
 All frames of one field belong in a single placement, ordered for reading. If validation_feedback
 is present, correct the reported errors and return a complete plan, not just the changed fields.
 Respect page bounds, locked/fixed objects, explicitly reserved ad rectangles, and source typography.
@@ -210,6 +213,10 @@ boxes per article. Explicit paragraph overrides, Korean breaking and word spacin
 user policy; historical observations are reference evidence, never new global rules.
 Use render_feedback and previous_plan when revising: address measured overset or missing fonts
 without dropping source text. A font substitution changes composition; disclose it for review.
+When overset_details names source fields and frame bounds, use them to repair the affected
+article fields; empty or multiple source matches mean the mapping is uncertain. A
+fixed_or_unmanaged story is not an editable article frame: do not move unrelated articles
+to address it, and ask for template review when the fixed content itself needs repair.
 When visual_review is present, use its image-backed findings and revision_instructions to repair
 the complete current plan. Retain the article/photo checklist, user policy and publication identity.
 Never shorten source copy or invent global rules to make a page fit. A review does not authorize

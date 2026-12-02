@@ -64,6 +64,13 @@ def build(report_path, label, source_id, sha, output):
         }
         observations["formats"] = profile["formats"][:64]
         observations["advertising"] = profile["advertising"]
+        parent_text = report["pages"][index].get("parent_text", [])
+        if len(parent_text) > 512:
+            raise ValueError("고정 부모 텍스트 프레임은 최대 512개까지 지원합니다.")
+        # Only geometry crosses into the planner; fixed header copy stays local.
+        observations["fixed_parent_text_bounds"] = [
+            item["bounds_pt"] for item in parent_text if len(item.get("bounds_pt", [])) == 4
+        ]
         summaries.append(
             {
                 "page_index": index,

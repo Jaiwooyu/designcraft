@@ -4,6 +4,12 @@
   synthetic API responses, not live provider calls or proprietary newspaper files. Noto Sans KR
   uses locally available system fonts, with fallback when absent. Native rendering is unchanged.
 
+- Overset diagnostics identify matching complete source fields and managed frame bounds; repeated
+  identical strings remain ambiguous and a preserved story is not proof that all text is visible.
+
+- The planner receives geometry for inherited text frames found during page preparation, but this
+  does not include all parent artwork or guarantee collision-free layout; PDF review remains needed.
+
 - A `designcraft:body-style:` marker on a curated source selects one existing paragraph style for
   all body text. It replaces model font, face, size and leading overrides on those bodies; changing
   the default requires another template. Its font must be supplied externally and verified in QA.

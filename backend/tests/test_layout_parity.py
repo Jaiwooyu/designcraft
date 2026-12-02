@@ -147,7 +147,12 @@ def test_model_context_uses_job_fonts_and_selected_revision_feedback(tmp_path, m
                         "replaceable_names": [],
                         "ad_slots": {},
                         "guide": "",
-                        "observations": {},
+                        "observations": {
+                            "source_analysis": {
+                                "fixed_parent_text_bounds": [[10, 20, 50, 30]],
+                                "template_page_origin": [100, 0],
+                            }
+                        },
                     }
                 },
                 "template_asset": {},
@@ -168,7 +173,35 @@ def test_model_context_uses_job_fonts_and_selected_revision_feedback(tmp_path, m
     assert context["previous_plan"]["rationale"] == "selected base"
     assert context["render_feedback"]["overset_stories"] == [7]
     assert context["geometry"]["objects"][1]["textFrame"]["columns"] == 2
+    assert context["geometry"]["objects"][2] == {
+        "bounds": [110, 20, 150, 30],
+        "kind": "fixed_parent_text",
+        "replaceable": False,
+    }
     assert "private source copy" not in json.dumps(context)
+
+
+def test_overset_feedback_identifies_fields_and_preserves_ambiguous_matches():
+    from render_api.editorial_engine import overset_details
+
+    info = [{"id": 5, "overset": True}, {"id": 6, "overset": False}]
+    stories = [{"text": "same text"}, {"text": "other"}]
+    articles = {
+        "a": {"body": "same text", "photos": []},
+        "b": {"title": "same text", "photos": []},
+    }
+    managed = [{"story": 5, "bounds": [1, 2, 3, 4]}]
+    assert overset_details(info, stories, articles, managed) == [
+        {
+            "story_id": 5,
+            "source_fields": [
+                {"article_id": "a", "field": "body"},
+                {"article_id": "b", "field": "title"},
+            ],
+            "scope": "managed",
+            "frames": [[1, 2, 3, 4]],
+        }
+    ]
 
 
 def test_native_word_spacing_limits_reject_reversed_range():
