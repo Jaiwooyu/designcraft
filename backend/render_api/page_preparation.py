@@ -184,7 +184,7 @@ def prepare(engine, snapshot, asset_path, work, cancel, records):
         # A curated source can explicitly mark a document-page graphic as fixed ad
         # artwork. Preserve only that explicit designation, never guess from filenames.
         pending = list(spread["items"])
-        fixed_ads, count = set(), 0
+        fixed_ads, body_styles, count = set(), set(), 0
         while pending:
             item = pending.pop()
             count += 1
@@ -193,6 +193,13 @@ def prepare(engine, snapshot, asset_path, work, cancel, records):
             pending.extend(item.get("children", []))
             if item.get("name", "").startswith("designcraft:fixed-ad:") and "asset" in item:
                 fixed_ads.add(item["id"])
+            name = item.get("name", "")
+            if name.startswith("designcraft:body-style:"):
+                body_styles.add(name.removeprefix("designcraft:body-style:"))
+        if len(body_styles) > 1 or any(
+            name not in document["paragraphStyles"] for name in body_styles
+        ):
+            raise ValueError("지정된 본문 단락 스타일을 템플릿에서 찾지 못했습니다.")
         if fixed_ads:
             params["keepGraphics"] = sorted(fixed_ads)
         if number is not None:
@@ -247,6 +254,8 @@ def prepare(engine, snapshot, asset_path, work, cancel, records):
         profile["observations"]["fixed_ad_slots"] = fixed_ad_slots(
             advertising, slots, template_bounds
         )
+        if body_styles:
+            profile["observations"]["body_paragraph_style"] = next(iter(body_styles))
         write_json(directory / "bindings.json", {k: v for k, v in bindings.items() if k != "path"})
         guide = f"{number}면" if number else f"면 번호 확인 필요 · 내부 {index + 1}페이지"
         guide += f" 원본 관찰: {page['bounds']}. 단 수 {page.get('columns', '미측정')}. "

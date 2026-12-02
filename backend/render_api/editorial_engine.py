@@ -27,6 +27,23 @@ def digest(path):
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
+def placement_style(placement, template):
+    """Apply an explicitly curated template body style consistently across body frames."""
+    name = template.get("observations", {}).get("source_analysis", {}).get("body_paragraph_style")
+    if placement.field != "body" or not name:
+        return placement.style
+    return placement.style.model_copy(
+        update={
+            "paragraph_style": name,
+            "character_style": None,
+            "font_family": None,
+            "font_style": None,
+            "size": None,
+            "leading": None,
+        }
+    )
+
+
 class NativeEngine:
     def __init__(self, settings):
         self.settings = settings
@@ -435,7 +452,12 @@ class NativeEngine:
                     for p in article["photos"]
                     if p["asset_id"] == placement.photo_asset_id.hex
                 )
-            text_frames(text, placement.frames, placement.style, placement.frame_options)
+            text_frames(
+                text,
+                placement.frames,
+                placement_style(placement, template),
+                placement.frame_options,
+            )
         for photo in plan.photos:
             check_rect(photo.rect)
             index = emit("frame.create", spread=spread, rect=photo.rect.bounds(), content="graphic")

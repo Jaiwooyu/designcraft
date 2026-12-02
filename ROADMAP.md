@@ -1,5 +1,9 @@
 # IDML renderer roadmap
 
+- 2026-12-02: curated page sources can identify a native body paragraph style. Automatic
+  placement consistently applies that source style to complete bodies, and tells the planner
+  which style will be used. Other templates and non-body fields retain their chosen styles.
+
 - 2026-12-02: page preparation preserves explicitly marked fixed ad artwork and reserves
   curated fixed-ad regions. Fixed slots cannot be turned off while their artwork remains.
   Unmarked ad candidates still require review; no ad locations are inferred from this marker.

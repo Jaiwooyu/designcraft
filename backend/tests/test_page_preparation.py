@@ -7,6 +7,8 @@ import threading
 from test_editorial import native, png, result, wait  # noqa: F401, F811
 
 from render_api import editorial_service
+from render_api.editorial_engine import placement_style
+from render_api.editorial_models import Style
 from render_api.page_preparation import ad_slots
 
 
@@ -128,6 +130,18 @@ def test_ad_rectangles_keep_page_offset_and_collapse_nested_candidates():
     assert slots == {"광고 1": {"x": 612, "y": 600, "width": 300, "height": 100}}
 
 
+def test_curated_body_style_overrides_model_font_choices_only_for_body():
+    from types import SimpleNamespace
+
+    source = Style(font_family="Other", size=9, character_style="Other")
+    template = {"observations": {"source_analysis": {"body_paragraph_style": "신문 본문"}}}
+    actual = placement_style(SimpleNamespace(field="body", style=source), template)
+    assert actual.paragraph_style == "신문 본문"
+    assert actual.font_family is actual.size is actual.character_style is None
+    assert placement_style(SimpleNamespace(field="title", style=source), template) is source
+    assert placement_style(SimpleNamespace(field="body", style=source), {}) is source
+
+
 def test_preparation_retains_explicit_fixed_ad_graphic(native):  # noqa: F811
     with native() as (client, blank, settings):
         root = settings.data_dir.parent
@@ -151,6 +165,18 @@ def test_preparation_retains_explicit_fixed_ad_graphic(native):  # noqa: F811
                         "command": "object.rename",
                         "params": {"id": "$0.id", "name": "designcraft:fixed-ad:footer"},
                     },
+                    {
+                        "command": "frame.create",
+                        "params": {"spread": 0, "rect": [1, 1, 2, 2], "content": "unassigned"},
+                    },
+                    {
+                        "command": "object.rename",
+                        "params": {
+                            "id": "$3.id",
+                            "name": "designcraft:body-style:[Basic Paragraph]",
+                        },
+                    },
+                    {"command": "object.opacity", "params": {"ids": ["$3.id"], "opacity": 0}},
                 ]
             )
         )
@@ -173,6 +199,10 @@ def test_preparation_retains_explicit_fixed_ad_graphic(native):  # noqa: F811
         assert job["data"]["status"] == "succeeded", job["data"].get("error")
         template = client.get(f"/api/projects/{project}/resources?kind=template").json()["items"][0]
         assert template["data"]["ad_slots"]
+        assert (
+            template["data"]["observations"]["source_analysis"]["body_paragraph_style"]
+            == "[Basic Paragraph]"
+        )
         fixed = template["data"]["observations"]["source_analysis"]["fixed_ad_slots"]
         assert fixed
         switches = {key: key not in fixed for key in template["data"]["ad_slots"]}

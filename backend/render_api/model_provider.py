@@ -200,6 +200,9 @@ style.paragraph_style and style.character_style. These are native source styles;
 font face, leading, alignment, spacing and indents unless the current job requires an override.
 Leave style.size/leading/font_family/font_style null to inherit a named style. Without a named
 style, null size/leading retain the legacy 11/14-point defaults. Do not invent style names.
+When template.observations.source_analysis.body_paragraph_style is present, every body must
+use that paragraph style with no character style or font, size or leading overrides. The
+renderer enforces this curated template setting; calculate body capacity accordingly.
 Use frame_options for native columns, gutter, inset, first baseline and column balancing.
 Separate threaded frames and multiple columns within a frame are both supported. Choose from
 the current template's measured column geometry and the article's complete length, not equal

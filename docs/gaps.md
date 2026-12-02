@@ -1,5 +1,9 @@
 # Known gaps
 
+- A `designcraft:body-style:` marker on a curated source selects one existing paragraph style for
+  all body text. It replaces model font, face, size and leading overrides on those bodies; changing
+  the default requires another template. Its font must be supplied externally and verified in QA.
+
 - Curated page sources may explicitly mark document graphics as `designcraft:fixed-ad:` and
   transparent reserved rectangles as `designcraft:fixed-ad-region:`. Page preparation retains
   marked artwork and locks the resulting slots on; replacing those ads requires another template.
