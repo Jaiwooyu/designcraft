@@ -1,54 +1,21 @@
 :root {
   font-family:
-    'Pretendard',
     'Noto Sans KR',
+    'Pretendard',
     'Malgun Gothic',
     -apple-system,
     BlinkMacSystemFont,
     'Segoe UI',
     sans-serif;
-  color: #f1f5f9;
-  background: #090d16;
-  color-scheme: dark;
+  color: var(--ink);
+  background: var(--bg);
   font-synthesis: none;
   font-weight: 400;
-
-  /* Modern Pro Studio - Dark Slate Palette (Linear / Figma / shadcn inspired) */
-  --bg: #090d16; /* Workbench floor / canvas backdrop */
-  --surface: #111726; /* Sidebars, topbar, primary cards */
-  --surface-subtle: #172033; /* Sub-panels, hover surfaces, inset wells */
-  --surface-elevated: #1e293b; /* Modals, popovers, dropdowns */
-  --surface-input: #0f1626; /* Inputs, search bars */
-
-  --border: #1e293b; /* 1px structural hairpins (Slate 800) */
-  --border-subtle: #172236; /* Minimal sub-dividers */
-  --line-strong: #334155; /* Highlighted borders / active items (Slate 700) */
-
-  --ink: #f8fafc; /* Primary text (Slate 50) */
-  --label: #94a3b8; /* Secondary text / labels (Slate 400) */
-  --muted: #64748b; /* Tertiary text / captions / hints (Slate 500) */
-
-  /* Electric Studio Accents */
-  --accent: #6366f1; /* Indigo 500 */
-  --accent-dark: #4f46e5; /* Indigo 600 */
-  --accent-light: #818cf8; /* Indigo 400 */
-  --accent-subtle: rgba(99, 102, 241, 0.15); /* Accent badge / active highlight */
   --action: var(--accent);
-
-  /* Editorial & Preflight Semantics */
-  --green: #10b981; /* Emerald 500 - Pass / Adopted */
-  --green-subtle: rgba(16, 185, 129, 0.15);
-  --warning: #f59e0b; /* Amber 500 - Inspection warning */
-  --warning-subtle: rgba(245, 158, 11, 0.15);
-  --error: #ef4444; /* Rose/Red 500 - Preflight Overset / Critical */
-  --error-subtle: rgba(239, 68, 68, 0.15);
-
-  /* High-density Tooling Radius */
   --radius: 6px;
   --radius-sm: 4px;
   --radius-lg: 8px;
-
-  --sidebar-width: 228px;
+  --sidebar-width: 224px;
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 * {
@@ -79,7 +46,7 @@ body {
   line-height: 1.6;
   background-color: var(--bg);
   color: var(--ink);
-  color-scheme: dark;
+  color-scheme: inherit;
 }
 button,
 input,
@@ -643,7 +610,7 @@ main:focus-visible {
 }
 .metrics > button:hover {
   border-color: var(--line-strong);
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+  box-shadow: var(--shadow-hover);
 }
 .metric-icon {
   width: 44px;
@@ -740,7 +707,7 @@ main:focus-visible {
 .segmented > button.active {
   color: var(--ink);
   background: var(--surface-elevated);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+  box-shadow: var(--shadow-hover);
 }
 .empty-workspace {
   border: 1px dashed var(--border);
@@ -944,7 +911,7 @@ main:focus-visible {
 }
 .job-card:hover {
   border-color: var(--line-strong);
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+  box-shadow: var(--shadow-hover);
 }
 .job-card-top {
   display: flex;
@@ -1075,25 +1042,25 @@ main:focus-visible {
 }
 .status-awaiting_input {
   background: var(--warning-subtle);
-  color: #fbbf24;
+  color: var(--warning);
 }
 .status-succeeded {
   background: var(--green-subtle);
-  color: #34d399;
+  color: var(--green);
 }
 .status-accepted {
-  background: rgba(16, 185, 129, 0.25);
-  color: #6ee7b7;
+  background: color-mix(in srgb, var(--green) 25%, transparent);
+  color: var(--green);
   font-weight: 600;
 }
 .status-running,
 .status-queued {
   background: var(--accent-subtle);
-  color: #a5b4fc;
+  color: var(--accent-light);
 }
 .status-failed {
   background: var(--error-subtle);
-  color: #f87171;
+  color: var(--error);
 }
 .status-cancelled {
   background: var(--surface-subtle);
@@ -1104,8 +1071,8 @@ main:focus-visible {
   align-items: center;
   gap: 10px;
   background: var(--green-subtle);
-  color: #34d399;
-  border: 1px solid rgba(16, 185, 129, 0.25);
+  color: var(--green);
+  border: 1px solid color-mix(in srgb, var(--green) 25%, transparent);
   border-radius: var(--radius);
   padding: 12px 15px;
   margin-bottom: 25px;
@@ -1113,8 +1080,8 @@ main:focus-visible {
 }
 .notice.error {
   background: var(--error-subtle);
-  border-color: rgba(239, 68, 68, 0.3);
-  color: #f87171;
+  border-color: color-mix(in srgb, var(--error) 30%, transparent);
+  color: var(--error);
 }
 .notice > span {
   flex: 1;
@@ -1565,7 +1532,7 @@ main:focus-visible {
 }
 .modal {
   border: 1px solid var(--border);
-  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.65);
+  box-shadow: var(--shadow-hover);
   border-radius: var(--radius-lg);
   width: min(520px, calc(100% - 32px));
   max-height: calc(100dvh - 48px);
@@ -1578,7 +1545,7 @@ main:focus-visible {
   width: min(790px, calc(100% - 32px));
 }
 .modal::backdrop {
-  background: rgba(0, 0, 0, 0.7);
+  background: var(--scrim);
   backdrop-filter: blur(4px);
 }
 .modal-head {
@@ -1693,12 +1660,12 @@ main:focus-visible {
 .error-banner {
   display: flex;
   gap: 9px;
-  border: 1px solid rgba(239, 68, 68, 0.3);
+  border: 1px solid color-mix(in srgb, var(--error) 30%, transparent);
   background: var(--error-subtle);
   padding: 12px;
   border-radius: var(--radius);
   font-size: 0.875rem;
-  color: #f87171;
+  color: var(--error);
   margin: 14px 0;
   overflow-wrap: anywhere;
 }
@@ -1980,7 +1947,7 @@ main:focus-visible {
   display: flex;
   align-items: center;
   gap: 15px;
-  border: 1px solid rgba(16, 185, 129, 0.25);
+  border: 1px solid color-mix(in srgb, var(--green) 25%, transparent);
   background: var(--green-subtle);
   color: var(--ink);
   border-radius: var(--radius-lg);
@@ -2205,7 +2172,7 @@ main:focus-visible {
 .paper {
   display: block;
   width: 100%;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.7);
+  box-shadow: 0 10px 40px var(--scrim);
   background: white;
 }
 .preview-canvas > .empty {
@@ -2321,9 +2288,9 @@ main:focus-visible {
   padding: 10px 12px;
   font-size: 0.688rem;
   line-height: 1.7;
-  color: #fbbf24;
+  color: var(--warning);
   background: var(--warning-subtle);
-  border: 1px solid rgba(245, 158, 11, 0.25);
+  border: 1px solid color-mix(in srgb, var(--warning) 25%, transparent);
   border-radius: var(--radius);
   margin: 14px 0 25px;
 }
@@ -2427,9 +2394,9 @@ main:focus-visible {
   font-size: 0.813rem;
   padding: 14px;
   border-radius: var(--radius);
-  color: #34d399;
+  color: var(--green);
   background: var(--green-subtle);
-  border: 1px solid rgba(16, 185, 129, 0.25);
+  border: 1px solid color-mix(in srgb, var(--green) 25%, transparent);
 }
 .review-waiting {
   padding: 44px 22px;
@@ -2455,7 +2422,7 @@ main:focus-visible {
   margin: 15px 0;
   padding-bottom: 12px;
   font-size: 0.75rem;
-  color: #fbbf24;
+  color: var(--warning);
 }
 .diagnostics > summary {
   cursor: pointer;
@@ -2678,7 +2645,7 @@ main:focus-visible {
     position: fixed;
     inset: 0;
     z-index: 25;
-    background: #20284460;
+    background: var(--scrim);
     border: 0;
   }
   .main-shell {
@@ -3208,7 +3175,7 @@ main:focus-visible {
   border-radius: var(--radius-lg);
   padding: 18px 22px;
   margin-bottom: 28px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+  box-shadow: var(--shadow-hover);
 }
 .tracker-top {
   display: flex;
@@ -3230,7 +3197,7 @@ main:focus-visible {
   background: var(--accent-subtle);
   padding: 3px 9px;
   border-radius: 9999px;
-  border: 1px solid rgba(99, 102, 241, 0.2);
+  border: 1px solid color-mix(in srgb, var(--accent) 20%, transparent);
 }
 .tracker-bar {
   display: flex;
@@ -3278,7 +3245,7 @@ main:focus-visible {
   border-color: var(--line-strong);
 }
 .tracker-step.done {
-  border-color: rgba(16, 185, 129, 0.25);
+  border-color: color-mix(in srgb, var(--green) 25%, transparent);
 }
 .tracker-step.current {
   border-color: var(--accent);
@@ -3561,7 +3528,7 @@ main:focus-visible {
 }
 .desk-jobs .segmented > button.active {
   background: var(--surface-elevated);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+  box-shadow: var(--shadow-hover);
   color: var(--ink);
   text-decoration: none;
 }
@@ -3599,7 +3566,7 @@ main:focus-visible {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+  box-shadow: var(--shadow-hover);
 }
 .aside-card-head {
   margin-bottom: 12px;
@@ -3682,13 +3649,13 @@ main:focus-visible {
 }
 .status-chip.success {
   background: var(--green-subtle);
-  color: #34d399;
-  border: 1px solid rgba(16, 185, 129, 0.25);
+  color: var(--green);
+  border: 1px solid color-mix(in srgb, var(--green) 25%, transparent);
 }
 .status-chip.info {
   background: var(--accent-subtle);
   color: var(--accent-light);
-  border: 1px solid rgba(99, 102, 241, 0.2);
+  border: 1px solid color-mix(in srgb, var(--accent) 20%, transparent);
 }
 .status-chip.muted {
   background: var(--surface);
@@ -3709,12 +3676,12 @@ main:focus-visible {
   transition: all 0.15s;
 }
 .model-callout.configured {
-  background: rgba(16, 185, 129, 0.05);
-  border-color: rgba(16, 185, 129, 0.25);
+  background: color-mix(in srgb, var(--green) 5%, transparent);
+  border-color: color-mix(in srgb, var(--green) 25%, transparent);
 }
 .model-callout.manual {
-  background: rgba(245, 158, 11, 0.05);
-  border-color: rgba(245, 158, 11, 0.25);
+  background: color-mix(in srgb, var(--warning) 5%, transparent);
+  border-color: color-mix(in srgb, var(--warning) 25%, transparent);
 }
 .callout-top {
   display: flex;
@@ -3731,12 +3698,12 @@ main:focus-visible {
   place-items: center;
 }
 .model-callout.configured .callout-icon-wrap {
-  background: rgba(16, 185, 129, 0.2);
-  color: #34d399;
+  background: color-mix(in srgb, var(--green) 20%, transparent);
+  color: var(--green);
 }
 .model-callout.manual .callout-icon-wrap {
-  background: rgba(245, 158, 11, 0.2);
-  color: #fbbf24;
+  background: color-mix(in srgb, var(--warning) 20%, transparent);
+  color: var(--warning);
 }
 .callout-badge {
   font-size: 0.688rem;
@@ -3745,12 +3712,12 @@ main:focus-visible {
   border-radius: 9999px;
 }
 .callout-badge.badge-success {
-  background: rgba(16, 185, 129, 0.15);
-  color: #34d399;
+  background: color-mix(in srgb, var(--green) 15%, transparent);
+  color: var(--green);
 }
 .callout-badge.badge-amber {
-  background: rgba(245, 158, 11, 0.15);
-  color: #fbbf24;
+  background: color-mix(in srgb, var(--warning) 15%, transparent);
+  color: var(--warning);
 }
 .model-callout h4 {
   font-size: 0.813rem;
@@ -4275,12 +4242,12 @@ nav :is(a, button) {
   font-weight: 600;
 }
 .slot-pill.filled {
-  border-color: rgba(16, 185, 129, 0.35);
-  background: rgba(16, 185, 129, 0.08);
-  color: #6ee7b7;
+  border-color: color-mix(in srgb, var(--green) 35%, transparent);
+  background: color-mix(in srgb, var(--green) 8%, transparent);
+  color: var(--green);
 }
 .slot-pill.filled strong {
-  color: #34d399;
+  color: var(--green);
 }
 
 /* Studio Header & 4-Step Pipeline Pill Bar in JobView */
@@ -4311,12 +4278,12 @@ nav :is(a, button) {
   min-width: 0;
 }
 .pipeline-step.done {
-  background: rgba(16, 185, 129, 0.06);
-  border-color: rgba(16, 185, 129, 0.2);
+  background: color-mix(in srgb, var(--green) 6%, transparent);
+  border-color: color-mix(in srgb, var(--green) 20%, transparent);
 }
 .pipeline-step.current {
   background: var(--accent-subtle);
-  border-color: rgba(99, 102, 241, 0.35);
+  border-color: color-mix(in srgb, var(--accent) 35%, transparent);
 }
 .pipeline-step.upcoming {
   opacity: 0.65;
@@ -4362,7 +4329,7 @@ nav :is(a, button) {
   font-family: monospace;
 }
 .pipeline-step.done .pipeline-en {
-  color: #34d399;
+  color: var(--green);
 }
 .pipeline-step-text small {
   font-size: 0.688rem;
@@ -4469,7 +4436,7 @@ nav :is(a, button) {
   font-size: 0.688rem;
   color: var(--accent-light);
   background: transparent;
-  border: 1px solid rgba(99, 102, 241, 0.25);
+  border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent);
   border-radius: var(--radius-sm);
   padding: 2px 7px;
   cursor: pointer;
@@ -4539,7 +4506,7 @@ nav :is(a, button) {
   align-items: flex-start;
   gap: 11px;
   padding: 11px 16px;
-  background: rgba(99, 102, 241, 0.08);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
   border-bottom: 1px solid var(--border);
 }
 .ai-briefing-icon {
@@ -4649,7 +4616,7 @@ nav :is(a, button) {
   align-items: center;
   justify-content: space-between;
   padding: 8px 14px;
-  background: rgba(17, 23, 38, 0.9);
+  background: var(--surface);
   backdrop-filter: blur(6px);
   border-bottom: 1px solid var(--border);
   font-size: 0.75rem;
@@ -4734,7 +4701,7 @@ nav :is(a, button) {
   background: var(--green);
 }
 .run-chip.accepted .run-chip-dot {
-  background: #34d399;
+  background: var(--green);
 }
 .run-chip.failed .run-chip-dot {
   background: var(--error);
@@ -4753,7 +4720,7 @@ nav :is(a, button) {
   font-weight: 500;
   color: var(--accent-light);
   background: var(--accent-subtle);
-  border: 1px solid rgba(99, 102, 241, 0.3);
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
   border-radius: var(--radius-sm);
   cursor: pointer;
   transition: all 0.15s;

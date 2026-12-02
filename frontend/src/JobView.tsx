@@ -171,7 +171,7 @@ export function JobView({
   const [page, setPage] = useState(0);
   const [json, setJson] = useState<{ title: string; path: string } | null>(null);
   const [reviewDirty, setReviewDirty] = useState(false);
-  const [binderOpen, setBinderOpen] = useState(true);
+  const [binderOpen, setBinderOpen] = useState(false);
   const [injectedPrompt, setInjectedPrompt] = useState<{ text: string; seq: number } | null>(null);
   const revisionRef = useRef<HTMLFormElement | null>(null);
 
@@ -342,54 +342,57 @@ export function JobView({
         </div>
 
         {/* 4-Step End-to-End Pipeline Pill Bar */}
-        <ol className="studio-pipeline" aria-label="지면 조판 파이프라인 단계">
-          {[
-            {
-              step: 1,
-              key: 'Assemble',
-              label: '재료 구성',
-              sub: `기사 ${snapshotArticles.length}건 고정`,
-            },
-            {
-              step: 2,
-              key: 'Compose',
-              label: 'AI 조판 실행',
-              sub: active ? '렌더링 진행 중' : `시도 ${attempts.length}/5회`,
-            },
-            {
-              step: 3,
-              key: 'Inspect & Refine',
-              label: '검수 및 다회차 수정',
-              sub: selected ? `Run #${selected.number} 검토` : '결과 대기',
-            },
-            {
-              step: 4,
-              key: 'Sign-off',
-              label: '채택 및 패키징',
-              sub: accepted ? `Run #${job.data.accepted_attempt} 채택됨` : '승인 게이트',
-            },
-          ].map((item) => {
-            const state =
-              item.step < pipelineStep
-                ? 'done'
-                : item.step === pipelineStep
-                  ? 'current'
-                  : 'upcoming';
-            return (
-              <li key={item.key} className={`pipeline-step ${state}`}>
-                <span className="pipeline-step-num">
-                  {state === 'done' ? <Check size={12} /> : item.step}
-                </span>
-                <div className="pipeline-step-text">
-                  <strong>
-                    <span className="pipeline-en">{item.key}</span> · {item.label}
-                  </strong>
-                  <small>{item.sub}</small>
-                </div>
-              </li>
-            );
-          })}
-        </ol>
+        <details className="studio-details">
+          <summary>작업 정보 · 지면 제작 단계</summary>
+          <ol className="studio-pipeline" aria-label="지면 조판 파이프라인 단계">
+            {[
+              {
+                step: 1,
+                key: 'Assemble',
+                label: '재료 구성',
+                sub: `기사 ${snapshotArticles.length}건 고정`,
+              },
+              {
+                step: 2,
+                key: 'Compose',
+                label: 'AI 조판 실행',
+                sub: active ? '렌더링 진행 중' : `시도 ${attempts.length}/5회`,
+              },
+              {
+                step: 3,
+                key: 'Inspect & Refine',
+                label: '검수 및 다회차 수정',
+                sub: selected ? `Run #${selected.number} 검토` : '결과 대기',
+              },
+              {
+                step: 4,
+                key: 'Sign-off',
+                label: '채택 및 패키징',
+                sub: accepted ? `Run #${job.data.accepted_attempt} 채택됨` : '승인 게이트',
+              },
+            ].map((item) => {
+              const state =
+                item.step < pipelineStep
+                  ? 'done'
+                  : item.step === pipelineStep
+                    ? 'current'
+                    : 'upcoming';
+              return (
+                <li key={item.key} className={`pipeline-step ${state}`}>
+                  <span className="pipeline-step-num">
+                    {state === 'done' ? <Check size={12} /> : item.step}
+                  </span>
+                  <div className="pipeline-step-text">
+                    <strong>
+                      <span className="pipeline-en">{item.key}</span> · {item.label}
+                    </strong>
+                    <small>{item.sub}</small>
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+        </details>
       </div>
 
       {job.data.error && (
@@ -869,55 +872,68 @@ export function JobView({
 
         {/* RIGHT PANEL: Co-pilot & Inspector */}
         <aside className="review-sidebar inspector-copilot">
+          {!accepted && attempts.length > 0 && !active && (
+            <Revision
+              ref={revisionRef}
+              job={job}
+              selected={selected}
+              run={run}
+              busy={busy}
+              injectedPrompt={injectedPrompt}
+            />
+          )}
           <div className="panel-title">
             <FileCheck2 size={18} />
-            <h2>지면 검수 & 코파일럿</h2>
+            <h2>지면 검수</h2>
             {selected && <span>시도 {selected.number}</span>}
           </div>
 
           {/* Run Timeline (1..5 Checkpoint Chip Bar) */}
           {attempts.length > 0 && (
-            <div className="run-timeline-box">
-              <div className="run-timeline-head">
-                <span>시도 타임라인 (Run 1~5)</span>
-                <small>{attempts.length}/5회</small>
-              </div>
-              <div className="run-timeline-chips" role="tablist" aria-label="시도 회차 타임라인">
-                {[1, 2, 3, 4, 5].map((slotNum) => {
-                  const att = attempts.find((a) => a.number === slotNum);
-                  if (!att) {
+            <details className="attempt-history">
+              <summary>시도 기록 ({attempts.length}/5)</summary>
+              <div className="run-timeline-box">
+                <div className="run-timeline-head">
+                  <span>시도 타임라인 (Run 1~5)</span>
+                  <small>{attempts.length}/5회</small>
+                </div>
+                <div className="run-timeline-chips" role="tablist" aria-label="시도 회차 타임라인">
+                  {[1, 2, 3, 4, 5].map((slotNum) => {
+                    const att = attempts.find((a) => a.number === slotNum);
+                    if (!att) {
+                      return (
+                        <span key={slotNum} className="run-chip empty" aria-disabled="true">
+                          #{slotNum}
+                        </span>
+                      );
+                    }
+                    const isCurrent = selected?.number === att.number;
+                    const isAccepted = job.data.accepted_attempt === att.number;
+                    const tone = isAccepted
+                      ? 'accepted'
+                      : att.status === 'succeeded'
+                        ? 'succeeded'
+                        : att.status === 'failed'
+                          ? 'failed'
+                          : 'running';
                     return (
-                      <span key={slotNum} className="run-chip empty" aria-disabled="true">
-                        #{slotNum}
-                      </span>
+                      <button
+                        key={slotNum}
+                        type="button"
+                        role="tab"
+                        aria-selected={isCurrent}
+                        className={`run-chip ${tone} ${isCurrent ? 'current' : ''}`}
+                        onClick={() => selectAttempt(att.number)}
+                      >
+                        <span className="run-chip-dot" />
+                        Run #{att.number}
+                        {isAccepted && <Check size={11} />}
+                      </button>
                     );
-                  }
-                  const isCurrent = selected?.number === att.number;
-                  const isAccepted = job.data.accepted_attempt === att.number;
-                  const tone = isAccepted
-                    ? 'accepted'
-                    : att.status === 'succeeded'
-                      ? 'succeeded'
-                      : att.status === 'failed'
-                        ? 'failed'
-                        : 'running';
-                  return (
-                    <button
-                      key={slotNum}
-                      type="button"
-                      role="tab"
-                      aria-selected={isCurrent}
-                      className={`run-chip ${tone} ${isCurrent ? 'current' : ''}`}
-                      onClick={() => selectAttempt(att.number)}
-                    >
-                      <span className="run-chip-dot" />
-                      Run #{att.number}
-                      {isAccepted && <Check size={11} />}
-                    </button>
-                  );
-                })}
+                  })}
+                </div>
               </div>
-            </div>
+            </details>
           )}
 
           {selected?.status === 'succeeded' ? (
@@ -937,18 +953,6 @@ export function JobView({
               <h3>출력 후 검수할 수 있어요</h3>
               <p>기술 검사와 실제 PDF 검토를 함께 확인합니다.</p>
             </div>
-          )}
-
-          {/* Co-pilot Revision & Checkpoint Fork Panel docked directly in the Right Inspector */}
-          {!accepted && attempts.length > 0 && !active && (
-            <Revision
-              ref={revisionRef}
-              job={job}
-              selected={selected}
-              run={run}
-              busy={busy}
-              injectedPrompt={injectedPrompt}
-            />
           )}
         </aside>
       </div>
@@ -1166,6 +1170,7 @@ function Review({
   const keys = [
     ...new Set([...(qa.required_review_keys || []), ...(qa.policy || []).map((p) => p.key)]),
   ];
+  const [reviewOpen, setReviewOpen] = useState(!saved?.pdf_visually_reviewed);
   const [items, setItems] = useState<Record<string, Schema['ReviewItem']>>(() =>
     Object.fromEntries(
       keys.map((key) => [
@@ -1201,205 +1206,212 @@ function Review({
     saved?.items.some((i) => i.verdict !== 'pass');
   return (
     <div className="review-content">
-      <div className="technical-title">
-        기술 검사 (Preflight) <span>자동 측정</span>
-      </div>
-      <div className="technical-grid">
-        <div>
-          <span>글 넘침</span>
-          <strong className={qa.overset_stories?.length ? 'warning-text' : 'success-text'}>
-            {qa.overset_stories?.length ?? '—'}
-            <small>건</small>
-          </strong>
-          {!!qa.overset_stories?.length && onQuickFix && (
-            <button
-              type="button"
-              className="click-to-fix-btn"
-              onClick={() =>
-                onQuickFix(
-                  `글 넘침(${qa.overset_stories?.length}건)이 발생한 기사 프레임의 크기를 넓히거나 자간·줄간격을 조정해 넘침을 해소해주세요.`,
-                )
-              }
-            >
-              <Wand2 size={11} /> Click-to-Fix
-            </button>
-          )}
-        </div>
-        <div>
-          <span>원문 보존</span>
-          <strong className={qa.source_text_preserved ? 'success-text' : 'warning-text'}>
-            {qa.source_text_preserved ? '확인' : '미확인'}
-          </strong>
-        </div>
-        <div>
-          <span>폰트 누락</span>
-          <strong className={qa.missing_font_families?.length ? 'warning-text' : 'success-text'}>
-            {qa.missing_font_families?.length ?? '—'}
-            <small>종</small>
-          </strong>
-        </div>
-        <div>
-          <span>기술 경고</span>
-          <strong className={qa.preflight?.warnings ? 'warning-text' : ''}>
-            {qa.preflight?.warnings ?? 0}
-            <small>건</small>
-          </strong>
-        </div>
-      </div>
-      {!!qa.preflight?.issues?.length && (
-        <details className="diagnostics">
-          <summary>기술 진단 {qa.preflight.issues.length}건 보기</summary>
-          {qa.preflight.issues.map((issue, i) => (
-            <div key={i} className="diagnostic-row">
-              <p>
-                <AlertCircle size={14} />
-                {issue.message}
-              </p>
-              {onQuickFix && (
-                <button
-                  type="button"
-                  className="click-to-fix-btn"
-                  onClick={() => onQuickFix(`기술 진단 해결 요청: ${issue.message}`)}
-                >
-                  <Wand2 size={11} /> 지시 추가
-                </button>
-              )}
-            </div>
-          ))}
-        </details>
-      )}
-      <div className="review-note">
-        <AlertCircle size={16} />
-        <span>넘침 0건만으로 편집 품질을 판단하지 않습니다. 출력 PDF를 직접 확인하세요.</span>
-      </div>
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          void run(
-            () =>
-              api.send(
-                `/api/edit-jobs/${job.id}/attempts/${attempt.number}/review`,
-                {
-                  expected_version: job.version,
-                  pdf_visually_reviewed: visual,
-                  items: Object.values(items),
-                  notes,
-                },
-                'PUT',
-              ),
-            '검수 기록을 저장했습니다.',
-          );
-        }}
+      <details
+        className="review-details"
+        open={reviewOpen || changed}
+        onToggle={(event) => setReviewOpen(event.currentTarget.open)}
       >
+        <summary>기술 검사 · PDF 검수 기록</summary>
         <div className="technical-title">
-          편집 품질 검토 <span>직접 기록</span>
+          기술 검사 (Preflight) <span>자동 측정</span>
         </div>
-        <div className="review-items">
-          {keys.map((key) => {
-            const labelText =
-              qa.policy?.find((p) => p.key === key)?.text || reviewLabels[key] || key;
-            return (
-              <details className="review-item" key={key}>
-                <summary>
-                  <span>
-                    {items[key].verdict === 'pass' ? (
-                      <CheckCircle2 size={16} className="success-text" />
-                    ) : items[key].verdict === 'issue' ? (
-                      <XCircle size={16} className="warning-text" />
-                    ) : (
-                      <span className="unchecked-circle" />
-                    )}
-                    {labelText}
-                  </span>
-                  <small>
-                    {items[key].verdict === 'pass'
-                      ? '확인'
-                      : items[key].verdict === 'issue'
-                        ? '문제 있음'
-                        : '미측정'}
-                  </small>
-                </summary>
-                <div className="review-item-input">
-                  <select
-                    aria-label={`${labelText} 검수 판정`}
-                    disabled={accepted}
-                    value={items[key].verdict}
-                    onChange={(e) =>
-                      setItems((prev) => ({
-                        ...prev,
-                        [key]: {
-                          ...prev[key],
-                          verdict: e.target.value as Schema['ReviewItem']['verdict'],
-                        },
-                      }))
-                    }
+        <div className="technical-grid">
+          <div>
+            <span>글 넘침</span>
+            <strong className={qa.overset_stories?.length ? 'warning-text' : 'success-text'}>
+              {qa.overset_stories?.length ?? '—'}
+              <small>건</small>
+            </strong>
+            {!!qa.overset_stories?.length && onQuickFix && (
+              <button
+                type="button"
+                className="click-to-fix-btn"
+                onClick={() =>
+                  onQuickFix(
+                    `글 넘침(${qa.overset_stories?.length}건)이 발생한 기사 프레임의 크기를 넓히거나 자간·줄간격을 조정해 넘침을 해소해주세요.`,
+                  )
+                }
+              >
+                <Wand2 size={11} /> Click-to-Fix
+              </button>
+            )}
+          </div>
+          <div>
+            <span>원문 보존</span>
+            <strong className={qa.source_text_preserved ? 'success-text' : 'warning-text'}>
+              {qa.source_text_preserved ? '확인' : '미확인'}
+            </strong>
+          </div>
+          <div>
+            <span>폰트 누락</span>
+            <strong className={qa.missing_font_families?.length ? 'warning-text' : 'success-text'}>
+              {qa.missing_font_families?.length ?? '—'}
+              <small>종</small>
+            </strong>
+          </div>
+          <div>
+            <span>기술 경고</span>
+            <strong className={qa.preflight?.warnings ? 'warning-text' : ''}>
+              {qa.preflight?.warnings ?? 0}
+              <small>건</small>
+            </strong>
+          </div>
+        </div>
+        {!!qa.preflight?.issues?.length && (
+          <details className="diagnostics">
+            <summary>기술 진단 {qa.preflight.issues.length}건 보기</summary>
+            {qa.preflight.issues.map((issue, i) => (
+              <div key={i} className="diagnostic-row">
+                <p>
+                  <AlertCircle size={14} />
+                  {issue.message}
+                </p>
+                {onQuickFix && (
+                  <button
+                    type="button"
+                    className="click-to-fix-btn"
+                    onClick={() => onQuickFix(`기술 진단 해결 요청: ${issue.message}`)}
                   >
-                    <option value="unmeasured">미측정 / 추가 검토</option>
-                    <option value="pass">확인</option>
-                    <option value="issue">문제 있음</option>
-                  </select>
-                  <textarea
-                    aria-label={`${labelText} 검수 근거`}
-                    disabled={accepted}
-                    rows={2}
-                    maxLength={8192}
-                    placeholder="실제로 확인한 내용과 근거를 기록하세요."
-                    value={items[key].evidence}
-                    onChange={(e) =>
-                      setItems((prev) => ({
-                        ...prev,
-                        [key]: { ...prev[key], evidence: e.target.value },
-                      }))
-                    }
-                  />
-                  {items[key].verdict === 'issue' && onQuickFix && (
-                    <button
-                      type="button"
-                      className="click-to-fix-btn"
-                      onClick={() =>
-                        onQuickFix(
-                          `[${labelText}] 위반 사항 수정: ${items[key].evidence || '해당 규칙을 준수하도록 재배치해주세요.'}`,
-                        )
+                    <Wand2 size={11} /> 지시 추가
+                  </button>
+                )}
+              </div>
+            ))}
+          </details>
+        )}
+        <div className="review-note">
+          <AlertCircle size={16} />
+          <span>넘침 0건만으로 편집 품질을 판단하지 않습니다. 출력 PDF를 직접 확인하세요.</span>
+        </div>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void run(
+              () =>
+                api.send(
+                  `/api/edit-jobs/${job.id}/attempts/${attempt.number}/review`,
+                  {
+                    expected_version: job.version,
+                    pdf_visually_reviewed: visual,
+                    items: Object.values(items),
+                    notes,
+                  },
+                  'PUT',
+                ),
+              '검수 기록을 저장했습니다.',
+            );
+          }}
+        >
+          <div className="technical-title">
+            편집 품질 검토 <span>직접 기록</span>
+          </div>
+          <div className="review-items">
+            {keys.map((key) => {
+              const labelText =
+                qa.policy?.find((p) => p.key === key)?.text || reviewLabels[key] || key;
+              return (
+                <details className="review-item" key={key}>
+                  <summary>
+                    <span>
+                      {items[key].verdict === 'pass' ? (
+                        <CheckCircle2 size={16} className="success-text" />
+                      ) : items[key].verdict === 'issue' ? (
+                        <XCircle size={16} className="warning-text" />
+                      ) : (
+                        <span className="unchecked-circle" />
+                      )}
+                      {labelText}
+                    </span>
+                    <small>
+                      {items[key].verdict === 'pass'
+                        ? '확인'
+                        : items[key].verdict === 'issue'
+                          ? '문제 있음'
+                          : '미측정'}
+                    </small>
+                  </summary>
+                  <div className="review-item-input">
+                    <select
+                      aria-label={`${labelText} 검수 판정`}
+                      disabled={accepted}
+                      value={items[key].verdict}
+                      onChange={(e) =>
+                        setItems((prev) => ({
+                          ...prev,
+                          [key]: {
+                            ...prev[key],
+                            verdict: e.target.value as Schema['ReviewItem']['verdict'],
+                          },
+                        }))
                       }
                     >
-                      <Wand2 size={11} /> 이 문제를 AI 수정 지시로 보내기
-                    </button>
-                  )}
-                </div>
-              </details>
-            );
-          })}
-        </div>
-        <Field label="검수 메모">
-          <textarea
-            rows={2}
-            maxLength={4096}
-            disabled={accepted}
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-          />
-        </Field>
-        <label className="check-line visual-confirm">
-          <input
-            type="checkbox"
-            disabled={accepted}
-            checked={visual}
-            onChange={(e) => setVisual(e.target.checked)}
-          />
-          출력 PDF의 모든 페이지를 직접 확인했습니다.
-        </label>
-        {!accepted && (
-          <button
-            className="btn button full"
-            disabled={busy || Object.values(items).some((i) => !i.evidence.trim())}
-          >
-            검수 기록 저장
-          </button>
-        )}
-      </form>
+                      <option value="unmeasured">미측정 / 추가 검토</option>
+                      <option value="pass">확인</option>
+                      <option value="issue">문제 있음</option>
+                    </select>
+                    <textarea
+                      aria-label={`${labelText} 검수 근거`}
+                      disabled={accepted}
+                      rows={2}
+                      maxLength={8192}
+                      placeholder="실제로 확인한 내용과 근거를 기록하세요."
+                      value={items[key].evidence}
+                      onChange={(e) =>
+                        setItems((prev) => ({
+                          ...prev,
+                          [key]: { ...prev[key], evidence: e.target.value },
+                        }))
+                      }
+                    />
+                    {items[key].verdict === 'issue' && onQuickFix && (
+                      <button
+                        type="button"
+                        className="click-to-fix-btn"
+                        onClick={() =>
+                          onQuickFix(
+                            `[${labelText}] 위반 사항 수정: ${items[key].evidence || '해당 규칙을 준수하도록 재배치해주세요.'}`,
+                          )
+                        }
+                      >
+                        <Wand2 size={11} /> 이 문제를 AI 수정 지시로 보내기
+                      </button>
+                    )}
+                  </div>
+                </details>
+              );
+            })}
+          </div>
+          <Field label="검수 메모">
+            <textarea
+              rows={2}
+              maxLength={4096}
+              disabled={accepted}
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+            />
+          </Field>
+          <label className="check-line visual-confirm">
+            <input
+              type="checkbox"
+              disabled={accepted}
+              checked={visual}
+              onChange={(e) => setVisual(e.target.checked)}
+            />
+            출력 PDF의 모든 페이지를 직접 확인했습니다.
+          </label>
+          {!accepted && (
+            <button
+              className="btn button full"
+              disabled={busy || Object.values(items).some((i) => !i.evidence.trim())}
+            >
+              검수 기록 저장
+            </button>
+          )}
+        </form>
+      </details>
       {!accepted && (
         <div className="accept-panel">
-          <h3>검토한 결과 채택 (Sign-off Gate)</h3>
+          <h3>검토한 결과 채택</h3>
           <p>선택한 시도 {attempt.number}의 IDML·PDF·PNG를 최종본으로 저장합니다.</p>
           {issues && (
             <>
@@ -1439,7 +1451,8 @@ function Review({
               )
             }
           >
-            <Check size={16} />이 시도 최종 채택
+            <Check size={16} />
+            편집본 채택
           </button>
           {(changed || !saved?.pdf_visually_reviewed) && (
             <small>PDF 확인과 검수 기록 저장이 먼저 필요합니다.</small>
@@ -1522,37 +1535,40 @@ function Revision({
     >
       <div className="copilot-head">
         <Cpu size={17} />
-        <h2>AI 수정 지시 (Co-pilot)</h2>
+        <h2>수정 지시</h2>
         <span>{job.data.attempts.length} / 5회 시도</span>
       </div>
-      <p>특정 회차(Run)를 체크포인트로 삼아 분기(Fork)하거나 자연어로 레이아웃을 수정합니다.</p>
-      <div className="copilot-presets">
-        {quickPresets.map((preset) => (
-          <button
-            key={preset}
-            type="button"
-            className="preset-chip"
-            onClick={() =>
-              setRequest((prev) => (prev.trim() ? `${prev.trim()}\n- ${preset}` : preset))
-            }
-          >
-            + {preset}
-          </button>
-        ))}
-      </div>
-      <div className="revision-fields">
-        <Field label="수정 기준 (체크포인트 분기)">
+      <details className="revision-options">
+        <summary>수정 기준 · 빠른 지시</summary>
+        <p>이전 편집 결과를 선택하거나 수정할 내용을 직접 입력합니다.</p>
+        <div className="copilot-presets">
+          {quickPresets.map((preset) => (
+            <button
+              key={preset}
+              type="button"
+              className="preset-chip"
+              onClick={() =>
+                setRequest((prev) => (prev.trim() ? `${prev.trim()}\n- ${preset}` : preset))
+              }
+            >
+              + {preset}
+            </button>
+          ))}
+        </div>
+        <Field label="수정 기준">
           <select value={base} onChange={(e) => setBase(e.target.value)}>
             <option value="">최초 템플릿에서 다시 시작</option>
             {job.data.attempts
               .filter((a) => a.status === 'succeeded')
               .map((a) => (
                 <option key={a.number} value={a.number}>
-                  시도 {a.number}의 편집 결과 (Run #{a.number} Fork)
+                  시도 {a.number}의 편집 결과
                 </option>
               ))}
           </select>
         </Field>
+      </details>
+      <div className="revision-fields">
         <Field label="변경할 내용">
           <textarea
             required

@@ -1,0 +1,64 @@
+/* Figma v2.1 / Toss Colors. Keep these roles shared by every screen. */
+:root,
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f4f5f8;
+  --surface: #fbfcfd;
+  --surface-subtle: #f2f4f6;
+  --surface-elevated: #e5e8eb;
+  --surface-input: #f2f4f6;
+  --border: #e5e8eb;
+  --border-subtle: #eef0f3;
+  --line-strong: #cbd0d6;
+  --ink: #333d4b;
+  --label: #6b7684;
+  --muted: #8b95a1;
+  --accent: #3182f6;
+  --accent-dark: #2272eb;
+  --accent-light: #2272eb;
+  --accent-subtle: #ebf4ff;
+  --green: #1f9d6f;
+  --green-subtle: #e8faf3;
+  --warning: #e26d00;
+  --warning-subtle: #fff5df;
+  --error: #ef3341;
+  --error-subtle: #ffefef;
+  --on-accent: #fff;
+  --shadow: 0 8px 32px rgb(26 31 41 / 8%);
+  --shadow-hover: 0 4px 16px rgb(26 31 41 / 6%);
+  --scrim: rgb(26 31 41 / 40%);
+  --paper: #fff;
+  --paper-ink: #333d4b;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #101013;
+  --surface: #17171c;
+  --surface-subtle: #2a2b31;
+  --surface-elevated: #3c3c47;
+  --surface-input: #202027;
+  --border: #3c3c47;
+  --border-subtle: #2a2b31;
+  --line-strong: #565661;
+  --ink: #e4e4e5;
+  --label: #c3c3c6;
+  --muted: #7e7e87;
+  --accent: #3182f6;
+  --accent-dark: #2272eb;
+  --accent-light: #4391ff;
+  --accent-subtle: #212b41;
+  --green: #00b67c;
+  --green-subtle: #152e26;
+  --warning: #f29300;
+  --warning-subtle: #362b19;
+  --error: #f5445a;
+  --error-subtle: #3e2429;
+  --shadow: 0 8px 32px rgb(0 0 0 / 24%);
+  --shadow-hover: 0 4px 16px rgb(0 0 0 / 16%);
+  --scrim: rgb(0 0 0 / 64%);
+}
+
+body {
+  color-scheme: inherit;
+}

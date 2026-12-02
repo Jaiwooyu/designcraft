@@ -10,12 +10,14 @@ import {
   LayoutDashboard,
   LoaderCircle,
   Menu,
+  Moon,
   PanelLeftClose,
   PanelLeftOpen,
   Plus,
   RefreshCw,
   Settings2,
   ShieldCheck,
+  Sun,
   X,
 } from 'lucide-react';
 import {
@@ -48,6 +50,7 @@ import {
 import { JobView } from './JobView';
 import { Dashboard } from './Dashboard';
 import { ArticlesView, JobCard, LibraryView, PolicyView } from './views';
+import { useTheme } from './theme';
 
 type View = 'desk' | 'articles' | 'library' | 'policy' | 'history' | 'job';
 type Route = { view: View; id?: string };
@@ -67,7 +70,7 @@ type ModalState =
 const views = [
   ['desk', '편집실', LayoutDashboard],
   ['articles', '원고 보관함', FileText],
-  ['library', '자료·템플릿', FolderOpen],
+  ['library', '자료', FolderOpen],
   ['policy', '편집 규칙', ShieldCheck],
   ['history', '작업 기록', History],
 ] as const;
@@ -94,6 +97,7 @@ function routeFromHash(): Route {
 }
 
 export default function App() {
+  const { theme, toggleTheme } = useTheme();
   const [retry, setRetry] = useState(0);
   const api = useMemo(() => new ApiClient(), [retry]);
   const [caps, setCaps] = useState<Capabilities | null>(null);
@@ -449,13 +453,11 @@ export default function App() {
               <Settings2 size={17} />
               모델 연결 설정
             </button>
-            <div className="sidebar-foot">
-              DesignCraft <span>v0.1</span>
-            </div>
           </div>
         </aside>
         <div className="main-shell">
           <header className="topbar">
+            <span className="mobile-brand">DesignCraft</span>
             <div className="breadcrumbs">
               <button
                 className="icon-button mobile-menu"
@@ -482,6 +484,15 @@ export default function App() {
               <strong>{viewName}</strong>
             </div>
             <div className="topbar-actions">
+              <button
+                type="button"
+                className="icon-button theme-toggle"
+                aria-label={theme === 'light' ? '다크 모드로 전환' : '라이트 모드로 전환'}
+                title={theme === 'light' ? '다크 모드로 전환' : '라이트 모드로 전환'}
+                onClick={toggleTheme}
+              >
+                {theme === 'light' ? <Moon size={18} /> : <Sun size={18} />}
+              </button>
               <button
                 className="connection-status"
                 aria-label={connected ? '서버 연결됨 · 다시 확인' : '서버 미연결 · 다시 확인'}
@@ -611,9 +622,7 @@ export default function App() {
                 <>
                   <div className="page-heading">
                     <div>
-                      <span className="eyebrow">WORK HISTORY</span>
                       <h1>작업 기록</h1>
-                      <p>성공과 실패를 포함한 편집 시도와 최종 채택 기록을 확인합니다.</p>
                     </div>
                   </div>
                   {data['edit-job'].items.length ? (
@@ -718,11 +727,7 @@ export default function App() {
           />
         )}
         {(modal?.type === 'analyze' || modal?.type === 'extract') && project && (
-          <AnalysisDialog
-            {...common}
-            project={project}
-            assets={data.asset.items}
-          />
+          <AnalysisDialog {...common} project={project} assets={data.asset.items} />
         )}
         {modal?.type === 'new-job' && project && (
           <EditWizard

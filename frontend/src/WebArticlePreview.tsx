@@ -85,11 +85,15 @@ export function WebArticlePreview({ job, disabled }: { job: Job; disabled: boole
   return (
     <>
       <button className="btn button" disabled={disabled} onClick={() => setOpen(true)}>
-        <FileText size={16} />
-        웹 기사 미리보기
+        <FileText size={16} />웹 기사 미리보기
       </button>
       {open && (
-        <Modal title="웹 기사 미리보기" close={() => setOpen(false)} wide>
+        <Modal
+          title="웹 기사 미리보기"
+          className="modal-web-preview"
+          close={() => setOpen(false)}
+          wide
+        >
           {article ? (
             <div className="web-article-preview">
               <Field label="최종 지면에 포함된 기사">
@@ -122,7 +126,9 @@ export function WebArticlePreview({ job, disabled }: { job: Job; disabled: boole
                           <input
                             type="checkbox"
                             checked={selected.includes(id)}
-                            disabled={downloading || (selected.length === 4 && !selected.includes(id))}
+                            disabled={
+                              downloading || (selected.length === 4 && !selected.includes(id))
+                            }
                             onChange={() => togglePhoto(id)}
                           />
                           <span>

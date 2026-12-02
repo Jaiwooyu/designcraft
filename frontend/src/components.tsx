@@ -68,6 +68,7 @@ export function Modal({
   close,
   wide = false,
   dirty = false,
+  className = '',
 }: {
   title: string;
   description?: string;
@@ -75,6 +76,7 @@ export function Modal({
   close: () => void;
   wide?: boolean;
   dirty?: boolean;
+  className?: string;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const requestClose = () => {
@@ -105,7 +107,7 @@ export function Modal({
   return (
     <dialog
       ref={ref}
-      className={`modal ${wide ? 'modal-wide' : ''}`}
+      className={`modal ${wide ? 'modal-wide' : ''} ${className}`}
       aria-labelledby="dialog-title"
     >
       <div className="modal-head">

@@ -1,5 +1,9 @@
 # Known gaps
 
+- The Figma v2.1 frontend supports Light/Dark themes and responsive layouts; UI browser checks use
+  synthetic API responses, not live provider calls or proprietary newspaper files. Noto Sans KR
+  uses locally available system fonts, with fallback when absent. Native rendering is unchanged.
+
 - Model settings list account-accessible editing models through fixed provider endpoints. Claude
   effort options use capability metadata when available; OpenAI options use documented model-family
   mappings because its model list omits these capabilities. Unknown families retain provider defaults.

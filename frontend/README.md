@@ -4,6 +4,11 @@
 [React](https://react.dev/learn/typescript)·[Vite](https://vite.dev/guide/)·TypeScript를 사용합니다.
 백엔드는 같은 저장소의 [backend/](../backend/README.md)에 있습니다. 배포는 포함하지 않습니다.
 
+Figma v2.1의 공통 컴포넌트와 반응형 화면 구성을 사용합니다. 토스증권을 참고한 라이트·다크
+색상은 `src/theme.css`, 화면별 배치는 `src/v21.css`에서 관리합니다. 처음에는 시스템 화면 모드를
+따르며, 상단의 해·달 버튼으로 고른 모드는 브라우저에 저장합니다. 색상을 바꾸어도 입력 중인
+원고와 검수 기록은 유지합니다. 글꼴은 설치된 Noto Sans KR와 시스템 대체 글꼴을 사용합니다.
+
 ## 실행
 
 Node.js 22.12 이상과 npm이 필요합니다. 먼저 [웹 실행 안내](../WEB.md)에 따라 백엔드를 실행합니다.
@@ -104,10 +109,15 @@ API 계약 원본은 [backend/docs/openapi.json](../backend/docs/openapi.json) �
 npm --prefix frontend run generate:api
 npm --prefix frontend run check
 npm --prefix frontend test
+npm --prefix frontend run test:ui
 npm --prefix frontend run build
 ```
 
-`check`는 타입 검사, `test`는 브라우저를 띄우지 않는 API 클라이언트 계약 테스트 8개입니다.
+`check`는 타입 검사, `test`는 브라우저를 띄우지 않는 계약·템플릿 테스트입니다.
+`test:ui`는 합성 API 응답으로 두 화면 모드와 320·390·768·1024·1440px의 주요 화면,
+등록 창·광고 설정·모바일 메뉴·검수 조건을 검사합니다. Playwright Chromium 설치가 필요하며,
+기존 Chrome을 쓰려면 `PLAYWRIGHT_CHANNEL=chrome`을 설정합니다. UI 결과는 `../tmp/frontend-ui/`에
+저장하며 실제 사용자 자료와 모델 API를 사용하지 않습니다.
 브라우저에서 원고 등록·광고 3곳/사진 체크리스트·모델 질문·실제 CLI 편집·PDF 생성·수정 실패·
 이전 성공 결과 채택·ZIP 다운로드를 합성 자료로 검증했습니다. 사용자 신문·사진·폰트는 Git에 추가하지 않습니다.
 백엔드 테스트에는 실행 시점 OpenAPI와 프론트가 사용하는 계약의 일치 검사도 포함합니다.

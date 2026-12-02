@@ -49,10 +49,6 @@ export function JobCard({ job, open }: { job: Job; open: () => void }) {
     job.data.attempts.filter((a) => a.status === 'succeeded').at(-1);
   const file = attempt?.files.find((f) => f.name === 'layout.png');
   const { url } = useBlob(file?.download_url);
-  const snapshot = job.data.snapshot as {
-    articles?: unknown[];
-    request?: { photos?: { asset_ids: string[] }[] };
-  };
   return (
     <button className="job-card card" onClick={open}>
       <div className="job-card-top">
@@ -63,39 +59,20 @@ export function JobCard({ job, open }: { job: Job; open: () => void }) {
       </div>
       <div className="job-card-body">
         <div>
-          <span className="card-eyebrow">{identity.issue}호</span>
           <h3>
-            {identity.printed_page}면 <span>{identity.section}</span>
+            {identity.issue}호 / {identity.printed_page}면
           </h3>
-          <p>
-            {snapshot.articles?.length || 0}개 기사 <i />
-            사진 {snapshot.request?.photos?.reduce((n, p) => n + p.asset_ids.length, 0) || 0}장
-          </p>
+          <p>{identity.publication_date || dateLabel(job.updated_at)}</p>
         </div>
         <div className={`page-miniature ${url ? 'has-preview' : ''}`} aria-hidden="true">
-          {url ? (
-            <img src={url} alt="" />
-          ) : (
-            <>
-              <b />
-              <div>
-                <span />
-                <span />
-                <span />
-              </div>
-              <em />
-              <div>
-                <span />
-                <span />
-                <span />
-              </div>
-            </>
-          )}
+          {url ? <img src={url} alt="" /> : <FileText size={28} strokeWidth={1.3} />}
         </div>
       </div>
       <div className="job-card-foot">
-        <span>{dateLabel(job.updated_at)} 수정</span>
-        <span>{job.data.attempts.length}회 시도</span>
+        <span>작업 열기</span>
+        <span className="sr-only">
+          {identity.section} · {job.data.attempts.length}회 시도
+        </span>
       </div>
     </button>
   );
@@ -125,18 +102,15 @@ export function ArticlesView({
     <>
       <div className="page-heading">
         <div>
-          <span className="eyebrow">원고 관리</span>
           <h1>원고 보관함</h1>
-          <p>기사·사진 ZIP을 가져온 뒤 원고와 사진 연결·캡션을 확인합니다.</p>
         </div>
         <div className="heading-actions">
-          <button className="btn button" onClick={create}>
-            <Plus size={17} />
-            직접 입력
-          </button>
-          <button className="btn button primary" onClick={importArticles}>
+          <button className="btn button" onClick={importArticles}>
             <Upload size={17} />
-            기사·사진 ZIP 가져오기
+            기사 ZIP 가져오기
+          </button>
+          <button className="btn button primary" onClick={create}>
+            <Plus size={17} />새 원고 등록
           </button>
         </div>
       </div>
@@ -150,7 +124,7 @@ export function ArticlesView({
             aria-label="원고 검색"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="불러온 원고 제목·기자명 검색"
+            placeholder="원고 검색"
           />
         </label>
       </div>
@@ -249,9 +223,7 @@ export function LibraryView({
     <>
       <div className="page-heading">
         <div>
-          <span className="eyebrow">신문 공통 자료</span>
-          <h1>자료·템플릿</h1>
-          <p>신문 프로젝트의 공통 폰트와 기존 IDML·패키지 ZIP을 보관하고 템플릿을 준비합니다.</p>
+          <h1>자료</h1>
         </div>
         <div className="heading-actions">
           <button className="btn button" onClick={uploadFonts}>
@@ -399,11 +371,8 @@ export function LibraryView({
                             ?.source_name || '직접 등록',
                         )}
                       </p>
-                      <details>
-                        <summary>분석 가이드·광고 ON/OFF</summary>
-                        <p className="preserve-text">
-                          {t.data.guide || '등록된 가이드가 없습니다.'}
-                        </p>
+                      <details open>
+                        <summary>광고 설정</summary>
                         <AdSlotSwitches
                           template={t}
                           values={adDefaults(t)}
@@ -423,6 +392,12 @@ export function LibraryView({
                             )
                           }
                         />
+                        {t.data.guide && (
+                          <details>
+                            <summary>분석 가이드</summary>
+                            <p className="preserve-text">{t.data.guide}</p>
+                          </details>
+                        )}
                       </details>
                     </div>
                     <button
@@ -604,11 +579,7 @@ export function PolicyView({
     <>
       <div className="page-heading">
         <div>
-          <span className="eyebrow">사용자 편집 지침</span>
           <h1>편집 규칙</h1>
-          <p>
-            사용자가 직접 정한 규칙만 적용합니다. 분석 관찰을 전역 규칙으로 자동 등록하지 않습니다.
-          </p>
         </div>
         <span className="policy-origin">
           <ShieldCheck size={16} />
@@ -652,13 +623,10 @@ export function PolicyView({
             <h2>사용자 전역 규칙</h2>
             <span>{lines(text).length}개 규칙</span>
           </div>
-          <p className="hint">
-            한 줄에 규칙 하나씩 직접 작성하세요. 빈 줄과 #으로 시작하는 줄은 제외합니다.
-          </p>
           <textarea
             className="policy-text"
             aria-label="사용자 전역 규칙"
-            rows={15}
+            rows={Math.max(1, Math.min(15, text.split('\n').length))}
             maxLength={262_144}
             value={text}
             onChange={(e) => setText(e.target.value)}
@@ -675,9 +643,6 @@ export function PolicyView({
               예외 추가
             </button>
           </div>
-          <p className="hint">
-            예외가 필요한 면의 실제 면 번호와 사용자가 승인한 내용을 작성합니다.
-          </p>
           {exceptions.map((p, i) => (
             <div className="exception-row" key={i}>
               <Field label="실제 면 번호">
@@ -746,25 +711,30 @@ export function PolicyView({
             </button>
           </div>
         </section>
-        <aside className="policy-explainer">
-          <ShieldCheck size={26} />
-          <h3>규칙과 관찰을 구분합니다.</h3>
-          <p>
-            이곳의 내용은 사용자가 직접 작성한 정책입니다. 원본에서 분석한 서식이나 배치 사례는
-            자료·템플릿에서 확인합니다.
-          </p>
-          <hr />
-          <h4>작업마다 보존</h4>
-          <p>정책을 바꿔도 이미 만든 편집 작업의 스냅샷은 바뀌지 않습니다.</p>
-          <h4>PDF에서 확인</h4>
-          <p>
-            자연어 규칙은 자동 검사만으로 통과 처리하지 않습니다. 검수할 때 근거를 직접 기록하세요.
-          </p>
-          <h4>원본 파일 보존</h4>
-          <p>
-            저장은 프로젝트의 정책 버전을 만듭니다. 서버의 원래 규칙 파일을 자동 수정하지 않습니다.
-          </p>
-        </aside>
+        <details className="policy-help">
+          <summary>편집 규칙 작성 안내</summary>
+          <aside className="policy-explainer">
+            <ShieldCheck size={26} />
+            <h3>규칙과 관찰을 구분합니다.</h3>
+            <p>
+              이곳의 내용은 사용자가 직접 작성한 정책입니다. 원본에서 분석한 서식이나 배치 사례는
+              자료·템플릿에서 확인합니다.
+            </p>
+            <hr />
+            <h4>작업마다 보존</h4>
+            <p>정책을 바꿔도 이미 만든 편집 작업의 스냅샷은 바뀌지 않습니다.</p>
+            <h4>PDF에서 확인</h4>
+            <p>
+              자연어 규칙은 자동 검사만으로 통과 처리하지 않습니다. 검수할 때 근거를 직접
+              기록하세요.
+            </p>
+            <h4>원본 파일 보존</h4>
+            <p>
+              저장은 프로젝트의 정책 버전을 만듭니다. 서버의 원래 규칙 파일을 자동 수정하지
+              않습니다.
+            </p>
+          </aside>
+        </details>
       </form>
     </>
   );
