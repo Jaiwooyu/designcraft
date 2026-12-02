@@ -1,5 +1,15 @@
 # Known gaps
 
+- Web plans now apply native paragraph/character styles and explicit typography/column options,
+  with null overrides retaining named source styles. Unstyled legacy plans retain 11/14pt defaults.
+  Provider context uses selected job fonts and source style/face metadata; revisions receive QA
+  from their selected base attempt. Identical renderer binaries alone do not reproduce the local
+  agent's layout choices: source packages, fonts, user policy and plan must match. Provider-generated
+  plans can now run a bounded PDF image-review/revision loop (default three, maximum five attempts).
+  Reviews use the connected model and remain AI observations, not human acceptance. The loop is
+  limited to eight PDF images, 4096px/4MiB each, 8MiB and 32M pixels total; unsupported vision models,
+  provider failures or these limits preserve the rendered output and stop automatic review.
+
 - Web IDML/package uploads now queue source analysis plus blank templates for all 1–64 pages.
   Publication is atomic within the newspaper project and grouping uses printed page, not issue.
   Unresolved page identity remains unclassified until an explicit page-number override. Source

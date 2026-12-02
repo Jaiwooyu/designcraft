@@ -722,6 +722,8 @@ export function EditWizard({
   const [decisions, setDecisions] = useState<Record<string, Decision>>({});
   const [ads, setAds] = useState<Record<string, string>>({});
   const [confirmed, setConfirmed] = useState(false);
+  const [autoReview, setAutoReview] = useState(true);
+  const [maxAutoAttempts, setMaxAutoAttempts] = useState(3);
   const [error, setError] = useState('');
   const [shared, setShared] = useState<DefaultSource[]>([]);
   const [createdTemplate, setCreatedTemplate] = useState<Template | null>(null);
@@ -857,6 +859,8 @@ export function EditWizard({
           reason: decisions[a.id].reason,
         })),
         font_asset_ids: null,
+        auto_review: autoReview,
+        max_auto_attempts: maxAutoAttempts,
       });
       saved(job);
       close();
@@ -1165,6 +1169,32 @@ export function EditWizard({
               원본과 광고 자리를 직접 확인했습니다.
             </label>
             <p className="hint">공통 자료에 등록한 프로젝트 폰트가 기본 적용됩니다.</p>
+            <label className="check-line">
+              <input
+                type="checkbox"
+                checked={autoReview}
+                onChange={(e) => setAutoReview(e.target.checked)}
+              />
+              AI가 출력 PDF를 보고 배치를 반복 수정합니다.
+            </label>
+            {autoReview && (
+              <Field label="최대 편집 시도">
+                <select
+                  value={maxAutoAttempts}
+                  onChange={(e) => setMaxAutoAttempts(Number(e.target.value))}
+                >
+                  {[1, 2, 3, 4, 5].map((value) => (
+                    <option key={value} value={value}>
+                      {value}회
+                    </option>
+                  ))}
+                </select>
+              </Field>
+            )}
+            <p className="hint">
+              AI 자동 배치에 적용되며 연결된 모델 API를 추가로 사용합니다. 각 시도의 PDF와 수정
+              근거를 보존합니다.
+            </p>
             <div className="info-box">
               현재 원고·템플릿·사용자 정책은 작업 스냅샷으로 보존됩니다. 이후 원고를 고쳐도 이
               작업의 원문은 바뀌지 않습니다.

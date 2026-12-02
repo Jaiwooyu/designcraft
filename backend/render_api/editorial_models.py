@@ -175,12 +175,60 @@ class EditInput(Input):
     photos: list[PhotoDecision] = Field(min_length=1, max_length=64)
     # Omitted/null uses all project fonts. An explicit list overrides that default.
     font_asset_ids: list[ID] | None = Field(default=None, max_length=128)
+    auto_review: bool = True
+    max_auto_attempts: int = Field(default=3, ge=1, le=5)
 
 
 class Style(Input):
-    size: float = Field(default=11, ge=4, le=144)
-    leading: float = Field(default=14, ge=4, le=200)
+    # Null preserves the selected source style. Unstyled legacy plans retain 11/14 pt.
+    paragraph_style: Text | None = None
+    character_style: Text | None = None
+    size: float | None = Field(default=None, ge=4, le=144)
+    leading: float | None = Field(default=None, ge=4, le=200)
     font_family: str | None = Field(default=None, min_length=1, max_length=128)
+    font_style: str | None = Field(default=None, min_length=1, max_length=128)
+    tracking: float | None = Field(default=None, ge=-1000, le=1000)
+    alignment: (
+        Literal[
+            "left",
+            "center",
+            "right",
+            "leftJustified",
+            "centerJustified",
+            "rightJustified",
+            "fullyJustified",
+            "towardsSpine",
+            "awayFromSpine",
+        ]
+        | None
+    ) = None
+    first_line_indent: float | None = Field(default=None, ge=-15552, le=15552)
+    left_indent: float | None = Field(default=None, ge=0, le=15552)
+    right_indent: float | None = Field(default=None, ge=0, le=15552)
+    space_before: float | None = Field(default=None, ge=0, le=15552)
+    space_after: float | None = Field(default=None, ge=0, le=15552)
+    korean_char_breaks: bool | None = None
+    word_space_min: float | None = Field(default=None, ge=0, le=10)
+    word_space_desired: float | None = Field(default=None, ge=0, le=10)
+    word_space_max: float | None = Field(default=None, ge=0, le=10)
+
+    @model_validator(mode="after")
+    def spacing_order(self):
+        spacing = [self.word_space_min, self.word_space_desired, self.word_space_max]
+        selected = [value for value in spacing if value is not None]
+        if selected != sorted(selected):
+            raise ValueError("Word spacing must satisfy min <= desired <= max")
+        return self
+
+
+class TextFrameOptions(Input):
+    columns: int = Field(default=1, ge=1, le=40)
+    gutter: float = Field(default=0, ge=0, le=15552)
+    inset: float = Field(default=0, ge=0, le=15552)
+    first_baseline: Literal["ascent", "capHeight", "leading", "xHeight", "emboxHeight", "fixed"] = (
+        "ascent"
+    )
+    balance_columns: bool = False
 
 
 class TextPlacement(Input):
@@ -189,6 +237,7 @@ class TextPlacement(Input):
     photo_asset_id: ID | None = None
     frames: list[Rect] = Field(min_length=1, max_length=40)
     style: Style = Field(default_factory=Style)
+    frame_options: TextFrameOptions = Field(default_factory=TextFrameOptions)
 
 
 class PhotoPlacement(Input):
@@ -202,6 +251,7 @@ class IdentityPlacement(Input):
     field: Literal["issue", "printed_page", "section", "publication_date"]
     rect: Rect
     style: Style = Field(default_factory=Style)
+    frame_options: TextFrameOptions = Field(default_factory=TextFrameOptions)
 
 
 class Separator(Input):
@@ -343,6 +393,8 @@ class AttemptData(Output):
     error: str | None = None
     qa: dict[str, Any] | None = None
     review: ReviewInput | None = None
+    origin: str | None = None
+    visual_review: dict[str, Any] | None = None
 
 
 class EditJobData(Output):
@@ -366,6 +418,7 @@ class EditJobData(Output):
     error: str | None
     pending_questions: list[Question] = Field(default_factory=list)
     clarifications: list[dict[str, Any]] = Field(default_factory=list)
+    auto_review: dict[str, Any] | None = None
 
 
 class AnalysisData(Output):

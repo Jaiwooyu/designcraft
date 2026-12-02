@@ -9,11 +9,13 @@ from .editorial_models import Plan
 from .model_provider import ProviderError
 
 
-def provider_context(service, resource):
+def provider_context(service, resource, *, attempt=None):
     data = resource["data"]
     snapshot = data["snapshot"]
     template = snapshot["template"]["data"]
-    base = data.get("base_attempt")
+    base = attempt if attempt is not None else data.get("base_attempt")
+    if base is not None and (not isinstance(base, int) or not 1 <= base <= len(data["attempts"])):
+        raise ProviderError("검토할 편집 시도를 찾을 수 없습니다.")
     source = (
         service.work_path(resource, base) / "layout.idml"
         if base
@@ -25,12 +27,16 @@ def provider_context(service, resource):
         replace(service.settings, timeout_seconds=min(service.settings.timeout_seconds, 20))
     )
     try:
-        document = engine.inspect(source, work, threading.Event(), [])
+        cancel, records = threading.Event(), []
+        if snapshot.get("fonts"):
+            engine = engine.with_fonts(snapshot["fonts"], service.asset_path, work)
+        document = engine.inspect(source, work, cancel, records)
+        typography = engine.typography(source, work, cancel, records)
         pages = [(spread, page) for spread in document["spreads"] for page in spread["pages"]]
         spread, page = pages[template["page_index"]]
     except (OSError, ValueError, RuntimeError, KeyError, IndexError, TypeError) as error:
         raise ProviderError(
-            "템플릿의 지면 크기를 읽지 못했습니다. 템플릿과 편집 서버를 확인해주세요."
+            "템플릿의 지면·서식·폰트를 읽지 못했습니다. 템플릿과 편집 서버를 확인해주세요."
         ) from error
     names = set(template["replaceable_names"]) if not base else set()
     for slot, objects in template.get("ad_slot_names", {}).items():
@@ -39,14 +45,25 @@ def provider_context(service, resource):
     # Only geometry and explicit removability cross the provider boundary. Contents of
     # fixed/advertising stories, local filenames and native command records stay local.
     items = []
-    for item in spread["items"]:
+    pending = list(spread["items"])
+    while pending:
+        item = pending.pop()
+        pending.extend(item.get("children", []))
+        if len(items) + len(pending) > 50000:
+            raise ProviderError("템플릿의 항목 수가 모델 입력 한도를 초과했습니다.")
         name = item.get("name", "")
         items.append(
             {
-                **{key: item[key] for key in ("bounds", "kind", "locked") if key in item},
+                **{
+                    key: item[key]
+                    for key in ("id", "story", "bounds", "kind", "locked", "textFrame")
+                    if key in item
+                },
                 "replaceable": name in names or name.startswith(f"editorial-api:{resource['id']}:"),
             }
         )
+    previous = data["attempts"][base - 1] if base else None
+    qa = (previous or {}).get("qa") or {}
     return {
         "job": {"id": resource["id"], "version": resource["version"]},
         "request": snapshot["request"],
@@ -64,9 +81,22 @@ def provider_context(service, resource):
             "objects": items,
             "bounds_format": "[left, top, right, bottom] in spread points",
         },
+        "typography": typography,
         "policy": snapshot["policy"],
         "clarifications": data.get("clarifications", []),
         "revision_requests": data.get("revision_requests", []),
-        "previous_plan": data["attempts"][-1]["plan"] if data["attempts"] else None,
+        "previous_plan": previous["plan"] if previous else None,
+        "render_feedback": {
+            key: qa[key]
+            for key in (
+                "overset_stories",
+                "missing_font_families",
+                "source_text_preserved",
+                "export_reopened",
+                "editorial_quality",
+                "font_faces",
+            )
+            if key in qa
+        },
         "plan_schema": Plan.model_json_schema(),
     }

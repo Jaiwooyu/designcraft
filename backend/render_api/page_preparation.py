@@ -192,6 +192,12 @@ def prepare(engine, snapshot, asset_path, work, cancel, records):
             raise ValueError("한 면의 편집 프레임은 최대 512개까지 지원합니다.")
         if renames:
             engine.cli(renames, target, target, directory, cancel, records)
+        prepared = engine.inspect(target, directory, cancel, records)
+        prepared_pages = [page for spread in prepared["spreads"] for page in spread["pages"]]
+        if len(prepared_pages) != 1:
+            raise ValueError("추출한 템플릿이 단일 지면이 아닙니다.")
+        template_bounds = prepared_pages[0]["bounds"]
+        profile["observations"]["template_page_origin"] = template_bounds[:2]
         write_json(directory / "bindings.json", {k: v for k, v in bindings.items() if k != "path"})
         guide = f"{number}면" if number else f"면 번호 확인 필요 · 내부 {index + 1}페이지"
         guide += f" 원본 관찰: {page['bounds']}. 단 수 {page.get('columns', '미측정')}. "
@@ -200,7 +206,7 @@ def prepare(engine, snapshot, asset_path, work, cancel, records):
             {
                 "printed_page": number,
                 "source_page_index": index,
-                "ad_slots": ad_slots(profile["observations"]["advertising"], page["bounds"]),
+                "ad_slots": ad_slots(profile["observations"]["advertising"], template_bounds),
                 "entry": target.relative_to(work).as_posix(),
                 "replaceable_names": names,
                 "guide": guide,

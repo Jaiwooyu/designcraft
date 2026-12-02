@@ -3511,6 +3511,29 @@
                 "type": "null"
               }
             ]
+          },
+          "origin": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Origin"
+          },
+          "visual_review": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Visual Review"
           }
         },
         "additionalProperties": true,
@@ -3731,6 +3754,18 @@
               }
             ],
             "title": "Font Asset Ids"
+          },
+          "auto_review": {
+            "type": "boolean",
+            "title": "Auto Review",
+            "default": true
+          },
+          "max_auto_attempts": {
+            "type": "integer",
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Max Auto Attempts",
+            "default": 3
           }
         },
         "additionalProperties": false,
@@ -3837,6 +3872,18 @@
             },
             "type": "array",
             "title": "Clarifications"
+          },
+          "auto_review": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Auto Review"
           }
         },
         "additionalProperties": true,
@@ -3940,6 +3987,9 @@
           },
           "style": {
             "$ref": "#/components/schemas/Style"
+          },
+          "frame_options": {
+            "$ref": "#/components/schemas/TextFrameOptions"
           }
         },
         "additionalProperties": false,
@@ -5151,19 +5201,55 @@
       },
       "Style": {
         "properties": {
+          "paragraph_style": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4096
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paragraph Style"
+          },
+          "character_style": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4096
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Character Style"
+          },
           "size": {
-            "type": "number",
-            "maximum": 144.0,
-            "minimum": 4.0,
-            "title": "Size",
-            "default": 11
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 144.0,
+                "minimum": 4.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Size"
           },
           "leading": {
-            "type": "number",
-            "maximum": 200.0,
-            "minimum": 4.0,
-            "title": "Leading",
-            "default": 14
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 200.0,
+                "minimum": 4.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Leading"
           },
           "font_family": {
             "anyOf": [
@@ -5177,6 +5263,169 @@
               }
             ],
             "title": "Font Family"
+          },
+          "font_style": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 128,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Font Style"
+          },
+          "tracking": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000.0,
+                "minimum": -1000.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tracking"
+          },
+          "alignment": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "left",
+                  "center",
+                  "right",
+                  "leftJustified",
+                  "centerJustified",
+                  "rightJustified",
+                  "fullyJustified",
+                  "towardsSpine",
+                  "awayFromSpine"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alignment"
+          },
+          "first_line_indent": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 15552.0,
+                "minimum": -15552.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Line Indent"
+          },
+          "left_indent": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 15552.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Left Indent"
+          },
+          "right_indent": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 15552.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Right Indent"
+          },
+          "space_before": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 15552.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Space Before"
+          },
+          "space_after": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 15552.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Space After"
+          },
+          "korean_char_breaks": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Korean Char Breaks"
+          },
+          "word_space_min": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 10.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Word Space Min"
+          },
+          "word_space_desired": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 10.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Word Space Desired"
+          },
+          "word_space_max": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 10.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Word Space Max"
           }
         },
         "additionalProperties": false,
@@ -5314,6 +5563,52 @@
         ],
         "title": "TemplateInput"
       },
+      "TextFrameOptions": {
+        "properties": {
+          "columns": {
+            "type": "integer",
+            "maximum": 40.0,
+            "minimum": 1.0,
+            "title": "Columns",
+            "default": 1
+          },
+          "gutter": {
+            "type": "number",
+            "maximum": 15552.0,
+            "minimum": 0.0,
+            "title": "Gutter",
+            "default": 0
+          },
+          "inset": {
+            "type": "number",
+            "maximum": 15552.0,
+            "minimum": 0.0,
+            "title": "Inset",
+            "default": 0
+          },
+          "first_baseline": {
+            "type": "string",
+            "enum": [
+              "ascent",
+              "capHeight",
+              "leading",
+              "xHeight",
+              "emboxHeight",
+              "fixed"
+            ],
+            "title": "First Baseline",
+            "default": "ascent"
+          },
+          "balance_columns": {
+            "type": "boolean",
+            "title": "Balance Columns",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "TextFrameOptions"
+      },
       "TextPlacement": {
         "properties": {
           "article_id": {
@@ -5355,6 +5650,9 @@
           },
           "style": {
             "$ref": "#/components/schemas/Style"
+          },
+          "frame_options": {
+            "$ref": "#/components/schemas/TextFrameOptions"
           }
         },
         "additionalProperties": false,

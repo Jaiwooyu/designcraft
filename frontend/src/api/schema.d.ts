@@ -1031,6 +1031,12 @@ export interface components {
                 [key: string]: unknown;
             } | null;
             review?: components["schemas"]["ReviewInput"] | null;
+            /** Origin */
+            origin?: string | null;
+            /** Visual Review */
+            visual_review?: {
+                [key: string]: unknown;
+            } | null;
         } & {
             [key: string]: unknown;
         };
@@ -1117,6 +1123,16 @@ export interface components {
             photos: components["schemas"]["PhotoDecision"][];
             /** Font Asset Ids */
             font_asset_ids?: string[] | null;
+            /**
+             * Auto Review
+             * @default true
+             */
+            auto_review: boolean;
+            /**
+             * Max Auto Attempts
+             * @default 3
+             */
+            max_auto_attempts: number;
         };
         /** EditJobData */
         EditJobData: {
@@ -1150,6 +1166,10 @@ export interface components {
             clarifications?: {
                 [key: string]: unknown;
             }[];
+            /** Auto Review */
+            auto_review?: {
+                [key: string]: unknown;
+            } | null;
         } & {
             [key: string]: unknown;
         };
@@ -1191,6 +1211,7 @@ export interface components {
             field: "issue" | "printed_page" | "section" | "publication_date";
             rect: components["schemas"]["Rect"];
             style?: components["schemas"]["Style"];
+            frame_options?: components["schemas"]["TextFrameOptions"];
         };
         /** ImportedArticle */
         ImportedArticle: {
@@ -1645,18 +1666,40 @@ export interface components {
         };
         /** Style */
         Style: {
-            /**
-             * Size
-             * @default 11
-             */
-            size: number;
-            /**
-             * Leading
-             * @default 14
-             */
-            leading: number;
+            /** Paragraph Style */
+            paragraph_style?: string | null;
+            /** Character Style */
+            character_style?: string | null;
+            /** Size */
+            size?: number | null;
+            /** Leading */
+            leading?: number | null;
             /** Font Family */
             font_family?: string | null;
+            /** Font Style */
+            font_style?: string | null;
+            /** Tracking */
+            tracking?: number | null;
+            /** Alignment */
+            alignment?: ("left" | "center" | "right" | "leftJustified" | "centerJustified" | "rightJustified" | "fullyJustified" | "towardsSpine" | "awayFromSpine") | null;
+            /** First Line Indent */
+            first_line_indent?: number | null;
+            /** Left Indent */
+            left_indent?: number | null;
+            /** Right Indent */
+            right_indent?: number | null;
+            /** Space Before */
+            space_before?: number | null;
+            /** Space After */
+            space_after?: number | null;
+            /** Korean Char Breaks */
+            korean_char_breaks?: boolean | null;
+            /** Word Space Min */
+            word_space_min?: number | null;
+            /** Word Space Desired */
+            word_space_desired?: number | null;
+            /** Word Space Max */
+            word_space_max?: number | null;
         };
         /** TemplateExtraction */
         TemplateExtraction: {
@@ -1712,6 +1755,35 @@ export interface components {
                 [key: string]: string[];
             };
         };
+        /** TextFrameOptions */
+        TextFrameOptions: {
+            /**
+             * Columns
+             * @default 1
+             */
+            columns: number;
+            /**
+             * Gutter
+             * @default 0
+             */
+            gutter: number;
+            /**
+             * Inset
+             * @default 0
+             */
+            inset: number;
+            /**
+             * First Baseline
+             * @default ascent
+             * @enum {string}
+             */
+            first_baseline: "ascent" | "capHeight" | "leading" | "xHeight" | "emboxHeight" | "fixed";
+            /**
+             * Balance Columns
+             * @default false
+             */
+            balance_columns: boolean;
+        };
         /** TextPlacement */
         TextPlacement: {
             /**
@@ -1729,6 +1801,7 @@ export interface components {
             /** Frames */
             frames: components["schemas"]["Rect"][];
             style?: components["schemas"]["Style"];
+            frame_options?: components["schemas"]["TextFrameOptions"];
         };
         /** ValidationError */
         ValidationError: {

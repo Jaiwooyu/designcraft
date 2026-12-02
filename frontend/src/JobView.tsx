@@ -252,6 +252,32 @@ export function JobView({
 
   const selectedQa = (selected?.qa || {}) as QA;
   const comparedQa = (compared?.qa || {}) as QA;
+  const automatic = job.data.auto_review as {
+    status?: string;
+    attempt?: number;
+    error?: string;
+  } | null;
+  const automaticLabels: Record<string, string> = {
+    reviewing: 'PDF를 보고 있습니다',
+    revising: '배치를 수정하고 있습니다',
+    rendering: '수정한 지면을 렌더링하고 있습니다',
+    complete: 'AI PDF 검토 완료',
+    limit_reached: '자동 수정 한도에 도달했습니다',
+    failed: '자동 검토가 중단됐습니다',
+    awaiting_input: '자동 수정에 필요한 답변을 기다립니다',
+    cancelled: '자동 검토가 취소됐습니다',
+  };
+  const visualReview = selected?.visual_review as {
+    summary?: string;
+    findings?: {
+      category: string;
+      severity: string;
+      page: number;
+      evidence: string;
+      instruction: string;
+    }[];
+    limitations?: string[];
+  } | null;
 
   return (
     <div className="job-view studio-workbench">
@@ -274,13 +300,21 @@ export function JobView({
           </div>
           <div className="heading-actions">
             <Badge status={job.data.status} />
+            {automatic?.status && (
+              <span className="status-chip info" role="status">
+                {automatic.attempt}차 · {automaticLabels[automatic.status] || automatic.status}
+              </span>
+            )}
             {accepted && <WebArticlePreview job={job} disabled={busy} />}
             {['awaiting_plan', 'awaiting_input', 'queued', 'running'].includes(job.data.status) && (
               <button
                 className="btn button"
                 disabled={busy}
                 onClick={() =>
-                  void run(() => api.send(`/api/resources/${job.id}/cancel`), '취소를 요청했습니다.')
+                  void run(
+                    () => api.send(`/api/resources/${job.id}/cancel`),
+                    '취소를 요청했습니다.',
+                  )
                 }
               >
                 <Square size={14} />
@@ -310,7 +344,12 @@ export function JobView({
         {/* 4-Step End-to-End Pipeline Pill Bar */}
         <ol className="studio-pipeline" aria-label="지면 조판 파이프라인 단계">
           {[
-            { step: 1, key: 'Assemble', label: '재료 구성', sub: `기사 ${snapshotArticles.length}건 고정` },
+            {
+              step: 1,
+              key: 'Assemble',
+              label: '재료 구성',
+              sub: `기사 ${snapshotArticles.length}건 고정`,
+            },
             {
               step: 2,
               key: 'Compose',
@@ -331,7 +370,11 @@ export function JobView({
             },
           ].map((item) => {
             const state =
-              item.step < pipelineStep ? 'done' : item.step === pipelineStep ? 'current' : 'upcoming';
+              item.step < pipelineStep
+                ? 'done'
+                : item.step === pipelineStep
+                  ? 'current'
+                  : 'upcoming';
             return (
               <li key={item.key} className={`pipeline-step ${state}`}>
                 <span className="pipeline-step-num">
@@ -400,128 +443,128 @@ export function JobView({
               <span>스냅샷</span>
             </div>
 
-          <div className="binder-body">
-            {/* Article Pool Section */}
-            <div className="binder-section">
-              <div className="binder-section-head">
-                <span>원고 풀</span>
-                <span className="count-badge">{snapshotArticles.length}</span>
-              </div>
-              {snapshotArticles.length > 0 ? (
-                <ul className="binder-list">
-                  {snapshotArticles.map((article, idx) => {
-                    const photoDecision = identity.photos?.find(
-                      (p) => p.article_id.replaceAll('-', '') === article.id.replaceAll('-', ''),
-                    );
-                    const usedPhotoCount =
-                      photoDecision?.decision === 'use'
-                        ? photoDecision.asset_ids?.length || 0
-                        : 0;
-                    const roleLabel =
-                      article.data.importance === 'lead'
-                        ? '톱기사'
-                        : article.data.importance === 'brief'
-                          ? '단신'
-                          : '기사';
-                    return (
-                      <li key={article.id} className="binder-card">
-                        <div className="binder-card-top">
-                          <span className={`binder-tag ${article.data.importance || 'normal'}`}>
-                            {roleLabel} #{idx + 1}
-                          </span>
-                          <span className="stat-mono">
-                            {article.data.body.length.toLocaleString()}자
-                          </span>
-                        </div>
-                        <strong className="binder-card-title">{article.data.title}</strong>
-                        <div className="binder-card-meta">
-                          <span>{article.data.reporter || '기자 미상'}</span>
-                          <span>
-                            {usedPhotoCount > 0 ? (
-                              <>
-                                <Image size={11} /> 사진 {usedPhotoCount}장
-                              </>
-                            ) : (
-                              '사진 생략'
-                            )}
-                          </span>
-                        </div>
-                        {!accepted && attempts.length > 0 && (
-                          <button
-                            type="button"
-                            className="binder-quick-action"
-                            onClick={() =>
-                              handleClickToFix(
-                                `"${article.data.title}" 기사의 분량·단 배치를 조정해주세요: `,
-                              )
-                            }
-                          >
-                            <Wand2 size={11} />이 기사 수정 지시
-                          </button>
-                        )}
-                      </li>
-                    );
-                  })}
-                </ul>
-              ) : (
-                <p className="binder-empty">배정된 원고 정보가 없습니다.</p>
-              )}
-            </div>
-
-            {/* Ad Slots Section */}
-            <div className="binder-section">
-              <div className="binder-section-head">
-                <span>광고 슬롯</span>
-                <span className="count-badge">{Object.keys(adSlots).length}</span>
-              </div>
-              {Object.keys(adSlots).length > 0 ? (
-                <ul className="binder-list">
-                  {Object.entries(adSlots).map(([slotKey, rect]) => {
-                    const hasAd = identity.ads?.[slotKey];
-                    return (
-                      <li key={slotKey} className="binder-slot-row">
-                        <div>
-                          <strong>{slotKey}</strong>
-                          <small className="stat-mono">
-                            {Math.round(rect.width)}×{Math.round(rect.height)}pt
-                          </small>
-                        </div>
-                        <span className={`status-chip ${hasAd ? 'info' : 'muted'}`}>
-                          {hasAd ? '광고 확정' : '기사 확장'}
-                        </span>
-                      </li>
-                    );
-                  })}
-                </ul>
-              ) : (
-                <p className="binder-empty">광고 슬롯 없음 (전면 기사 지면)</p>
-              )}
-            </div>
-
-            {/* Style / Policy / Instructions Section */}
-            <div className="binder-section">
-              <div className="binder-section-head">
-                <span>스타일 & 정책</span>
-                <span className="count-badge">{policyRules.length + pageExceptions.length}</span>
-              </div>
-              <div className="binder-policy-box">
-                <div className="binder-policy-row">
-                  <BookOpen size={13} />
-                  <span>템플릿: {templateData?.name || '기본 템플릿'}</span>
+            <div className="binder-body">
+              {/* Article Pool Section */}
+              <div className="binder-section">
+                <div className="binder-section-head">
+                  <span>원고 풀</span>
+                  <span className="count-badge">{snapshotArticles.length}</span>
                 </div>
-                <div className="binder-policy-row">
-                  <ShieldCheck size={13} />
-                  <span>
-                    전역 규칙 {policyRules.length}건 · {identity.printed_page}면 예외{' '}
-                    {pageExceptions.length}건
-                  </span>
-                </div>
-                {identity.instructions && (
-                  <p className="binder-instruction-note">“{identity.instructions}”</p>
+                {snapshotArticles.length > 0 ? (
+                  <ul className="binder-list">
+                    {snapshotArticles.map((article, idx) => {
+                      const photoDecision = identity.photos?.find(
+                        (p) => p.article_id.replaceAll('-', '') === article.id.replaceAll('-', ''),
+                      );
+                      const usedPhotoCount =
+                        photoDecision?.decision === 'use'
+                          ? photoDecision.asset_ids?.length || 0
+                          : 0;
+                      const roleLabel =
+                        article.data.importance === 'lead'
+                          ? '톱기사'
+                          : article.data.importance === 'brief'
+                            ? '단신'
+                            : '기사';
+                      return (
+                        <li key={article.id} className="binder-card">
+                          <div className="binder-card-top">
+                            <span className={`binder-tag ${article.data.importance || 'normal'}`}>
+                              {roleLabel} #{idx + 1}
+                            </span>
+                            <span className="stat-mono">
+                              {article.data.body.length.toLocaleString()}자
+                            </span>
+                          </div>
+                          <strong className="binder-card-title">{article.data.title}</strong>
+                          <div className="binder-card-meta">
+                            <span>{article.data.reporter || '기자 미상'}</span>
+                            <span>
+                              {usedPhotoCount > 0 ? (
+                                <>
+                                  <Image size={11} /> 사진 {usedPhotoCount}장
+                                </>
+                              ) : (
+                                '사진 생략'
+                              )}
+                            </span>
+                          </div>
+                          {!accepted && attempts.length > 0 && (
+                            <button
+                              type="button"
+                              className="binder-quick-action"
+                              onClick={() =>
+                                handleClickToFix(
+                                  `"${article.data.title}" 기사의 분량·단 배치를 조정해주세요: `,
+                                )
+                              }
+                            >
+                              <Wand2 size={11} />이 기사 수정 지시
+                            </button>
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                ) : (
+                  <p className="binder-empty">배정된 원고 정보가 없습니다.</p>
                 )}
               </div>
+
+              {/* Ad Slots Section */}
+              <div className="binder-section">
+                <div className="binder-section-head">
+                  <span>광고 슬롯</span>
+                  <span className="count-badge">{Object.keys(adSlots).length}</span>
+                </div>
+                {Object.keys(adSlots).length > 0 ? (
+                  <ul className="binder-list">
+                    {Object.entries(adSlots).map(([slotKey, rect]) => {
+                      const hasAd = identity.ads?.[slotKey];
+                      return (
+                        <li key={slotKey} className="binder-slot-row">
+                          <div>
+                            <strong>{slotKey}</strong>
+                            <small className="stat-mono">
+                              {Math.round(rect.width)}×{Math.round(rect.height)}pt
+                            </small>
+                          </div>
+                          <span className={`status-chip ${hasAd ? 'info' : 'muted'}`}>
+                            {hasAd ? '광고 확정' : '기사 확장'}
+                          </span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                ) : (
+                  <p className="binder-empty">광고 슬롯 없음 (전면 기사 지면)</p>
+                )}
+              </div>
+
+              {/* Style / Policy / Instructions Section */}
+              <div className="binder-section">
+                <div className="binder-section-head">
+                  <span>스타일 & 정책</span>
+                  <span className="count-badge">{policyRules.length + pageExceptions.length}</span>
+                </div>
+                <div className="binder-policy-box">
+                  <div className="binder-policy-row">
+                    <BookOpen size={13} />
+                    <span>템플릿: {templateData?.name || '기본 템플릿'}</span>
+                  </div>
+                  <div className="binder-policy-row">
+                    <ShieldCheck size={13} />
+                    <span>
+                      전역 규칙 {policyRules.length}건 · {identity.printed_page}면 예외{' '}
+                      {pageExceptions.length}건
+                    </span>
+                  </div>
+                  {identity.instructions && (
+                    <p className="binder-instruction-note">“{identity.instructions}”</p>
+                  )}
+                </div>
+              </div>
             </div>
-          </div>
           </aside>
         )}
 
@@ -547,6 +590,37 @@ export function JobView({
             </div>
           )}
 
+          {automatic?.error && (
+            <div className="info-box" role="alert">
+              {automatic.error} 생성된 PDF는 아래에서 확인할 수 있습니다.
+            </div>
+          )}
+          {visualReview && (
+            <details className="info-box">
+              <summary>시도 {selected?.number} · AI PDF 검토 근거</summary>
+              <p>{visualReview.summary}</p>
+              {visualReview.findings?.map((finding, index) => (
+                <div key={index}>
+                  <strong>
+                    PDF {finding.page}쪽 ·{' '}
+                    {finding.severity === 'blocking'
+                      ? '수정 필요'
+                      : finding.severity === 'issue'
+                        ? '문제 발견'
+                        : '개선 제안'}
+                  </strong>
+                  <p>{finding.evidence}</p>
+                  <p>{finding.instruction}</p>
+                </div>
+              ))}
+              {visualReview.limitations?.map((value, index) => (
+                <p key={index}>{value}</p>
+              ))}
+              <p className="hint">
+                모델의 시각 검토 기록입니다. 최종 PDF 확인과 채택은 직접 진행해주세요.
+              </p>
+            </details>
+          )}
           <div className="preview-toolbar">
             <div className="toolbar-group">
               <button
@@ -929,12 +1003,7 @@ function PlanPanel({
           <button
             className="btn button primary"
             disabled={busy}
-            onClick={() =>
-              void run(
-                () => api.requestPlan(job.id),
-                '배치 계획을 요청했습니다.',
-              )
-            }
+            onClick={() => void run(() => api.requestPlan(job.id), '배치 계획을 요청했습니다.')}
           >
             <Play size={15} />
             자동 편집 시작

@@ -152,6 +152,15 @@ def test_connected_request_uses_geometry_without_private_paths(api, monkeypatch)
     monkeypatch.setattr(ProviderPlanner, "check", lambda self: None)
     monkeypatch.setattr(
         NativeEngine,
+        "typography",
+        lambda *args: {
+            "paragraph_styles": ["Source body"],
+            "character_styles": ["Source title"],
+            "fonts": [{"family": "Source Serif", "style": "Bold", "missing": False}],
+        },
+    )
+    monkeypatch.setattr(
+        NativeEngine,
         "inspect",
         lambda *args: {
             "spreads": [
@@ -189,6 +198,8 @@ def test_connected_request_uses_geometry_without_private_paths(api, monkeypatch)
         context = captured[0]
         assert context["geometry"]["page_bounds"] == [0, 0, 612, 792]
         assert context["geometry"]["objects"][0]["replaceable"]
+        assert context["typography"]["paragraph_styles"] == ["Source body"]
+        assert context["typography"]["fonts"][0]["style"] == "Bold"
         assert context["articles"][0]["body"] == ctx["article_data"]["body"]
         encoded = json.dumps(context)
         for secret in (

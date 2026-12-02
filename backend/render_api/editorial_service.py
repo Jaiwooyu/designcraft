@@ -238,7 +238,7 @@ class EditorialService:
         if len({p.field for p in plan.identity}) != len(plan.identity):
             raise HTTPException(422, "Duplicate publication identity placement")
 
-    def submit_plan(self, db, resource, plan):
+    def submit_plan(self, db, resource, plan, *, origin="manual"):
         data = resource["data"]
         if data["status"] != "awaiting_plan" or len(data["attempts"]) >= 5:
             raise HTTPException(
@@ -255,9 +255,17 @@ class EditorialService:
                 "files": [],
                 "error": None,
                 "review": None,
+                "origin": origin,
             }
         )
         data["status"] = "queued"
+        data["auto_review"] = (
+            {"status": "rendering", "attempt": len(data["attempts"])}
+            if origin == "provider"
+            and data["snapshot"]["request"].get("auto_review", True)
+            and callable(getattr(self.planner, "review", None))
+            else None
+        )
         result = self.store.update(db, resource, data, plan.expected_version, "plan_submitted")
         return result
 
@@ -373,10 +381,16 @@ class EditorialService:
                 "# Execution record\n\n"
                 + json.dumps(records, ensure_ascii=False, indent=2)
                 + f"\n\nResult: {error or 'succeeded'}\n"
-                + "PDF visual review: not performed by worker.\n",
+                + "Human PDF approval: not performed by worker. AI observations are recorded separately.\n",
                 encoding="utf-8",
             )
         status = "cancelled" if cancel.is_set() else "failed" if error else "succeeded"
+        automatic = bool(
+            attempt
+            and attempt.get("origin") == "provider"
+            and data["snapshot"]["request"].get("auto_review", True)
+            and callable(getattr(self.planner, "review", None))
+        )
         staged = []
         try:
             files = self.manifest(resource, work)
@@ -387,12 +401,26 @@ class EditorialService:
                     status = "cancelled"
                 if status == "succeeded" and data["snapshot"].get("prepare_pages"):
                     result = publish(self, db, current, result, staged)
-                data.update(status=status, error=error)
+                data.update(
+                    status="running" if automatic and status == "succeeded" else status, error=error
+                )
                 if attempt:
                     data["attempts"][-1].update(status=status, error=error, qa=result, files=files)
+                    if automatic and status == "succeeded":
+                        data["auto_review"] = {"status": "reviewing", "attempt": attempt["number"]}
+                    elif automatic:
+                        data["auto_review"] = {
+                            "status": "cancelled" if status == "cancelled" else "failed",
+                            "attempt": attempt["number"],
+                            "error": error,
+                        }
                 else:
                     data.update(result=result, files=files)
                 self.store.update(db, current, data, event=status)
+            if automatic and status == "succeeded":
+                from .iterative_editing import review_and_revise
+
+                review_and_revise(self, resource["id"], cancel)
         except Exception as exception:
             for directory in staged:
                 if directory.parent == self.store.path("assets"):
@@ -469,6 +497,7 @@ class EditorialService:
                     "qa.json",
                     "preflight.json",
                     "log.md",
+                    "visual-review.json",
                 } or name.startswith("pdf-page-"):
                     path = work / name
                     if not path.is_file() or path.is_symlink() or digest(path) != entry["sha256"]:

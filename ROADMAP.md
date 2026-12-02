@@ -1,5 +1,15 @@
 # IDML renderer roadmap
 
+- 2026-12-02: added bounded PDF vision review for provider-generated web plans. The connected
+  OpenAI/Anthropic model reviews actual PDF-derived page images and requests complete native
+  revisions from the last successful IDML, with a default three and maximum five attempts.
+  Attempt PDFs and AI evidence remain available; human review/acceptance is never automatic.
+
+- 2026-12-02: aligned the web plan contract with existing native source-style and text-frame
+  controls: paragraph/character styles, font faces, spacing, alignment and columns. Planning
+  inspects the same job font snapshot, retains selected-revision QA and nested frame geometry;
+  extracted ad slots use the single-page template origin. Native rendering is unchanged.
+
 - 2026-12-02: unified web page upload, source analysis and per-page blank template creation
   into one queued operation. Templates group by printed page independently of issue; uncertain
   page identity stays explicit. Native profiles retain advertising evidence, automatically

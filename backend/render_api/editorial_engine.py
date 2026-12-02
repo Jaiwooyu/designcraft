@@ -173,6 +173,40 @@ class NativeEngine:
             [{"command": "document.inspect", "params": {}}], input_path, None, work, cancel, records
         )[0]
 
+    def typography(self, input_path, work, cancel, records):
+        styles, fonts = self.cli(
+            [{"command": command, "params": {}} for command in ("style.list", "font.list")],
+            input_path,
+            None,
+            work,
+            cancel,
+            records,
+        )
+        if any(len(styles.get(kind, [])) > 1024 for kind in ("paragraph", "character")):
+            raise ValueError("Template exceeds the typography style limit")
+        if len(fonts) > 1024:
+            raise ValueError("Template exceeds the font family limit")
+        return {
+            "paragraph_styles": styles.get("paragraph", []),
+            "character_styles": styles.get("character", []),
+            "fonts": [
+                {
+                    key: font[key]
+                    for key in (
+                        "family",
+                        "style",
+                        "missing",
+                        "styleMissing",
+                        "matchStatus",
+                        "resolvedFamily",
+                        "resolvedStyle",
+                    )
+                    if key in font
+                }
+                for font in fonts
+            ],
+        }
+
     def structure(self, report, output, document_id, work, cancel, records):
         code = (
             "import json,sys; from pathlib import Path; "
@@ -321,7 +355,7 @@ class NativeEngine:
         def rename(ref):
             emit("object.rename", id=ref, name=prefix + str(len(commands)))
 
-        def text_frames(text, rects, style):
+        def text_frames(text, rects, style, options):
             first = previous = None
             for rect in rects:
                 check_rect(rect)
@@ -335,16 +369,62 @@ class NativeEngine:
                 )
                 ref = f"${index}.id"
                 rename(ref)
+                emit(
+                    "object.textFrameOptions",
+                    ids=[ref],
+                    columns=options.columns,
+                    gutter=options.gutter,
+                    inset=options.inset,
+                    firstBaseline=options.first_baseline,
+                    balanceColumns=options.balance_columns,
+                )
                 if first is None:
                     first = index
                 else:
                     emit("text.thread", **{"from": previous, "to": ref})
                 previous = ref
             emit("text.select", story=f"${first}.story", anchor=0, focus=len(text.encode("utf-8")))
-            attrs = {"size": style.size, "leading": {"kind": "points", "value": style.leading}}
-            if style.font_family:
-                attrs["fontFamily"] = style.font_family
-            emit("type.char", attrs=attrs)
+            if style.paragraph_style:
+                emit("style.paragraph.apply", name=style.paragraph_style, clearOverrides=True)
+            if style.character_style:
+                emit("style.character.apply", name=style.character_style)
+            named = bool(style.paragraph_style or style.character_style)
+            attrs = {}
+            if style.size is not None or not named:
+                attrs["size"] = style.size if style.size is not None else 11
+            if style.leading is not None or not named:
+                attrs["leading"] = {
+                    "kind": "points",
+                    "value": style.leading if style.leading is not None else 14,
+                }
+            for field, key in (
+                ("font_family", "fontFamily"),
+                ("font_style", "fontStyle"),
+                ("tracking", "tracking"),
+            ):
+                value = getattr(style, field)
+                if value is not None:
+                    attrs[key] = value
+            if attrs:
+                emit("type.char", attrs=attrs)
+            paragraph = {}
+            for field, key in (
+                ("alignment", "align"),
+                ("first_line_indent", "firstLineIndent"),
+                ("left_indent", "leftIndent"),
+                ("right_indent", "rightIndent"),
+                ("space_before", "spaceBefore"),
+                ("space_after", "spaceAfter"),
+                ("korean_char_breaks", "koreanCharBreaks"),
+                ("word_space_min", "wordSpaceMin"),
+                ("word_space_desired", "wordSpaceDesired"),
+                ("word_space_max", "wordSpaceMax"),
+            ):
+                value = getattr(style, field)
+                if value is not None:
+                    paragraph[key] = value
+            if paragraph:
+                emit("type.para", attrs=paragraph)
 
         for placement in plan.text:
             article = articles[placement.article_id.hex]
@@ -355,7 +435,7 @@ class NativeEngine:
                     for p in article["photos"]
                     if p["asset_id"] == placement.photo_asset_id.hex
                 )
-            text_frames(text, placement.frames, placement.style)
+            text_frames(text, placement.frames, placement.style, placement.frame_options)
         for photo in plan.photos:
             check_rect(photo.rect)
             index = emit("frame.create", spread=spread, rect=photo.rect.bounds(), content="graphic")
@@ -369,7 +449,12 @@ class NativeEngine:
             )
             emit("object.fit", ids=[ref], mode=photo.fitting)
         for identity in plan.identity:
-            text_frames(str(snapshot["request"][identity.field]), [identity.rect], identity.style)
+            text_frames(
+                str(snapshot["request"][identity.field]),
+                [identity.rect],
+                identity.style,
+                identity.frame_options,
+            )
         for separator in plan.separators:
             check_rect(separator.rect)
             index = emit(
@@ -483,6 +568,7 @@ class NativeEngine:
                 for f in report.get("fonts", [])
                 if not f.get("family_available", True)
             ],
+            "font_faces": self.typography(output, work, cancel, records)["fonts"],
             "analysis_version": report.get("article_evidence_version"),
             "editorial_diagnostics_file": "structure.json",
             "required_review_keys": [

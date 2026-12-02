@@ -273,3 +273,86 @@ def test_native_multi_page_source_publishes_every_page(native):  # noqa: F811
         assert job["data"]["status"] == "succeeded", job["data"].get("error")
         templates = client.get(f"/api/projects/{project}/resources?kind=template").json()["items"]
         assert sorted(t["data"]["printed_page"] for t in templates) == [23, 24]
+
+
+def test_native_facing_page_ad_uses_exported_template_origin(native):  # noqa: F811
+    with native() as (client, _, settings):
+        root = settings.data_dir.parent
+        script, source, target = root / "facing.json", root / "facing.idml", root / "ad.idml"
+        script.write_text(
+            json.dumps(
+                [
+                    {
+                        "command": "file.new",
+                        "params": {
+                            "width": 612,
+                            "height": 792,
+                            "pages": 3,
+                            "facingPages": True,
+                        },
+                    },
+                    {"command": "document.inspect", "params": {}},
+                ]
+            )
+        )
+        output = subprocess.run(
+            [str(settings.cli), "script", str(script), "--export", str(source)],
+            check=True,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            timeout=30,
+        )
+        document = json.loads(output.stdout)["results"][-1]
+        spread, page = [(s, p) for s in document["spreads"] for p in s["pages"]][2]
+        x, y = page["bounds"][:2]
+        assert x != 0
+        script.write_text(
+            json.dumps(
+                [
+                    {
+                        "command": "frame.create",
+                        "params": {
+                            "spread": spread["index"],
+                            "rect": [x + 36, y + 620, x + 576, y + 740],
+                            "content": "text",
+                            "text": "ADVERTISEMENT",
+                        },
+                    },
+                    {
+                        "command": "object.rename",
+                        "params": {
+                            "id": "$0.id",
+                            "name": "advertisement",
+                        },
+                    },
+                ]
+            )
+        )
+        subprocess.run(
+            [
+                str(settings.cli),
+                "script",
+                str(script),
+                "--in",
+                str(source),
+                "--export",
+                str(target),
+            ],
+            check=True,
+            capture_output=True,
+            timeout=30,
+        )
+        project, _, job_id = upload(client, "1면,2면,3면.idml", target.read_bytes())
+        job = wait(client, job_id)
+        assert job["data"]["status"] == "succeeded", job["data"].get("error")
+        templates = client.get(f"/api/projects/{project}/resources?kind=template").json()["items"]
+        template = next(t["data"] for t in templates if t["data"]["printed_page"] == 3)
+        observed = template["observations"]["source_analysis"]
+        tx, ty = observed["template_page_origin"]
+        assert template["ad_slots"]["광고 1"] == {
+            "x": tx + 36,
+            "y": ty + 620,
+            "width": 540,
+            "height": 120,
+        }

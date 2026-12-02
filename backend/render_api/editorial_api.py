@@ -774,12 +774,15 @@ def editorial_router(service: EditorialService, site_access):
             ],
         }
 
-    @router.post("/edit-jobs/{job_id}/plan", response_model=Resource[EditJobData], status_code=202)
-    def submit(job_id: UUID, body: Plan):
+    def submit_plan(job_id: UUID, body: Plan, *, origin):
         with store.transaction() as db:
-            result = service.submit_plan(db, store.get(db, job_id, "edit-job"), body)
+            result = service.submit_plan(db, store.get(db, job_id, "edit-job"), body, origin=origin)
         service.notify()
         return result
+
+    @router.post("/edit-jobs/{job_id}/plan", response_model=Resource[EditJobData], status_code=202)
+    def submit(job_id: UUID, body: Plan):
+        return submit_plan(job_id, body, origin="manual")
 
     @router.post(
         "/edit-jobs/{job_id}/request-plan", response_model=Resource[EditJobData], status_code=202
@@ -889,7 +892,7 @@ def editorial_router(service: EditorialService, site_access):
                         },
                     }
                     continue
-                return submit(job_id, plan)
+                return submit_plan(job_id, plan, origin="provider")
         except HTTPException:
             raise
         except Exception as error:

@@ -208,7 +208,14 @@ Plan은 임의 DCS, 셸 명령, 로컬 경로를 받지 않습니다. `text`의 
 본문이 여러 프레임에 걸치면 `frames`에 **읽기 순서대로** 사각형을 나열하면 하나의 story로 연결합니다.
 비어 있지 않은 기사 필드는 각각 정확히 한 번 배치해야 합니다. 내보낸 IDML을 다시 열어 원문을 대조합니다.
 
-`style`은 글자 크기, 행간, 선택적 `font_family`를 받습니다. `identity`는 호수·실제 면 번호·면명·발행일을
+`style.paragraph_style`, `character_style`은 원본의 실제 스타일 이름을 받아 네이티브
+`style.paragraph.apply`/`style.character.apply`로 적용합니다. `size`, `leading`, `font_family`,
+`font_style`을 생략하거나 null로 두면 선택한 스타일을 상속합니다. 스타일을 선택하지 않은
+기존 계획은 크기/행간 생략 시 11/14pt를 사용합니다. 자간(`tracking`), 정렬(`alignment`),
+들여쓰기·문단 간격, 한글 음절 줄바꿈(`korean_char_breaks`), 단어 간격 비율도 명시할 수 있습니다.
+이 값들은 작업별 계획이며 분석 관찰에서 사용자 전역 규칙을 생성하지 않습니다.
+`frame_options`의 `columns`, `gutter`, `inset`, `first_baseline`, `balance_columns`는
+로컬 CLI의 `object.textFrameOptions`로 전달합니다. `identity`는 호수·실제 면 번호·면명·발행일을
 독립적으로 배치합니다. `separators`는 방향과 가는 사각형을 받습니다.
 모든 좌표는 **spread 공간의 pt**입니다. `page_index`는 0부터 시작하며 실제 면 번호와 다릅니다.
 템플릿 스타일과 고정 요소는 유지하고, 이번 작업이 만든 이름표가 있는 요소만 다음 시도에서 교체합니다.
@@ -217,6 +224,19 @@ Plan은 임의 DCS, 셸 명령, 로컬 경로를 받지 않습니다. `text`의 
 각 attempt에는 IDML/PDF/PNG, 분석 JSON, preflight, 명령·종료 코드·경고 로그와 QA가 남습니다.
 실패한 경우 생성된 부분 결과도 보존합니다. 다운로드 URL은 attempt 번호에 고정됩니다.
 `qa.source_text_preserved`, `overset_stories`, preflight 등은 기술 결과입니다.
+모델의 템플릿 검사에도 작업 스냅샷에 선택된 폰트를 사용합니다. 실제 원본 스타일 이름,
+폰트 face의 누락/대체 상태와 다단 구조가 모델 입력에 포함됩니다. 수정 계획에는 사용자가
+선택한 기준 attempt의 계획과 넘침·폰트 QA를 전달합니다. 로컬과 같은 결과를 비교할 때는
+동일 IDML·원고·폰트 파일·사용자 정책·계획을 사용해야 하며, Docker 기본 구성에는 개인 폰트와
+`corpus/editorial-rules.txt`가 포함되지 않습니다. 프로젝트에 등록하거나 외부 입력 구성을 사용하세요.
+기사 배치는 동일 네이티브 엔진을 사용합니다. AI 배치 요청은 기본적으로 실제 PDF 페이지
+이미지를 연결된 OpenAI/Anthropic 모델에 보내 겹침·넘침·여백·사진·광고·사용자 지시를 검토하고,
+수정이 필요하면 직전 성공 IDML에서 전체 계획을 다시 적용·렌더링합니다. `auto_review: false`로
+끄거나 `max_auto_attempts: 1..5`로 총 시도 한도(기본 3회)를 정할 수 있습니다. 수동 JSON 계획은
+기존 단발 동작을 유지합니다. `data.auto_review`는 진행 상태, `attempt.visual_review`와
+`visual-review.json`은 AI 검토 근거를 보존합니다. 자동 모델 호출은 별도 API 사용량을 발생시킵니다.
+연결 모델이 이미지를 지원하지 않거나 요청·이미지 한도에 도달하면 현재 PDF와 앞선 시도를
+보존하고 중단합니다. 모델 검토가 완료돼도 최종 검수와 채택은 사용자에게 남깁니다.
 `editorial_quality: requires_review`와 `pdf_visually_reviewed: false`는 자동 검사로 바꾸지 않습니다.
 
 검수 기록의 `items`에는 QA의 `required_review_keys`와 `policy`의 모든 key가 필요합니다.
