@@ -330,6 +330,50 @@ def manuscript_text(path):
     return text
 
 
+def infer_article_fields(text, photos):
+    """Split a strongly signalled newspaper manuscript without guessing ambiguous captions."""
+    lines = text.splitlines()
+    if len(lines) < 4 or not lines[0].strip() or len(lines[0].strip()) > 256:
+        return None
+    header_end = 1
+    while header_end < len(lines) and (
+        not lines[header_end].strip() or lines[header_end].lstrip().startswith("-")
+    ):
+        header_end += 1
+    subtitle = "\n".join(line.strip() for line in lines[1:header_end] if line.strip())
+    if not subtitle:
+        return None
+    byline = re.compile(
+        r"^[가-힣A-Za-z][가-힣A-Za-z·\s]{0,30}\s+[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}$"
+    )
+    reporter_indices = [
+        i for i in range(header_end, len(lines)) if byline.fullmatch(lines[i].strip())
+    ]
+    if len(reporter_indices) != 1:
+        return None
+    reporter_index = reporter_indices[0]
+    body = "\n".join(lines[header_end:reporter_index]).strip()
+    if not body:
+        return None
+    tail = [line for line in lines[reporter_index + 1 :] if line.strip()]
+    captions = {}
+    if tail:
+        if tail[0].replace(" ", "").strip() != "사진설명" or len(photos) != 1:
+            return None
+        caption = "\n".join(tail[1:]).strip()
+        if not caption or len(caption) > 4096:
+            return None
+        captions[photos[0]] = caption
+    return {
+        "title": lines[0].strip(),
+        "subtitle": subtitle,
+        "body": body,
+        "reporter": lines[reporter_index].strip(),
+        "captions": captions,
+        "inferred": True,
+    }
+
+
 def package_plan(path, destination, settings):
     check_directory(path, settings.max_archive_entries)
     warnings = []
@@ -418,11 +462,21 @@ def package_plan(path, destination, settings):
             candidates[0]["photos"].append(entry)
         else:
             warnings.append(f"기사 연결을 확인할 사진: {entry}")
+    for article in articles:
+        if not article.get("structured"):
+            inferred = infer_article_fields(article["body"], article["photos"])
+            if inferred:
+                article.update(inferred)
     if manifests:
         warnings.insert(
             0, "article.json의 제목·부제·본문·기자명과 명시된 사진·캡션 연결을 가져왔습니다."
         )
-    if any(not a.get("structured") for a in articles):
+    if any(a.get("inferred") for a in articles):
+        warnings.insert(
+            0,
+            "원고의 제목·부제·기자명과 사진 설명을 추정 분리했습니다. 원문과 연결을 확인해주세요.",
+        )
+    if any(not a.get("structured") and not a.get("inferred") for a in articles):
         warnings.insert(
             0, "일반 원고의 제목은 파일명으로 등록합니다. 본문·사진 연결·캡션을 확인해주세요."
         )
@@ -446,11 +500,18 @@ def main():
     # POSIX bounds complement the portable input/decompression/tree budgets above.
     try:
         import resource
-
-        resource.setrlimit(resource.RLIMIT_AS, (512 * MIB, 512 * MIB))
-        resource.setrlimit(resource.RLIMIT_CPU, (30, 30))
     except ImportError:
-        pass
+        resource = None
+    if resource is not None:
+        for kind, requested in ((resource.RLIMIT_AS, 512 * MIB), (resource.RLIMIT_CPU, 30)):
+            try:
+                _, hard = resource.getrlimit(kind)
+                limit = requested if hard == resource.RLIM_INFINITY else min(requested, hard)
+                resource.setrlimit(kind, (limit, limit))
+            except (OSError, ValueError):
+                # Some platforms expose a limit but do not permit setting it. Other input,
+                # decompression and subprocess time bounds continue to apply.
+                pass
     settings = replace(
         Settings(renderer=Path("unused"), data_dir=args.destination),
         max_unpacked_bytes=args.bytes,

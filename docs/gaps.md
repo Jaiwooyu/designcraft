@@ -1,5 +1,16 @@
 # Known gaps
 
+- The `designcraft:identity-format:ko-newspaper` marker formats ISO dates in Korean and appends
+  호 to the issue. Templates without the marker retain their existing raw identity strings.
+
+- Fixed artwork is protected only where a curated `designcraft:fixed-region:` rectangle exists;
+  arbitrary parent graphics are not yet detected automatically. Placement checks use axis-aligned
+  frame bounds and do not establish that a photo crop preserves its subjects.
+
+- Unstructured manuscript splitting requires a title, hyphenated leads and one explicit email
+  byline. A trailing photo caption is assigned only when exactly one photo is associated; other
+  forms stay unsplit for review. These heuristics do not reconstruct tables or embedded artwork.
+
 - Restarting during automatic review preserves a completed attempt but does not automatically
   retry the interrupted provider request. A render still in progress is marked failed on restart.
 

@@ -8,7 +8,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 import pytest
 from test_editorial import png, result, setup_job
 
-from render_api.article_import import manuscript_text
+from render_api.article_import import infer_article_fields, manuscript_text
 
 
 def zip_bytes(entries):
@@ -164,6 +164,32 @@ def test_import_all_formats_and_photo_ownership(api):
         ]
         asset = imported["package"]
         assert client.get(f"/api/assets/{asset['id']}/download").content == package_data
+
+
+def test_unstructured_manuscript_fields_are_inferred_only_when_unambiguous(api):
+    text = (
+        "실제 기사 제목\n- 첫 번째 부제\n- 두 번째 부제\n본문 첫 문단.\n"
+        "본문 둘째 문단.\n기자명 news@example.com\n사진 설명\n사진 원문 설명"
+    )
+    data = zip_bytes([("기사/원고.txt", text.encode()), ("기사/사진.png", png())])
+    with api() as (client, _):
+        project = result(client.post("/api/projects", json={"name": "신문"}), 201)["id"]
+        imported = result(
+            client.post(
+                f"/api/projects/{project}/article-packages", files={"file": ("원고.zip", data)}
+            ),
+            201,
+        )
+        article = client.get(f"/api/articles/{imported['articles'][0]['id']}").json()["data"]
+        assert article["title"] == "실제 기사 제목"
+        assert article["subtitle"] == "- 첫 번째 부제\n- 두 번째 부제"
+        assert article["body"] == "본문 첫 문단.\n본문 둘째 문단."
+        assert article["reporter"] == "기자명 news@example.com"
+        assert article["photos"][0]["caption"] == "사진 원문 설명"
+        assert any("추정" in warning for warning in imported["warnings"])
+    assert infer_article_fields(text, []) is None
+    assert infer_article_fields(text, ["one", "two"]) is None
+    assert infer_article_fields("제목\n본문만 있습니다.\n기자명 news@example.com", []) is None
 
 
 @pytest.mark.parametrize(

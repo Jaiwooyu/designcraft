@@ -1,5 +1,16 @@
 # IDML renderer roadmap
 
+- 2026-12-02: curated templates can request Korean newspaper date and issue formatting; the
+  planner receives the actual display strings before placing publication identity.
+
+- 2026-12-02: curated fixed-region markers protect existing artwork, including masthead logos,
+  against identity and article placement collisions. Template body styles also retain their
+  Korean line-breaking setting during AI-generated placement.
+
+- 2026-12-02: unstructured article imports recognize a strongly signalled title, hyphenated leads,
+  byline and unambiguous single-photo caption; ambiguous manuscripts retain the original text.
+  The import worker tolerates unsupported OS resource limits while retaining portable bounds.
+
 - 2026-12-02: a restart during automatic review preserves a completed PDF attempt and reports
   the interrupted review separately; attempts still rendering continue to be marked interrupted.
 

@@ -213,6 +213,10 @@ renderer enforces this curated template setting; calculate body capacity accordi
 Apply the same rule to titles when title_paragraph_style is present. When article_top_pt is
 present, place every article text frame and photo at or below that y coordinate; publication
 identity fields may occupy the header above it.
+No text, photo, identity or separator may overlap the fixed_regions listed in the template's
+source_analysis observations.
+Size publication-identity frames for the exact strings in identity_display; the renderer uses
+those strings, which can be longer than the raw request's date or issue number.
 Use frame_options for native columns, gutter, inset, first baseline and column balancing.
 Separate threaded frames and multiple columns within a frame are both supported. Choose from
 the current template's measured column geometry and the article's complete length, not equal

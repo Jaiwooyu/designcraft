@@ -185,7 +185,15 @@ def prepare(engine, snapshot, asset_path, work, cancel, records):
         # A curated source can explicitly mark a document-page graphic as fixed ad
         # artwork. Preserve only that explicit designation, never guess from filenames.
         pending = list(spread["items"])
-        fixed_ads, body_styles, title_styles, article_tops, count = set(), set(), set(), set(), 0
+        fixed_ads, body_styles, title_styles, article_tops, fixed_regions, count = (
+            set(),
+            set(),
+            set(),
+            set(),
+            [],
+            0,
+        )
+        identity_formats = set()
         while pending:
             item = pending.pop()
             count += 1
@@ -204,6 +212,24 @@ def prepare(engine, snapshot, asset_path, work, cancel, records):
                     article_tops.add(float(name.removeprefix("designcraft:article-top:")))
                 except ValueError:
                     raise ValueError("기사 시작 위치가 올바르지 않습니다.") from None
+            if name.startswith("designcraft:identity-format:"):
+                identity_formats.add(name.removeprefix("designcraft:identity-format:"))
+            if name.startswith("designcraft:fixed-region:"):
+                bounds = item.get("bounds", [])
+                if (
+                    len(fixed_regions) >= 32
+                    or len(bounds) != 4
+                    or any(
+                        not isinstance(value, (int, float)) or not math.isfinite(value)
+                        for value in bounds
+                    )
+                ):
+                    raise ValueError("고정 영역의 위치가 올바르지 않습니다.")
+                x0, y0, x1, y1 = bounds
+                px0, py0, px1, py1 = page["bounds"]
+                if not (px0 <= x0 < x1 <= px1 and py0 <= y0 < y1 <= py1):
+                    raise ValueError("고정 영역이 지면 범위를 벗어났습니다.")
+                fixed_regions.append([x0 - px0, y0 - py0, x1 - px0, y1 - py0])
         if (
             len(body_styles) > 1
             or len(title_styles) > 1
@@ -215,6 +241,8 @@ def prepare(engine, snapshot, asset_path, work, cancel, records):
             for top in article_tops
         ):
             raise ValueError("기사 시작 위치가 지면 범위를 벗어났습니다.")
+        if identity_formats - {"ko-newspaper"} or len(identity_formats) > 1:
+            raise ValueError("지원하지 않는 머리말 표기 형식입니다.")
         if fixed_ads:
             params["keepGraphics"] = sorted(fixed_ads)
         if number is not None:
@@ -277,6 +305,13 @@ def prepare(engine, snapshot, asset_path, work, cancel, records):
             profile["observations"]["article_top_pt"] = template_bounds[1] + next(
                 iter(article_tops)
             )
+        if fixed_regions:
+            x, y = template_bounds[:2]
+            profile["observations"]["fixed_regions"] = [
+                [r[0] + x, r[1] + y, r[2] + x, r[3] + y] for r in fixed_regions
+            ]
+        if identity_formats:
+            profile["observations"]["identity_format"] = next(iter(identity_formats))
         write_json(directory / "bindings.json", {k: v for k, v in bindings.items() if k != "path"})
         guide = f"{number}면" if number else f"면 번호 확인 필요 · 내부 {index + 1}페이지"
         guide += f" 원본 관찰: {page['bounds']}. 단 수 {page.get('columns', '미측정')}. "

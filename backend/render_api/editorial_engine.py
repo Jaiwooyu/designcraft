@@ -11,6 +11,7 @@ import threading
 import time
 from collections import Counter
 from dataclasses import replace
+from datetime import date
 from pathlib import Path
 
 from .config import ROOT
@@ -27,6 +28,25 @@ def digest(path):
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
+def identity_display(snapshot):
+    request = snapshot["request"]
+    result = {
+        key: str(request.get(key, ""))
+        for key in ("issue", "printed_page", "section", "publication_date")
+    }
+    observations = snapshot["template"]["data"].get("observations", {}).get("source_analysis", {})
+    if observations.get("identity_format") == "ko-newspaper":
+        try:
+            day = date.fromisoformat(result["publication_date"])
+        except ValueError:
+            pass
+        else:
+            weekday = "월화수목금토일"[day.weekday()]
+            result["publication_date"] = f"{day.year}년 {day.month}월 {day.day}일 {weekday}요일"
+        result["issue"] += "호"
+    return result
+
+
 def placement_style(placement, template):
     """Apply explicitly curated template styles to their respective article fields."""
     key = {"body": "body_paragraph_style", "title": "title_paragraph_style"}.get(placement.field)
@@ -40,9 +60,10 @@ def placement_style(placement, template):
         "font_style": None,
         "size": None,
         "leading": None,
+        "korean_char_breaks": None,
     }
     if placement.field == "title":
-        overrides.update(tracking=None, alignment=None, korean_char_breaks=None)
+        overrides.update(tracking=None, alignment=None)
     return placement.style.model_copy(update=overrides)
 
 
@@ -507,9 +528,10 @@ class NativeEngine:
                 embed=True,
             )
             emit("object.fit", ids=[ref], mode=photo.fitting)
+        identity_values = identity_display(snapshot)
         for identity in plan.identity:
             text_frames(
-                str(snapshot["request"][identity.field]),
+                identity_values[identity.field],
                 [identity.rect],
                 identity.style,
                 identity.frame_options,

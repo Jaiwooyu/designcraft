@@ -4,7 +4,7 @@ import threading
 from dataclasses import replace
 from uuid import uuid4
 
-from .editorial_engine import NativeEngine
+from .editorial_engine import NativeEngine, identity_display
 from .editorial_models import Plan
 from .model_provider import ProviderError
 from .photo_geometry import photo_geometry
@@ -101,6 +101,7 @@ def provider_context(service, resource, *, attempt=None):
     return {
         "job": {"id": resource["id"], "version": resource["version"]},
         "request": snapshot["request"],
+        "identity_display": identity_display(snapshot),
         "articles": [{"id": article["id"], **article["data"]} for article in snapshot["articles"]],
         "template": {
             key: template[key] for key in ("page_index", "guide", "observations", "ad_slots")

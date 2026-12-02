@@ -3,6 +3,7 @@
 import hashlib
 import json
 import logging
+import math
 import mimetypes
 import shutil
 import threading
@@ -259,6 +260,10 @@ class EditorialService:
         observations = (
             snapshot["template"]["data"].get("observations", {}).get("source_analysis", {})
         )
+        if observations.get("identity_format") == "ko-newspaper" and {
+            p.field for p in plan.identity
+        } != {"issue", "printed_page", "section", "publication_date"}:
+            raise HTTPException(422, "발행일, 호수, 면수와 면명을 모두 배치해주세요.")
         top = observations.get("article_top_pt")
         if (
             isinstance(top, (int, float))
@@ -269,6 +274,35 @@ class EditorialService:
             )
         ):
             raise HTTPException(422, f"기사와 사진은 머리말 아래 y={top:g}pt부터 배치해주세요.")
+        regions = observations.get("fixed_regions", [])
+        if not isinstance(regions, list) or len(regions) > 32:
+            raise HTTPException(422, "템플릿의 고정 영역 정보가 올바르지 않습니다.")
+        rectangles = (
+            [frame.bounds() for placement in plan.text for frame in placement.frames]
+            + [photo.rect.bounds() for photo in plan.photos]
+            + [identity.rect.bounds() for identity in plan.identity]
+            + [separator.rect.bounds() for separator in plan.separators]
+        )
+        for region in regions:
+            if (
+                not isinstance(region, list)
+                or len(region) != 4
+                or any(
+                    not isinstance(value, (int, float))
+                    or isinstance(value, bool)
+                    or not math.isfinite(value)
+                    for value in region
+                )
+            ):
+                raise HTTPException(422, "템플릿의 고정 영역 정보가 올바르지 않습니다.")
+            if any(
+                min(bounds[2], region[2]) > max(bounds[0], region[0])
+                and min(bounds[3], region[3]) > max(bounds[1], region[1])
+                for bounds in rectangles
+            ):
+                raise HTTPException(
+                    422, "배치가 템플릿의 고정 영역과 겹칩니다. 해당 공간을 비워주세요."
+                )
 
     def submit_plan(self, db, resource, plan, *, origin="manual"):
         data = resource["data"]
