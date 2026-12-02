@@ -1,5 +1,9 @@
 # IDML renderer roadmap
 
+- 2026-12-02: page preparation preserves explicitly marked fixed ad artwork and reserves
+  curated fixed-ad regions. Fixed slots cannot be turned off while their artwork remains.
+  Unmarked ad candidates still require review; no ad locations are inferred from this marker.
+
 - 2026-12-02: resolve parent-page override references after all spreads are imported, so a
   derived parent listed before its base no longer resurrects overridden base artwork or text.
   Existing IDML exports made after losing these references need to be regenerated from the source.

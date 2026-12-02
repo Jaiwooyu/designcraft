@@ -17,6 +17,7 @@ export function AdSlotSwitches({
         width_pt?: number;
         height_pt?: number;
         page_origin?: number[];
+        fixed_ad_slots?: string[];
       }
     | undefined;
   const origin = analysis?.page_origin || [0, 0];
@@ -66,10 +67,15 @@ export function AdSlotSwitches({
               role="switch"
               aria-label={`${key} 사용`}
               checked={values[key] ?? true}
-              disabled={disabled}
+              disabled={disabled || analysis?.fixed_ad_slots?.includes(key)}
               onChange={(e) => change(key, e.target.checked)}
             />
-            {key} · {values[key] ? 'ON — 광고 공간 확보' : 'OFF — 기사 공간으로 사용'}
+            {key} ·{' '}
+            {analysis?.fixed_ad_slots?.includes(key)
+              ? '고정 광고 — 공간 확보'
+              : values[key]
+                ? 'ON — 광고 공간 확보'
+                : 'OFF — 기사 공간으로 사용'}
           </label>
         ))}
         {!slots.length && (

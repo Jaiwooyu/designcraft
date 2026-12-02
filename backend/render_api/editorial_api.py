@@ -640,6 +640,11 @@ def editorial_router(service: EditorialService, site_access):
             data = resource["data"]
             if set(body.enabled) != set(data["ad_slots"]):
                 raise HTTPException(422, "분석된 광고 자리마다 ON/OFF를 지정해주세요.")
+            fixed = (
+                data.get("observations", {}).get("source_analysis", {}).get("fixed_ad_slots", [])
+            )
+            if any(not body.enabled.get(slot, False) for slot in fixed):
+                raise HTTPException(422, "고정 광고가 포함된 자리는 해제할 수 없습니다.")
             return store.update(
                 db,
                 resource,
@@ -759,6 +764,18 @@ def editorial_router(service: EditorialService, site_access):
             template = store.get(db, body.template_id, "template", project_id)
             if set(body.ads) != set(template["data"]["ad_slots"]):
                 raise HTTPException(422, "Answer every template ad slot independently")
+            fixed = (
+                template["data"]
+                .get("observations", {})
+                .get("source_analysis", {})
+                .get("fixed_ad_slots", [])
+            )
+            if any(not body.ads.get(slot, False) for slot in fixed):
+                raise HTTPException(
+                    422,
+                    "고정 광고가 포함된 자리는 해제할 수 없습니다. "
+                    "광고가 없는 템플릿을 선택해주세요.",
+                )
             articles = [store.get(db, key, "article", project_id) for key in body.article_ids]
             decisions = {d.article_id.hex: d for d in body.photos}
             if len(decisions) != len(body.photos) or set(decisions) != {a["id"] for a in articles}:

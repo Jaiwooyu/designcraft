@@ -1,5 +1,10 @@
 # Known gaps
 
+- Curated page sources may explicitly mark document graphics as `designcraft:fixed-ad:` and
+  transparent reserved rectangles as `designcraft:fixed-ad-region:`. Page preparation retains
+  marked artwork and locks the resulting slots on; replacing those ads requires another template.
+  The marker does not detect unmarked parent-page advertising or restore missing linked artwork.
+
 - Parent overrides now resolve regardless of master spread order. This cannot reconstruct override
   references already lost in a previously exported blank template; regenerate it from the source.
   Correct parent visibility alone does not update publication identity or recover missing ad assets.
