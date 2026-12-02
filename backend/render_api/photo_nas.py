@@ -3,6 +3,7 @@
 import json
 import re
 import time
+from collections import deque
 from contextlib import contextmanager, suppress
 from dataclasses import dataclass
 from pathlib import PurePosixPath
@@ -39,12 +40,27 @@ class NasSessions:
     def __init__(self):
         self.lock = Lock()
         self.sessions = {}
+        self.login_attempts = deque()
+
+    def allow_login(self, account):
+        with self.lock:
+            now = time.monotonic()
+            while self.login_attempts and self.login_attempts[0][0] <= now - 60:
+                self.login_attempts.popleft()
+            if (
+                len(self.login_attempts) >= 24
+                or sum(name == account for _, name in self.login_attempts) >= 5
+            ):
+                return False
+            self.login_attempts.append((now, account))
+            return True
 
     def open(self, project, previous, connection):
         with self.lock:
             now = time.monotonic()
             self.sessions = {key: item for key, item in self.sessions.items() if item[0] > now}
-            previous_connection = self._take(project, previous)
+            previous_item = self.sessions.pop(previous, None)
+            previous_connection = previous_item[2] if previous_item else None
             if len(self.sessions) >= 32:
                 raise NasLimitError("NAS 연결 한도에 도달했습니다. 잠시 후 다시 시도해주세요.")
             token = token_urlsafe(32)
@@ -59,6 +75,16 @@ class NasSessions:
                     return item[2]
                 self.sessions.pop(token)
             return None
+
+    def project(self, token):
+        with self.lock:
+            item = self.sessions.get(token)
+            if item is None:
+                return None
+            if item[0] <= time.monotonic():
+                self.sessions.pop(token)
+                return None
+            return item[1]
 
     def _take(self, project, token):
         item = self.sessions.get(token)

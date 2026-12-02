@@ -6,7 +6,7 @@ from binascii import Error
 from secrets import compare_digest
 from urllib.parse import urlsplit
 
-from starlette.datastructures import Headers
+from starlette.datastructures import Headers, MutableHeaders
 from starlette.responses import JSONResponse, Response
 
 ACCESS_PATH = "/api/site-access"
@@ -83,14 +83,27 @@ class SiteAccessMiddleware:
         elif scope["path"] == ACCESS_PATH:
             response = Response(status_code=204, headers={"Cache-Control": "no-store"})
         else:
-            await self.app(scope, receive, send)
+
+            async def send_api(message):
+                if message["type"] == "http.response.start":
+                    headers = MutableHeaders(scope=message)
+                    if "no-store" not in headers.get("cache-control", ""):
+                        headers["Cache-Control"] = "private, no-store"
+                await send(message)
+
+            await self.app(scope, receive, send_api if scope["path"].startswith("/api/") else send)
             return
         await response(scope, receive, send)
 
 
-def same_origin(headers):
+def same_origin(headers, *, secure=False):
     try:
-        origin = urlsplit(headers["origin"])
-        return origin.scheme in {"https", "http"} and origin.netloc == headers.get("host")
+        origin = urlsplit(headers.get("origin", ""))
+        if origin.netloc != headers.get("host"):
+            return False
+        return origin.scheme == "https" or (
+            origin.scheme == "http"
+            and (not secure or origin.hostname in {"localhost", "127.0.0.1", "::1"})
+        )
     except ValueError:
         return False

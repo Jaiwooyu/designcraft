@@ -160,8 +160,7 @@ export default function App() {
     window.location.hash = view === 'job' ? `/jobs/${id}` : `/${view}`;
     setMobile(false);
   };
-  const chooseProject = (id: string) => {
-    if (dirty.current && !confirm('저장하지 않은 입력이 있습니다. 프로젝트를 바꿀까요?')) return;
+  const switchProject = (id: string, view: 'desk' | 'articles') => {
     dirty.current = false;
     setProject(id);
     sessionStorage.setItem('designcraft-project', id);
@@ -169,7 +168,11 @@ export default function App() {
     setData(initial());
     setPolicy(null);
     setJob(null);
-    navigate('desk');
+    navigate(view);
+  };
+  const chooseProject = (id: string) => {
+    if (dirty.current && !confirm('저장하지 않은 입력이 있습니다. 프로젝트를 바꿀까요?')) return;
+    switchProject(id, 'desk');
   };
 
   useEffect(() => {
@@ -332,7 +335,7 @@ export default function App() {
       setNotice({ tone: 'error', message: '백엔드 서버에 연결되지 않았습니다.' });
       return;
     }
-    if (!project && type !== 'project') {
+    if (!project && type !== 'project' && type !== 'article') {
       setModal({ type: 'project' });
       return;
     }
@@ -709,13 +712,19 @@ export default function App() {
             }}
           />
         )}
-        {modal?.type === 'article' && project && (
+        {modal?.type === 'article' && (
           <ArticleEditor
             nasConfigured={!!caps?.okinews_nas_configured}
             {...common}
             project={project}
             assets={data.asset.items}
             article={modal.article}
+            openNasWorkspace={(id) => switchProject(id, 'articles')}
+            leaveNasWorkspace={() => {
+              setModal(null);
+              switchProject(projects.find((item) => item.id !== project)?.id || '', 'articles');
+              setRetry((value) => value + 1);
+            }}
           />
         )}
         {modal?.type === 'template' && project && (

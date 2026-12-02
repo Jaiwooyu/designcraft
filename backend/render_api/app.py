@@ -181,7 +181,7 @@ def create_app(
 
     @app.exception_handler(RequestValidationError)
     async def validation_error(request, error):
-        if request.url.path.endswith("/imports/nas/session"):
+        if request.url.path == "/api/nas/session":
             return JSONResponse(
                 {"detail": "NAS 아이디와 비밀번호 입력을 확인해주세요."},
                 status_code=422,

@@ -43,6 +43,32 @@ def ad_slots(advertising, page_bounds):
     }
 
 
+def fixed_ad_slots(advertising, slots, page_bounds):
+    """Slots containing explicitly fixed artwork or curated fixed-region markers."""
+    fixed = []
+    for region in advertising.get("regions", []):
+        if not any(
+            str(e.get("value", "")).startswith(
+                ("designcraft:fixed-ad:", "designcraft:fixed-ad-region:")
+            )
+            for e in region.get("evidence", [])
+            if e.get("field") == "name"
+        ):
+            continue
+        x0, y0, x1, y1 = region["clipped_bounds_pt"]
+        x0, x1 = x0 + page_bounds[0], x1 + page_bounds[0]
+        y0, y1 = y0 + page_bounds[1], y1 + page_bounds[1]
+        for key, rect in slots.items():
+            if (
+                rect["x"] <= x0
+                and rect["y"] <= y0
+                and rect["x"] + rect["width"] >= x1
+                and rect["y"] + rect["height"] >= y1
+            ):
+                fixed.append(key)
+    return sorted(set(fixed))
+
+
 def enqueue(service, db, project, source_id, page_numbers=None):
     source = service.asset(db, source_id, project, {"source", "template"})
     # Repeated clicks reuse the same in-flight/completed operation; failures may be retried.
@@ -155,6 +181,27 @@ def prepare(engine, snapshot, asset_path, work, cancel, records):
         directory.mkdir()
         target = directory / "template.idml"
         params = {"page": index, "path": str(target)}
+        # A curated source can explicitly mark a document-page graphic as fixed ad
+        # artwork. Preserve only that explicit designation, never guess from filenames.
+        pending = list(spread["items"])
+        fixed_ads, body_styles, count = set(), set(), 0
+        while pending:
+            item = pending.pop()
+            count += 1
+            if count > 50000:
+                raise ValueError("템플릿 항목 수가 제한을 초과했습니다.")
+            pending.extend(item.get("children", []))
+            if item.get("name", "").startswith("designcraft:fixed-ad:") and "asset" in item:
+                fixed_ads.add(item["id"])
+            name = item.get("name", "")
+            if name.startswith("designcraft:body-style:"):
+                body_styles.add(name.removeprefix("designcraft:body-style:"))
+        if len(body_styles) > 1 or any(
+            name not in document["paragraphStyles"] for name in body_styles
+        ):
+            raise ValueError("지정된 본문 단락 스타일을 템플릿에서 찾지 못했습니다.")
+        if fixed_ads:
+            params["keepGraphics"] = sorted(fixed_ads)
         if number is not None:
             params["pageNumber"] = number
         bindings = engine.cli(
@@ -175,7 +222,11 @@ def prepare(engine, snapshot, asset_path, work, cancel, records):
             if count > 50000:
                 raise ValueError("템플릿 항목 수가 제한을 초과했습니다.")
             pending.extend(item.get("children", []))
-            if not item.get("locked") and ("story" in item or "asset" in item):
+            if (
+                item["id"] not in fixed_ads
+                and not item.get("locked")
+                and ("story" in item or "asset" in item)
+            ):
                 editable.add(item["id"])
         renames, names = [], []
         for binding in bindings["templateBindings"]:
@@ -198,6 +249,13 @@ def prepare(engine, snapshot, asset_path, work, cancel, records):
             raise ValueError("추출한 템플릿이 단일 지면이 아닙니다.")
         template_bounds = prepared_pages[0]["bounds"]
         profile["observations"]["template_page_origin"] = template_bounds[:2]
+        advertising = profile["observations"]["advertising"]
+        slots = ad_slots(advertising, template_bounds)
+        profile["observations"]["fixed_ad_slots"] = fixed_ad_slots(
+            advertising, slots, template_bounds
+        )
+        if body_styles:
+            profile["observations"]["body_paragraph_style"] = next(iter(body_styles))
         write_json(directory / "bindings.json", {k: v for k, v in bindings.items() if k != "path"})
         guide = f"{number}면" if number else f"면 번호 확인 필요 · 내부 {index + 1}페이지"
         guide += f" 원본 관찰: {page['bounds']}. 단 수 {page.get('columns', '미측정')}. "
@@ -206,7 +264,7 @@ def prepare(engine, snapshot, asset_path, work, cancel, records):
             {
                 "printed_page": number,
                 "source_page_index": index,
-                "ad_slots": ad_slots(profile["observations"]["advertising"], template_bounds),
+                "ad_slots": slots,
                 "entry": target.relative_to(work).as_posix(),
                 "replaceable_names": names,
                 "guide": guide,

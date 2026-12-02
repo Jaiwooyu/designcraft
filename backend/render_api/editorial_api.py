@@ -10,7 +10,17 @@ from tempfile import TemporaryFile
 from typing import Annotated, Literal
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, File, Form, HTTPException, Query, Request, Response, UploadFile
+from fastapi import (
+    APIRouter,
+    Depends,
+    File,
+    Form,
+    HTTPException,
+    Query,
+    Request,
+    Response,
+    UploadFile,
+)
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field, SecretStr
 from starlette.concurrency import run_in_threadpool
@@ -48,6 +58,7 @@ from .editorial_models import (
     TemplateInput,
 )
 from .editorial_service import ACTIVE, EditorialService, payload, photo_placement_issues
+from .editorial_store import request_nas_project
 from .model_provider import ProviderError, ProviderOutputError, ProviderPlanner
 from .page_preparation import enqueue
 from .photo_nas import (
@@ -61,14 +72,19 @@ from .photo_nas import (
     photo_name,
 )
 from .planning_context import provider_context
+from .site_access import same_origin
 from .uploads import CHUNK, InvalidPackage, unpack, unpack_fonts
 
-NAS_COOKIE = "designcraft_nas"
+NAS_COOKIE = "designcraft_nas_workspace"
 
 
 class NasLogin(BaseModel):
     account: Annotated[str, Field(min_length=1, max_length=255)]
     password: Annotated[SecretStr, Field(min_length=1, max_length=1024)]
+
+
+class NasSessionState(BaseModel):
+    project_id: str | None
 
 
 class SharedSource(BaseModel):
@@ -78,26 +94,39 @@ class SharedSource(BaseModel):
 
 
 def editorial_router(service: EditorialService, site_access):
-    router = APIRouter(prefix="/api", tags=["editorial"])
     store = service.store
     nas_sessions = NasSessions()
+
+    async def scope_workspace(request: Request):
+        project = nas_sessions.project(request.cookies.get(NAS_COOKIE))
+        if (
+            (project is not None or request.url.path == "/api/nas/session")
+            and request.method not in {"GET", "HEAD", "OPTIONS"}
+            and (
+                request.headers.get("sec-fetch-site") in {"same-site", "cross-site"}
+                or not same_origin(request.headers, secure=True)
+            )
+        ):
+            raise HTTPException(403, "허용되지 않는 요청 출처입니다.")
+        token = request_nas_project.set(project)
+        try:
+            yield
+        finally:
+            request_nas_project.reset(token)
+
+    router = APIRouter(prefix="/api", tags=["editorial"], dependencies=[Depends(scope_workspace)])
     register_article_import(router, service)
 
-    def nas_project(project_id):
-        if not site_access.enabled:
-            raise HTTPException(503, "편집 작업자 접근 보호를 설정하면 NAS에 연결할 수 있습니다.")
+    def project_nas(project_id, request, folder, subfolder):
+        connection = nas_sessions.get(project_id.hex, request.cookies.get(NAS_COOKIE))
+        if connection is None or request_nas_project.get() != project_id.hex:
+            raise HTTPException(403, "내 NAS 작업공간에 연결하거나 다시 로그인해주세요.")
         with store.transaction() as db:
             store.get(db, project_id, "project")
-
-    def project_nas(project_id, request, folder, subfolder):
-        nas_project(project_id)
         try:
             issue_path(folder, subfolder)
         except NasError as error:
             raise HTTPException(422, str(error)) from None
-        connection = nas_sessions.get(project_id, request.cookies.get(NAS_COOKIE))
-        if connection is None:
-            raise HTTPException(403, "NAS에 연결하거나 만료된 연결을 다시 열어주세요.")
         return PhotoNas(connection=connection)
 
     @router.get("/model-connection", response_model=ModelConnectionState)
@@ -146,7 +175,7 @@ def editorial_router(service: EditorialService, site_access):
             "cli_available": bool(service.settings.cli and service.settings.cli.is_file()),
             "renderer_available": service.settings.renderer.is_file(),
             "pdf_preview_available": shutil.which(service.settings.pdftoppm) is not None,
-            "okinews_nas_configured": site_access.enabled,
+            "okinews_nas_configured": True,
             "max_attempts": 5,
             "max_upload_bytes": service.settings.max_upload_bytes,
             "policy": "user-authored; natural-language checks require recorded review",
@@ -164,16 +193,18 @@ def editorial_router(service: EditorialService, site_access):
         offset: Annotated[int, Query(ge=0, le=10000)] = 0,
     ):
         with store.transaction() as db:
+            visible = (
+                "FROM resources WHERE kind='project' AND "
+                "(id=? OR NOT EXISTS (SELECT 1 FROM nas_projects WHERE project=resources.id))"
+            )
+            params = (request_nas_project.get(),)
             rows = db.execute(
-                "SELECT * FROM resources WHERE kind='project' "
-                "ORDER BY created DESC LIMIT ? OFFSET ?",
-                (limit, offset),
+                f"SELECT * {visible} ORDER BY created DESC LIMIT ? OFFSET ?",
+                (*params, limit, offset),
             ).fetchall()
             return dict(
                 items=[store.decode(row) for row in rows],
-                total=db.execute("SELECT count(*) FROM resources WHERE kind='project'").fetchone()[
-                    0
-                ],
+                total=db.execute(f"SELECT count(*) {visible}", params).fetchone()[0],
                 limit=limit,
                 offset=offset,
             )
@@ -420,54 +451,60 @@ def editorial_router(service: EditorialService, site_access):
         finally:
             source.close()
 
-    @router.get("/projects/{project_id}/imports/nas/session")
-    def nas_session(project_id: UUID, request: Request, response: Response):
-        nas_project(project_id)
+    @router.get("/nas/session", response_model=NasSessionState)
+    def nas_session(response: Response):
         response.headers["Cache-Control"] = "no-store"
-        return {
-            "connected": nas_sessions.get(project_id, request.cookies.get(NAS_COOKIE)) is not None
-        }
+        return {"project_id": request_nas_project.get()}
 
-    @router.post("/projects/{project_id}/imports/nas/session")
-    def connect_nas(project_id: UUID, body: NasLogin, request: Request, response: Response):
-        nas_project(project_id)
+    @router.post("/nas/session", response_model=NasSessionState)
+    def connect_nas(body: NasLogin, request: Request, response: Response):
+        account = body.account.strip()
+        if not account:
+            raise HTTPException(422, "NAS 아이디를 입력해주세요.")
+        account_key = hashlib.sha256(account.encode()).hexdigest()
+        if not nas_sessions.allow_login(account_key):
+            raise HTTPException(429, "NAS 로그인 요청이 많습니다. 잠시 뒤 다시 시도해주세요.")
         nas = PhotoNas()
         try:
-            connection = nas.login(body.account.strip(), body.password.get_secret_value())
+            connection = nas.login(account, body.password.get_secret_value())
         except NasError:
             raise HTTPException(
                 502, "NAS 로그인에 실패했습니다. 계정과 연결 상태를 확인해주세요."
             ) from None
         try:
+            with store.transaction() as db:
+                project_id = store.nas_project(db, account_key)
             token, previous = nas_sessions.open(
                 project_id, request.cookies.get(NAS_COOKIE), connection
             )
         except NasLimitError as error:
             nas.logout(connection)
             raise HTTPException(429, str(error)) from None
+        except Exception:
+            nas.logout(connection)
+            raise
         if previous is not None and previous.sid != connection.sid:
             nas.logout(previous)
         response.set_cookie(
             NAS_COOKIE,
             token,
             max_age=NAS_SESSION_SECONDS,
-            path=request.url.path.rsplit("/", 1)[0],
+            path="/api",
             secure=True,
             httponly=True,
             samesite="strict",
         )
         response.headers["Cache-Control"] = "no-store"
-        return {"connected": True}
+        return {"project_id": project_id}
 
-    @router.delete("/projects/{project_id}/imports/nas/session")
-    def disconnect_nas(project_id: UUID, request: Request, response: Response):
-        nas_project(project_id)
-        connection = nas_sessions.close(project_id, request.cookies.get(NAS_COOKIE))
+    @router.delete("/nas/session", response_model=NasSessionState)
+    def disconnect_nas(request: Request, response: Response):
+        connection = nas_sessions.close(request_nas_project.get(), request.cookies.get(NAS_COOKIE))
         if connection is not None:
             PhotoNas().logout(connection)
-        response.delete_cookie(NAS_COOKIE, path=request.url.path.rsplit("/", 1)[0], secure=True)
+        response.delete_cookie(NAS_COOKIE, path="/api", secure=True)
         response.headers["Cache-Control"] = "no-store"
-        return {"connected": False}
+        return {"project_id": None}
 
     @router.get("/projects/{project_id}/imports/nas/photos")
     def nas_photos(
@@ -603,6 +640,11 @@ def editorial_router(service: EditorialService, site_access):
             data = resource["data"]
             if set(body.enabled) != set(data["ad_slots"]):
                 raise HTTPException(422, "분석된 광고 자리마다 ON/OFF를 지정해주세요.")
+            fixed = (
+                data.get("observations", {}).get("source_analysis", {}).get("fixed_ad_slots", [])
+            )
+            if any(not body.enabled.get(slot, False) for slot in fixed):
+                raise HTTPException(422, "고정 광고가 포함된 자리는 해제할 수 없습니다.")
             return store.update(
                 db,
                 resource,
@@ -722,6 +764,18 @@ def editorial_router(service: EditorialService, site_access):
             template = store.get(db, body.template_id, "template", project_id)
             if set(body.ads) != set(template["data"]["ad_slots"]):
                 raise HTTPException(422, "Answer every template ad slot independently")
+            fixed = (
+                template["data"]
+                .get("observations", {})
+                .get("source_analysis", {})
+                .get("fixed_ad_slots", [])
+            )
+            if any(not body.ads.get(slot, False) for slot in fixed):
+                raise HTTPException(
+                    422,
+                    "고정 광고가 포함된 자리는 해제할 수 없습니다. "
+                    "광고가 없는 템플릿을 선택해주세요.",
+                )
             articles = [store.get(db, key, "article", project_id) for key in body.article_ids]
             decisions = {d.article_id.hex: d for d in body.photos}
             if len(decisions) != len(body.photos) or set(decisions) != {a["id"] for a in articles}:
@@ -1086,6 +1140,8 @@ def editorial_router(service: EditorialService, site_access):
             ):
                 raise HTTPException(409, "Resource is referenced by another resource or snapshot")
             db.execute("DELETE FROM resources WHERE id=?", (resource["id"],))
+            if resource["kind"] == "project":
+                db.execute("DELETE FROM nas_projects WHERE project=?", (resource["id"],))
             if resource["kind"] == "asset":
                 directory = store.path("assets", resource["id"])
                 if directory.parent != store.path("assets"):

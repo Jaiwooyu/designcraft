@@ -98,7 +98,7 @@ def request_json(provider, key, path, body=None, *, request_limit=MAX_CONTEXT + 
     if data is not None and len(data) > request_limit:
         raise ProviderError("편집 자료가 모델 요청 한도를 넘었습니다. 기사를 나누어 편집해주세요.")
     connection = http.client.HTTPSConnection(PROVIDERS[provider]["host"], timeout=15)
-    deadline = time.monotonic() + 60
+    deadline = time.monotonic() + 180
     try:
         connection.request("POST" if body is not None else "GET", path, body=data, headers=headers)
         if connection.sock is not None:
@@ -200,6 +200,9 @@ style.paragraph_style and style.character_style. These are native source styles;
 font face, leading, alignment, spacing and indents unless the current job requires an override.
 Leave style.size/leading/font_family/font_style null to inherit a named style. Without a named
 style, null size/leading retain the legacy 11/14-point defaults. Do not invent style names.
+When template.observations.source_analysis.body_paragraph_style is present, every body must
+use that paragraph style with no character style or font, size or leading overrides. The
+renderer enforces this curated template setting; calculate body capacity accordingly.
 Use frame_options for native columns, gutter, inset, first baseline and column balancing.
 Separate threaded frames and multiple columns within a frame are both supported. Choose from
 the current template's measured column geometry and the article's complete length, not equal

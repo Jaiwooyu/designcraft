@@ -107,18 +107,20 @@ def list_models(provider, key):
             if item.get("lifecycle") in ("deprecated", "retired"):
                 continue
             capabilities = item.get("capabilities")
-            if provider == "anthropic" and not isinstance(capabilities, dict):
-                if not re.match(
+            if (
+                provider == "anthropic"
+                and not isinstance(capabilities, dict)
+                and not re.match(
                     r"^claude-(?:opus|sonnet|haiku|fable|mythos)-(?:4-[5-9]|[5-9])(?:-|$)", model
-                ):
-                    continue
-            if isinstance(capabilities, dict):
-                if any(
-                    isinstance(capabilities.get(feature), dict)
-                    and capabilities[feature].get("supported") is False
-                    for feature in ("vision", "structured_outputs")
-                ):
-                    continue
+                )
+            ):
+                continue
+            if isinstance(capabilities, dict) and any(
+                isinstance(capabilities.get(feature), dict)
+                and capabilities[feature].get("supported") is False
+                for feature in ("vision", "structured_outputs")
+            ):
+                continue
             name = item.get("display_name")
             models[model] = ModelOption(
                 id=model,

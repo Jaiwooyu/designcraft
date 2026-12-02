@@ -4,9 +4,11 @@ import json
 import subprocess
 import threading
 
-from test_editorial import native, result, wait  # noqa: F401, F811
+from test_editorial import native, png, result, wait  # noqa: F401, F811
 
 from render_api import editorial_service
+from render_api.editorial_engine import placement_style
+from render_api.editorial_models import Style
 from render_api.page_preparation import ad_slots
 
 
@@ -126,6 +128,104 @@ def test_ad_rectangles_keep_page_offset_and_collapse_nested_candidates():
         [612, 0, 1224, 792],
     )
     assert slots == {"광고 1": {"x": 612, "y": 600, "width": 300, "height": 100}}
+
+
+def test_curated_body_style_overrides_model_font_choices_only_for_body():
+    from types import SimpleNamespace
+
+    source = Style(font_family="Other", size=9, character_style="Other")
+    template = {"observations": {"source_analysis": {"body_paragraph_style": "신문 본문"}}}
+    actual = placement_style(SimpleNamespace(field="body", style=source), template)
+    assert actual.paragraph_style == "신문 본문"
+    assert actual.font_family is actual.size is actual.character_style is None
+    assert placement_style(SimpleNamespace(field="title", style=source), template) is source
+    assert placement_style(SimpleNamespace(field="body", style=source), {}) is source
+
+
+def test_preparation_retains_explicit_fixed_ad_graphic(native):  # noqa: F811
+    with native() as (client, blank, settings):
+        root = settings.data_dir.parent
+        original, picture, source, script = (
+            root / n for n in ("blank.idml", "ad.png", "source.idml", "ad.json")
+        )
+        original.write_bytes(blank)
+        picture.write_bytes(png())
+        script.write_text(
+            json.dumps(
+                [
+                    {
+                        "command": "frame.create",
+                        "params": {"spread": 0, "rect": [36, 620, 576, 740], "content": "graphic"},
+                    },
+                    {
+                        "command": "file.place",
+                        "params": {"path": str(picture), "frame": "$0.id", "embed": True},
+                    },
+                    {
+                        "command": "object.rename",
+                        "params": {"id": "$0.id", "name": "designcraft:fixed-ad:footer"},
+                    },
+                    {
+                        "command": "frame.create",
+                        "params": {"spread": 0, "rect": [1, 1, 2, 2], "content": "unassigned"},
+                    },
+                    {
+                        "command": "object.rename",
+                        "params": {
+                            "id": "$3.id",
+                            "name": "designcraft:body-style:[Basic Paragraph]",
+                        },
+                    },
+                    {"command": "object.opacity", "params": {"ids": ["$3.id"], "opacity": 0}},
+                ]
+            )
+        )
+        subprocess.run(
+            [
+                str(settings.cli),
+                "script",
+                str(script),
+                "--in",
+                str(original),
+                "--export",
+                str(source),
+            ],
+            check=True,
+            capture_output=True,
+            timeout=30,
+        )
+        project, _, job_id = upload(client, "23면.idml", source.read_bytes())
+        job = wait(client, job_id)
+        assert job["data"]["status"] == "succeeded", job["data"].get("error")
+        template = client.get(f"/api/projects/{project}/resources?kind=template").json()["items"][0]
+        assert template["data"]["ad_slots"]
+        assert (
+            template["data"]["observations"]["source_analysis"]["body_paragraph_style"]
+            == "[Basic Paragraph]"
+        )
+        fixed = template["data"]["observations"]["source_analysis"]["fixed_ad_slots"]
+        assert fixed
+        switches = {key: key not in fixed for key in template["data"]["ad_slots"]}
+        assert (
+            client.put(
+                f"/api/templates/{template['id']}/ads",
+                json={"expected_version": template["version"], "enabled": switches},
+            ).status_code
+            == 422
+        )
+        assert "designcraft:fixed-ad:footer" not in template["data"]["replaceable_names"]
+        content = client.get(f"/api/assets/{template['data']['asset_id']}/download").content
+        exported = root / "prepared.idml"
+        exported.write_bytes(content)
+        inspected = subprocess.run(
+            [str(settings.cli), "run", "--in", str(exported), "--cmd", "document.inspect={}"],
+            check=True,
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+        items = json.loads(inspected.stdout)["spreads"][0]["items"]
+        assert any(i.get("name") == "designcraft:fixed-ad:footer" and i.get("asset") for i in items)
 
 
 def test_native_analysis_and_template_with_detected_ad(native):  # noqa: F811

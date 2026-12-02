@@ -4,25 +4,33 @@ import { Field, FormError, useApi } from './components';
 
 type PhotoPage = { names: string[]; folders: string[]; next_offset: number | null };
 type SelectedPhoto = { subfolder: string; name: string };
+type NasSession = { project_id: string | null };
 
 export function NasPhotoImport({
   project,
   busy,
   run,
   attach,
+  openWorkspace,
+  leaveWorkspace,
+  canLeaveWorkspace,
 }: {
   project: string;
   busy: boolean;
   run: Run;
   attach: (asset: Asset) => void;
+  openWorkspace?: (projectId: string) => void;
+  leaveWorkspace: () => void;
+  canLeaveWorkspace: () => boolean;
 }) {
   const api = useApi();
   const nas = '/api/projects/' + project + '/imports/nas';
   const endpoint = nas + '/photos';
-  const session = nas + '/session';
+  const session = '/api/nas/session';
   const account = useRef<HTMLInputElement>(null);
   const password = useRef<HTMLInputElement>(null);
-  const [connected, setConnected] = useState(false);
+  const [workspace, setWorkspace] = useState<string | null>(null);
+  const connected = workspace !== null && workspace === project;
   const [checking, setChecking] = useState(true);
   const [folder, setFolder] = useState('');
   const [listing, setListing] = useState<{ subfolder: string; page: PhotoPage }>();
@@ -33,8 +41,8 @@ export function NasPhotoImport({
   useEffect(() => {
     const controller = new AbortController();
     api
-      .get<{ connected: boolean }>(session, controller.signal)
-      .then((state) => setConnected(state.connected))
+      .get<NasSession>(session, controller.signal)
+      .then((state) => setWorkspace(state.project_id))
       .catch(() => {
         if (!controller.signal.aborted) setError('NAS 연결 상태를 확인하지 못했습니다.');
       })
@@ -45,7 +53,7 @@ export function NasPhotoImport({
   }, [api, session]);
 
   function resetConnection() {
-    setConnected(false);
+    setWorkspace(null);
     setListing(undefined);
     setSelected([]);
   }
@@ -59,11 +67,12 @@ export function NasPhotoImport({
     }
     setLoading(true);
     setError('');
-    const pending = api.send(session, { account: id, password: input.value });
+    const pending = api.send<NasSession>(session, { account: id, password: input.value });
     input.value = '';
     try {
-      await pending;
-      setConnected(true);
+      const { project_id } = await pending;
+      setWorkspace(project_id);
+      if (project_id && project_id !== project) openWorkspace?.(project_id);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'NAS에 연결하지 못했습니다.');
     } finally {
@@ -72,11 +81,13 @@ export function NasPhotoImport({
   }
 
   async function disconnect() {
+    if (!canLeaveWorkspace()) return;
     setLoading(true);
     setError('');
     try {
       await api.send(session, undefined, 'DELETE');
       resetConnection();
+      if (connected) leaveWorkspace();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'NAS 연결을 종료하지 못했습니다.');
     } finally {
@@ -144,9 +155,25 @@ export function NasPhotoImport({
       <summary>옥천신문 NAS에서 사진 가져오기</summary>
       {checking ? (
         <p className="hint">NAS 연결을 확인하는 중…</p>
+      ) : workspace && !connected ? (
+        openWorkspace ? (
+          <button
+            type="button"
+            className="btn button"
+            disabled={disabled}
+            onClick={() => openWorkspace(workspace)}
+          >
+            내 NAS 작업공간 열기
+          </button>
+        ) : (
+          <p className="hint">NAS 사진을 첨부하려면 내 NAS 작업공간에서 새 원고를 작성하세요.</p>
+        )
+      ) : !connected && !openWorkspace ? (
+        <p className="hint">NAS 사진을 첨부하려면 내 NAS 작업공간에서 새 원고를 작성하세요.</p>
       ) : !connected ? (
         <fieldset disabled={disabled}>
           <legend>내 NAS 계정으로 연결</legend>
+          <p className="hint">연결하면 내 NAS 작업공간에서 원고와 사진을 보관합니다.</p>
           <Field label="NAS 아이디">
             <input ref={account} maxLength={255} autoComplete="off" />
           </Field>

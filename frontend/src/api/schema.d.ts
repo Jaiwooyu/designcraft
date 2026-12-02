@@ -446,7 +446,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/projects/{project_id}/imports/nas/session": {
+    "/api/nas/session": {
         parameters: {
             query?: never;
             header?: never;
@@ -454,12 +454,12 @@ export interface paths {
             cookie?: never;
         };
         /** Nas Session */
-        get: operations["nas_session_api_projects__project_id__imports_nas_session_get"];
+        get: operations["nas_session_api_nas_session_get"];
         put?: never;
         /** Connect Nas */
-        post: operations["connect_nas_api_projects__project_id__imports_nas_session_post"];
+        post: operations["connect_nas_api_nas_session_post"];
         /** Disconnect Nas */
-        delete: operations["disconnect_nas_api_projects__project_id__imports_nas_session_delete"];
+        delete: operations["disconnect_nas_api_nas_session_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1341,6 +1341,11 @@ export interface components {
              * Format: password
              */
             password: string;
+        };
+        /** NasSessionState */
+        NasSessionState: {
+            /** Project Id */
+            project_id: string | null;
         };
         /** PagePreparation */
         PagePreparation: {
@@ -2963,13 +2968,11 @@ export interface operations {
             };
         };
     };
-    nas_session_api_projects__project_id__imports_nas_session_get: {
+    nas_session_api_nas_session_get: {
         parameters: {
             query?: never;
             header?: never;
-            path: {
-                project_id: string;
-            };
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;
@@ -2980,27 +2983,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["NasSessionState"];
                 };
             };
         };
     };
-    connect_nas_api_projects__project_id__imports_nas_session_post: {
+    connect_nas_api_nas_session_post: {
         parameters: {
             query?: never;
             header?: never;
-            path: {
-                project_id: string;
-            };
+            path?: never;
             cookie?: never;
         };
         requestBody: {
@@ -3015,7 +3007,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["NasSessionState"];
                 };
             };
             /** @description Validation Error */
@@ -3029,13 +3021,11 @@ export interface operations {
             };
         };
     };
-    disconnect_nas_api_projects__project_id__imports_nas_session_delete: {
+    disconnect_nas_api_nas_session_delete: {
         parameters: {
             query?: never;
             header?: never;
-            path: {
-                project_id: string;
-            };
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;
@@ -3046,16 +3036,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["NasSessionState"];
                 };
             };
         };

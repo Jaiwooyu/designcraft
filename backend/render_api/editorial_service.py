@@ -381,7 +381,8 @@ class EditorialService:
                 "# Execution record\n\n"
                 + json.dumps(records, ensure_ascii=False, indent=2)
                 + f"\n\nResult: {error or 'succeeded'}\n"
-                + "Human PDF approval: not performed by worker. AI observations are recorded separately.\n",
+                + "Human PDF approval: not performed by worker. "
+                "AI observations are recorded separately.\n",
                 encoding="utf-8",
             )
         status = "cancelled" if cancel.is_set() else "failed" if error else "succeeded"

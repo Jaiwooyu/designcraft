@@ -5,6 +5,18 @@
   Theme selection persists without resetting forms; existing API and acceptance checks remain.
   Added isolated synthetic browser coverage. Native rendering is unchanged.
 
+- 2026-12-02: curated page sources can identify a native body paragraph style. Automatic
+  placement consistently applies that source style to complete bodies, and tells the planner
+  which style will be used. Other templates and non-body fields retain their chosen styles.
+
+- 2026-12-02: page preparation preserves explicitly marked fixed ad artwork and reserves
+  curated fixed-ad regions. Fixed slots cannot be turned off while their artwork remains.
+  Unmarked ad candidates still require review; no ad locations are inferred from this marker.
+
+- 2026-12-02: resolve parent-page override references after all spreads are imported, so a
+  derived parent listed before its base no longer resurrects overridden base artwork or text.
+  Existing IDML exports made after losing these references need to be regenerated from the source.
+
 - 2026-12-02: API-key settings discover accessible editing models and expose named model and
   reasoning-strength selectors. The saved strength applies to both layout planning and PDF image
   review; existing connections retain provider defaults. Native rendering is unchanged.

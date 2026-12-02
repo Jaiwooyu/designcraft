@@ -98,8 +98,9 @@ const paper =
 
 export async function mockWorkspace(
   page: Page,
-  options: { empty?: boolean; offline?: boolean } = {},
+  options: { empty?: boolean; offline?: boolean; nas?: boolean; noProject?: boolean } = {},
 ) {
+  let nasProject: string | null = null;
   const localTemplate = structuredClone(template);
   const collections: Record<string, unknown[]> = {
     article: articles,
@@ -124,10 +125,19 @@ export async function mockWorkspace(
         renderer_available: true,
         pdf_preview_available: true,
         max_upload_bytes: 2147483648,
+        okinews_nas_configured: !!options.nas,
       };
     else if (path === '/api/projects')
-      result = collection([resource(projectId, 'project', { name: '신문 프로젝트' })]);
-    else if (path.endsWith('/resources'))
+      result = collection(
+        options.noProject && !nasProject
+          ? []
+          : [resource(nasProject || projectId, 'project', { name: '신문 프로젝트' })],
+      );
+    else if (path === '/api/nas/session') {
+      if (route.request().method() === 'POST') nasProject = '66666666666666666666666666666666';
+      if (route.request().method() === 'DELETE') nasProject = null;
+      result = { project_id: nasProject };
+    } else if (path.endsWith('/resources'))
       result = collection(
         options.empty ? [] : collections[url.searchParams.get('kind') || ''] || [],
       );
