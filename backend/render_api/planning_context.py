@@ -62,6 +62,22 @@ def provider_context(service, resource, *, attempt=None):
                 "replaceable": name in names or name.startswith(f"editorial-api:{resource['id']}:"),
             }
         )
+    observations = template.get("observations", {}).get("source_analysis", {})
+    origin = observations.get("template_page_origin", page["bounds"][:2])
+    for bounds in observations.get("fixed_parent_text_bounds", []):
+        if len(bounds) == 4:
+            items.append(
+                {
+                    "bounds": [
+                        bounds[0] + origin[0],
+                        bounds[1] + origin[1],
+                        bounds[2] + origin[0],
+                        bounds[3] + origin[1],
+                    ],
+                    "kind": "fixed_parent_text",
+                    "replaceable": False,
+                }
+            )
     previous = data["attempts"][base - 1] if base else None
     qa = (previous or {}).get("qa") or {}
     return {
@@ -90,6 +106,7 @@ def provider_context(service, resource, *, attempt=None):
             key: qa[key]
             for key in (
                 "overset_stories",
+                "overset_details",
                 "missing_font_families",
                 "source_text_preserved",
                 "export_reopened",

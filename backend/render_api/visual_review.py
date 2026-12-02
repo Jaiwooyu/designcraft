@@ -79,6 +79,8 @@ not the printed newspaper page number or an original IDML page index.
 Look for clipped/overset or overlapping text, unusable headline/body hierarchy, bad column flow,
 excessive unintended whitespace, distorted/cropped photos, wrong/missing captions, occupied
 reserved advertising areas, publication identity errors and visible user-policy conflicts.
+Check whether each photo and caption remain visually grouped with their own article's headline
+and body, rather than appearing across a separator or inside another article's region.
 Ground every finding in a concrete page location and visible evidence. Distinguish measured
 technical feedback from what can actually be read at the supplied image resolution. Record
 uncertainty and image-resolution limits instead of inventing missing text or unseen details.

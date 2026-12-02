@@ -1,5 +1,11 @@
 # IDML renderer roadmap
 
+- 2026-12-02: map reopened overset stories to matching article fields and frame bounds for
+  automatic revision. Identical source strings retain all matches rather than guessing.
+
+- 2026-12-02: page preparation supplies the geometry of inherited fixed text frames to the
+  planner without disclosing their text, so generated content can avoid inherited headers.
+
 - 2026-12-02: curated page sources can identify a native body paragraph style. Automatic
   placement consistently applies that source style to complete bodies, and tells the planner
   which style will be used. Other templates and non-body fields retain their chosen styles.
