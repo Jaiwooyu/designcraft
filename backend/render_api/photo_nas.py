@@ -15,11 +15,13 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 from .uploads import CHUNK
 
 ORIGIN = "https://okinews.synology.me:5001"
-PHOTO_ROOT = "/편집국공유문서/기사집배신/사진"
+NEWSROOM_ROOT = "/편집국공유문서/기사집배신"
+PHOTO_ROOT = f"{NEWSROOM_ROOT}/사진"
+ARTICLE_ROOT = f"{NEWSROOM_ROOT}/기사"
 PHOTO_SUFFIXES = {".jpg", ".jpeg", ".png"}
 MAX_SUBFOLDER_LENGTH = 2048
 API_NAMES = ("SYNO.API.Auth", "SYNO.FileStation.List", "SYNO.FileStation.Download")
-NAS_SESSION_SECONDS = 900
+NAS_SESSION_SECONDS = 8 * 60 * 60
 
 
 class NasError(ValueError):
@@ -27,6 +29,10 @@ class NasError(ValueError):
 
 
 class NasLimitError(NasError):
+    pass
+
+
+class NasDeadlineError(NasError):
     pass
 
 
@@ -86,6 +92,15 @@ class NasSessions:
                 return None
             return item[1]
 
+    def renew(self, project, token):
+        with self.lock:
+            now = time.monotonic()
+            item = self.sessions.get(token)
+            if item is None or item[1] != project or item[0] <= now:
+                return False
+            self.sessions[token] = (now + NAS_SESSION_SECONDS, item[1], item[2])
+            return True
+
     def _take(self, project, token):
         item = self.sessions.get(token)
         if item and item[1] == project:
@@ -127,17 +142,17 @@ def issue_path(folder: str, subfolder: str = "") -> str:
 
 
 class PhotoNas:
-    def __init__(self, account: str = "", password: str = "", *, connection=None):
+    def __init__(self, account: str = "", password: str = "", *, connection=None, timeout=45):
         self.account = account
         self.password = password
         self.connection = connection
         self.opener = build_opener(NoRedirect)
-        self.deadline = time.monotonic() + 45
+        self.deadline = time.monotonic() + timeout
 
     def remaining(self):
         remaining = self.deadline - time.monotonic()
         if remaining <= 0:
-            raise NasError("NAS 요청 시간이 초과되었습니다.")
+            raise NasDeadlineError("NAS 요청 시간이 초과되었습니다.")
         return remaining
 
     def request(self, endpoint, fields, *, post=False):
@@ -231,7 +246,15 @@ class PhotoNas:
             raise NasError("NAS에 연결하지 못했거나 올바른 응답을 받지 못했습니다.") from None
 
     def list_photos(self, folder, offset, limit, *, subfolder=""):
-        parent = issue_path(folder, subfolder)
+        files, next_offset = self.list_directory(issue_path(folder, subfolder), offset, limit)
+        return {
+            "names": [name for name, is_dir in files if not is_dir and photo_name(name)],
+            "folders": [name for name, is_dir in files if is_dir],
+            "next_offset": next_offset,
+        }
+
+    def list_directory(self, parent, offset, limit):
+        self.check_path(parent)
         with self.session("SYNO.FileStation.List") as (endpoint, fields):
             data = self.data(
                 endpoint,
@@ -246,35 +269,45 @@ class PhotoNas:
             )
             files = data["files"]
             total = data["total"]
-            if not isinstance(files, list) or len(files) > limit or type(total) is not int:
-                raise NasError("NAS가 올바른 사진 목록을 반환하지 않았습니다.")
-            names = [
-                file["name"]
-                for file in files
-                if isinstance(file, dict)
-                and file.get("isdir") is False
-                and isinstance(file.get("name"), str)
-                and photo_name(file["name"])
-            ]
-            folders = [
-                file["name"]
-                for file in files
-                if isinstance(file, dict)
-                and file.get("isdir") is True
-                and isinstance(file.get("name"), str)
-                and valid_name(file["name"])
+            if (
+                not isinstance(files, list)
+                or len(files) > limit
+                or type(total) is not int
+                or total < 0
+                or (not files and offset < total)
+            ):
+                raise NasError("NAS가 올바른 파일 목록을 반환하지 않았습니다.")
+            entries = [
+                (entry["name"], entry["isdir"])
+                for entry in files
+                if isinstance(entry, dict)
+                and type(entry.get("isdir")) is bool
+                and isinstance(entry.get("name"), str)
+                and valid_name(entry["name"])
             ]
             next_offset = offset + len(files)
-            return {
-                "names": names,
-                "folders": folders,
-                "next_offset": next_offset if files and next_offset < total else None,
-            }
+            return entries, next_offset if next_offset < total else None
+
+    @staticmethod
+    def check_path(path):
+        for root in (ARTICLE_ROOT, PHOTO_ROOT):
+            if path == root:
+                return
+            if path.startswith(root + "/") and all(
+                valid_name(part) for part in path[len(root) + 1 :].split("/")
+            ):
+                return
+        raise NasError("기사집배신의 기사·사진 폴더 안에서만 파일을 가져올 수 있습니다.")
 
     def download(self, folder, name, stream, max_bytes, *, subfolder=""):
         parent = issue_path(folder, subfolder)
         if not photo_name(name):
             raise NasError("JPG 또는 PNG 사진 파일 이름을 입력해주세요.")
+        self.download_file(f"{parent}/{name}", stream, max_bytes)
+        stream.seek(0)
+
+    def download_file(self, path, stream, max_bytes):
+        self.check_path(path)
         with (
             self.session("SYNO.FileStation.Download") as (endpoint, fields),
             self.request(
@@ -282,7 +315,7 @@ class PhotoNas:
                 {
                     **fields,
                     "method": "download",
-                    "path": json.dumps([f"{parent}/{name}"], ensure_ascii=False),
+                    "path": json.dumps([path], ensure_ascii=False),
                     "mode": "download",
                 },
                 post=True,
@@ -293,7 +326,6 @@ class PhotoNas:
                 self.remaining()
                 size += len(chunk)
                 if size > max_bytes:
-                    raise NasLimitError("사진 크기가 업로드 제한을 초과했습니다.")
+                    raise NasLimitError("NAS 파일이 업로드 크기 제한을 초과했습니다.")
                 stream.write(chunk)
             self.remaining()
-        stream.seek(0)

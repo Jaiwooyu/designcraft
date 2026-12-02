@@ -51,6 +51,14 @@ class Store:
                 "(project TEXT PRIMARY KEY, account TEXT NOT NULL UNIQUE)"
             )
             db.execute(
+                "CREATE TABLE IF NOT EXISTS nas_article_sources (project TEXT, path TEXT, "
+                "article TEXT NOT NULL, PRIMARY KEY (project, path))"
+            )
+            db.execute(
+                "CREATE TABLE IF NOT EXISTS nas_article_photos (project TEXT, path TEXT, "
+                "article TEXT NOT NULL, PRIMARY KEY (project, path))"
+            )
+            db.execute(
                 "CREATE TABLE IF NOT EXISTS shared_sources ("
                 "id TEXT PRIMARY KEY, name TEXT NOT NULL UNIQUE, entry TEXT NOT NULL, "
                 "size INTEGER NOT NULL, sha256 TEXT NOT NULL)"
@@ -153,6 +161,45 @@ class Store:
         ).fetchall()
         return dict(
             items=[self.decode(row) for row in rows], total=total, limit=limit, offset=offset
+        )
+
+    def list_articles(self, db, project, query, issue, sort, limit, offset):
+        if not self.can_access(db, identifier(project)):
+            raise HTTPException(404, "Resource not found")
+        number = "json_extract(data, '$.nas_issue')"
+        base = "FROM resources WHERE project=? AND kind='article'"
+        args = [identifier(project)]
+        available = {row[0] for row in db.execute(f"SELECT DISTINCT {number} {base}", args)}
+        selected = base
+        if issue == "unassigned":
+            selected += f" AND {number} IS NULL"
+        elif issue is not None:
+            selected += f" AND {number}=?"
+            args.append(int(issue))
+        if query:
+            selected += (
+                " AND instr(lower(coalesce(json_extract(data, '$.title'), '') || ' ' || "
+                "coalesce(json_extract(data, '$.reporter'), '') || ' ' || "
+                f"coalesce({number} || '호', '')), lower(?)) > 0"
+            )
+            args.append(query)
+        order = {
+            "registered": "",
+            "issue-desc": f"{number} DESC NULLS LAST, ",
+            "issue-asc": f"{number} ASC NULLS LAST, ",
+        }[sort]
+        total = db.execute(f"SELECT count(*) {selected}", args).fetchone()[0]
+        rows = db.execute(
+            f"SELECT * {selected} ORDER BY {order}created DESC, id DESC LIMIT ? OFFSET ?",
+            (*args, limit, offset),
+        ).fetchall()
+        return dict(
+            items=[self.decode(row) for row in rows],
+            total=total,
+            limit=limit,
+            offset=offset,
+            issues=sorted((item for item in available if item is not None), reverse=True),
+            has_unassigned=None in available,
         )
 
     def path(self, *parts):

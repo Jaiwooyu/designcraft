@@ -1624,6 +1624,25 @@
           }
         }
       },
+      "put": {
+        "tags": [
+          "editorial"
+        ],
+        "summary": "Renew Nas",
+        "operationId": "renew_nas_api_nas_session_put",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NasSessionState"
+                }
+              }
+            }
+          }
+        }
+      },
       "post": {
         "tags": [
           "editorial"
@@ -1676,6 +1695,49 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/NasSessionState"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/{project_id}/imports/nas/articles": {
+      "post": {
+        "tags": [
+          "editorial"
+        ],
+        "summary": "Import Nas Articles",
+        "operationId": "import_nas_articles_api_projects__project_id__imports_nas_articles_post",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NasImportResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -1869,6 +1931,114 @@
       }
     },
     "/api/projects/{project_id}/articles": {
+      "get": {
+        "tags": [
+          "editorial"
+        ],
+        "summary": "List Articles",
+        "operationId": "list_articles_api_projects__project_id__articles_get",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 256,
+              "default": "",
+              "title": "Q"
+            }
+          },
+          {
+            "name": "issue",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^(?:[1-9][0-9]{0,4}|unassigned)$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Issue"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "registered",
+                "issue-desc",
+                "issue-asc"
+              ],
+              "type": "string",
+              "default": "registered",
+              "title": "Sort"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 10000,
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArticleList"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
       "post": {
         "tags": [
           "editorial"
@@ -3228,6 +3398,19 @@
       },
       "ArticleInput": {
         "properties": {
+          "nas_issue": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 99999.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nas Issue"
+          },
           "title": {
             "type": "string",
             "maxLength": 4096,
@@ -3291,8 +3474,65 @@
         ],
         "title": "ArticleInput"
       },
+      "ArticleList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Resource_ArticleInput_"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          },
+          "issues": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Issues"
+          },
+          "has_unassigned": {
+            "type": "boolean",
+            "title": "Has Unassigned"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset",
+          "issues",
+          "has_unassigned"
+        ],
+        "title": "ArticleList"
+      },
       "ArticleUpdate": {
         "properties": {
+          "nas_issue": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 99999.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nas Issue"
+          },
           "title": {
             "type": "string",
             "maxLength": 4096,
@@ -4318,6 +4558,79 @@
           "has_key"
         ],
         "title": "ModelProviderState"
+      },
+      "NasImportResult": {
+        "properties": {
+          "issues": {
+            "items": {
+              "$ref": "#/components/schemas/NasIssueResult"
+            },
+            "type": "array",
+            "title": "Issues"
+          }
+        },
+        "type": "object",
+        "required": [
+          "issues"
+        ],
+        "title": "NasImportResult"
+      },
+      "NasIssueResult": {
+        "properties": {
+          "issue": {
+            "type": "integer",
+            "title": "Issue"
+          },
+          "articles": {
+            "type": "integer",
+            "title": "Articles",
+            "default": 0
+          },
+          "photos": {
+            "type": "integer",
+            "title": "Photos",
+            "default": 0
+          },
+          "skipped_articles": {
+            "type": "integer",
+            "title": "Skipped Articles",
+            "default": 0
+          },
+          "unmatched_photos": {
+            "type": "integer",
+            "title": "Unmatched Photos",
+            "default": 0
+          },
+          "skipped_files": {
+            "type": "integer",
+            "title": "Skipped Files",
+            "default": 0
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "issue",
+          "warnings"
+        ],
+        "title": "NasIssueResult"
       },
       "NasLogin": {
         "properties": {

@@ -60,6 +60,125 @@ def parse_package(path, destination, settings):
     return json.loads((destination.parent / "import-plan.json").read_text(encoding="utf-8"))
 
 
+def save_article_package(
+    store,
+    project_id,
+    filename,
+    directory,
+    directories,
+    plan,
+    *,
+    nas_sources=None,
+    nas_photos=None,
+):
+    key = directory.name
+    path = directory / "upload.zip"
+    size = path.stat().st_size
+    sha256 = digest(path)
+    photos = {}
+    photo_data = []
+    for entry in plan["photos"]:
+        photo_id = uuid4().hex
+        source = directory / "package" / entry
+        target_dir = store.path("assets", photo_id)
+        target_dir.mkdir()
+        directories.append(target_dir)
+        target = target_dir / ("photo" + source.suffix.lower())
+        shutil.copyfile(source, target)
+        photos[entry] = photo_id
+        photo_data.append(
+            (
+                photo_id,
+                {
+                    "type": "photo",
+                    "original_name": source.name,
+                    "entry": target.name,
+                    "size": target.stat().st_size,
+                    "sha256": digest(target),
+                    "source_package_id": key,
+                    "source_path": entry,
+                },
+            )
+        )
+    articles = []
+    with store.transaction() as db:
+        store.get(db, project_id, "project")
+        package = store.create(
+            db,
+            project_id,
+            "asset",
+            {
+                "type": "article-package",
+                "original_name": Path(filename).name[:256],
+                "entry": path.name,
+                "size": size,
+                "sha256": sha256,
+            },
+            key,
+        )
+        for photo_id, data in photo_data:
+            store.create(db, project_id, "asset", data, photo_id)
+        for article in plan["articles"]:
+            issue, source_path, reporter, title, existing_id = (
+                nas_sources[article["path"]]
+                if nas_sources is not None
+                else (None, None, "", article["title"], None)
+            )
+            body = ArticleInput(
+                nas_issue=issue,
+                title=article["title"] if article.get("inferred") else title,
+                subtitle=article.get("subtitle", ""),
+                body=article["body"],
+                reporter=article.get("reporter", "") or reporter,
+                photos=[
+                    {
+                        "asset_id": photos[p],
+                        "caption": article.get("captions", {}).get(p, ""),
+                    }
+                    for p in article["photos"]
+                ],
+            )
+            if existing_id is not None:
+                existing = store.get(db, existing_id, "article", project_id)
+                existing_data = existing["data"]
+                new_photos = payload(body)["photos"]
+                if len(existing_data["photos"]) + len(new_photos) > 32:
+                    raise InvalidPackage("원고의 사진 첨부 한도(32장)를 초과했습니다.")
+                existing_data["photos"] += [{**photo, "caption": ""} for photo in new_photos]
+                store.update(db, existing, existing_data)
+                registered_id = existing_id
+            else:
+                created = store.create(db, project_id, "article", payload(body))
+                registered_id = created["id"]
+                articles.append(
+                    {
+                        "id": registered_id,
+                        "title": body.title,
+                        "source_path": article["path"],
+                        "photo_count": len(body.photos),
+                    }
+                )
+            if source_path is not None and existing_id is None:
+                db.execute(
+                    "INSERT INTO nas_article_sources VALUES (?,?,?)",
+                    (project_id.hex, source_path, created["id"]),
+                )
+            if nas_photos is not None:
+                db.executemany(
+                    "INSERT INTO nas_article_photos VALUES (?,?,?)",
+                    (
+                        (project_id.hex, nas_photos[entry], registered_id)
+                        for entry in article["photos"]
+                    ),
+                )
+    return {
+        "package": package,
+        "articles": articles,
+        "photo_count": len(photos),
+        "warnings": plan["warnings"],
+    }
+
+
 def register_article_import(router, service):
     store = service.store
 
@@ -96,81 +215,9 @@ def register_article_import(router, service):
             except (InvalidPackage, ValueError, OSError) as error:
                 raise HTTPException(400, str(error)) from error
 
-            def save():
-                photos = {}
-                photo_data = []
-                for entry in plan["photos"]:
-                    photo_id = uuid4().hex
-                    source = directory / "package" / entry
-                    target_dir = store.path("assets", photo_id)
-                    target_dir.mkdir()
-                    directories.append(target_dir)
-                    target = target_dir / ("photo" + source.suffix.lower())
-                    shutil.copyfile(source, target)
-                    photos[entry] = photo_id
-                    photo_data.append(
-                        (
-                            photo_id,
-                            {
-                                "type": "photo",
-                                "original_name": source.name,
-                                "entry": target.name,
-                                "size": target.stat().st_size,
-                                "sha256": digest(target),
-                                "source_package_id": key,
-                                "source_path": entry,
-                            },
-                        )
-                    )
-                articles = []
-                with store.transaction() as db:
-                    store.get(db, project_id, "project")
-                    package = store.create(
-                        db,
-                        project_id,
-                        "asset",
-                        {
-                            "type": "article-package",
-                            "original_name": Path(file.filename).name[:256],
-                            "entry": path.name,
-                            "size": size,
-                            "sha256": digest(path),
-                        },
-                        key,
-                    )
-                    for photo_id, data in photo_data:
-                        store.create(db, project_id, "asset", data, photo_id)
-                    for article in plan["articles"]:
-                        body = ArticleInput(
-                            title=article["title"],
-                            subtitle=article.get("subtitle", ""),
-                            body=article["body"],
-                            reporter=article.get("reporter", ""),
-                            photos=[
-                                {
-                                    "asset_id": photos[p],
-                                    "caption": article.get("captions", {}).get(p, ""),
-                                }
-                                for p in article["photos"]
-                            ],
-                        )
-                        created = store.create(db, project_id, "article", payload(body))
-                        articles.append(
-                            {
-                                "id": created["id"],
-                                "title": body.title,
-                                "source_path": article["path"],
-                                "photo_count": len(body.photos),
-                            }
-                        )
-                return {
-                    "package": package,
-                    "articles": articles,
-                    "photo_count": len(photos),
-                    "warnings": plan["warnings"],
-                }
-
-            result = await run_in_threadpool(save)
+            result = await run_in_threadpool(
+                save_article_package, store, project_id, file.filename, directory, directories, plan
+            )
             committed = True
             return result
         finally:

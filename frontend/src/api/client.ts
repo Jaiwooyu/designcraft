@@ -18,6 +18,9 @@ export type Job = Resource<Schema['EditJobData']>;
 export type Analysis = Resource<Schema['AnalysisData']>;
 export type Policy = { id: string; version: number; data: Schema['PolicyData'] };
 export type ArticleImportResult = Schema['ArticleImportResult'];
+export type NasImportResult = Schema['NasImportResult'];
+export type ArticleList = Schema['ArticleList'];
+export type ArticleSort = 'registered' | 'issue-desc' | 'issue-asc';
 export type FileInfo = Schema['FileInfo'];
 export type Attempt = Schema['AttemptData'];
 export type Kind = 'article' | 'asset' | 'template' | 'edit-job' | 'analysis';
@@ -140,6 +143,41 @@ export class ApiClient {
         method: 'POST',
         body,
         signal: AbortSignal.timeout(3_720_000),
+      })
+    ).json();
+  }
+
+  async listArticles(
+    project: string,
+    filters: { query: string; issue: string; sort: ArticleSort },
+    count: number,
+    signal: AbortSignal,
+  ): Promise<ArticleList> {
+    const items: ArticleList['items'] = [];
+    while (true) {
+      const params = new URLSearchParams({
+        q: filters.query,
+        sort: filters.sort,
+        limit: String(Math.min(100, count - items.length)),
+        offset: String(items.length),
+      });
+      if (filters.issue) params.set('issue', filters.issue);
+      const page = await this.get<ArticleList>(
+        `/api/projects/${project}/articles?${params}`,
+        signal,
+      );
+      items.push(...page.items);
+      if (!page.items.length || items.length >= Math.min(page.total, count)) {
+        return { ...page, items, offset: 0, limit: count };
+      }
+    }
+  }
+
+  async importNasArticles(project: string): Promise<NasImportResult> {
+    return (
+      await this.response(`/api/projects/${project}/imports/nas/articles`, {
+        method: 'POST',
+        signal: AbortSignal.timeout(360_000),
       })
     ).json();
   }

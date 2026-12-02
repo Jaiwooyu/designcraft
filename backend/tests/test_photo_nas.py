@@ -8,6 +8,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from render_api.photo_nas import (
     API_NAMES,
+    NAS_SESSION_SECONDS,
     ORIGIN,
     PHOTO_ROOT,
     NasConnection,
@@ -33,7 +34,18 @@ class TestNasSessions(unittest.TestCase):
             self.assertIs(sessions.close("project", token), connection)
             self.assertIsNone(sessions.get("project", token))
             token, _ = sessions.open("project", None, connection)
-        with patch("render_api.photo_nas.time.monotonic", return_value=1000):
+        self.assertEqual(NAS_SESSION_SECONDS, 8 * 60 * 60)
+        before_expiry = 100 + NAS_SESSION_SECONDS - 1
+        with patch("render_api.photo_nas.time.monotonic", return_value=before_expiry):
+            self.assertEqual(sessions.project(token), "project")
+            self.assertFalse(sessions.renew("other-project", token))
+            self.assertTrue(sessions.renew("project", token))
+        with patch("render_api.photo_nas.time.monotonic", return_value=before_expiry + 1):
+            self.assertIs(sessions.get("project", token), connection)
+        with patch(
+            "render_api.photo_nas.time.monotonic", return_value=before_expiry + NAS_SESSION_SECONDS
+        ):
+            self.assertFalse(sessions.renew("project", token))
             self.assertIsNone(sessions.get("project", token))
 
 

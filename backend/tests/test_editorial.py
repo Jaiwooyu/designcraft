@@ -113,6 +113,17 @@ def test_nas_import_registers_original_photo_once(api, monkeypatch):
         assert project != shared
         base = f"/api/projects/{project}"
         endpoint = base + "/imports/nas/photos"
+        auto_endpoint = base + "/imports/nas/articles"
+
+        def empty_issue_list(self, path, offset, limit):
+            assert self.connection.sid == "synthetic-nas-session"
+            return [], None
+
+        monkeypatch.setattr("render_api.photo_nas.PhotoNas.list_directory", empty_issue_list)
+        assert result(client.post(auto_endpoint)) == {"issues": []}
+        assert (
+            client.post(auto_endpoint, headers={"Origin": "https://other.test"}).status_code == 403
+        )
         assert (
             client.get(f"/api/projects/{shared}/imports/nas/photos", params=folder).status_code
             == 403
@@ -120,6 +131,11 @@ def test_nas_import_registers_original_photo_once(api, monkeypatch):
         assert "HttpOnly" in response.headers["set-cookie"]
         assert "Secure" in response.headers["set-cookie"]
         assert "SameSite=strict" in response.headers["set-cookie"]
+        assert "Max-Age=28800" in response.headers["set-cookie"]
+        renewed = client.put(session)
+        assert result(renewed) == {"project_id": project}
+        assert "Max-Age=28800" in renewed.headers["set-cookie"]
+        assert client.put(session, headers={"Origin": "https://other.test"}).status_code == 403
         assert "synthetic-nas-session" not in response.headers["set-cookie"]
         invalid_path = client.get(endpoint, params={"folder": "../1867호"})
         assert invalid_path.status_code == 422
@@ -144,6 +160,7 @@ def test_nas_import_registers_original_photo_once(api, monkeypatch):
         assert result(client.delete(session)) == {"project_id": None}
         assert logged_out == ["synthetic-nas-session"]
         assert client.get(endpoint, params=folder).status_code == 403
+        assert client.post(auto_endpoint).status_code == 403
         asset = f"/api/assets/{first['id']}/download"
         assert client.get(asset).status_code == 404
         assert client.get(f"/api/resources/{saved['id']}").status_code == 404
@@ -151,9 +168,40 @@ def test_nas_import_registers_original_photo_once(api, monkeypatch):
         assert [item["id"] for item in result(client.get("/api/projects"))["items"]] == [shared]
         other = result(client.post(session, json={**credentials, "account": "other-account"}))
         assert other["project_id"] not in {project, shared}
+        assert client.post(auto_endpoint).status_code == 403
         assert client.get(asset).status_code == 404
         assert result(client.post(session, json=credentials))["project_id"] == project
         assert client.get(asset).content == png()
+
+
+def test_article_search_filters_and_sorts_before_pagination(api):
+    with api() as (client, _):
+        project = result(client.post("/api/projects", json={"name": "호수 검색"}), 201)["id"]
+        path = f"/api/projects/{project}/articles"
+        for number in (1869, 1870, 1868):
+            result(
+                client.post(path, json={"title": "학교 원고", "body": "본문", "nas_issue": number}),
+                201,
+            )
+        for _ in range(21):
+            result(client.post(path, json={"title": "수동 원고", "body": "본문"}), 201)
+
+        newest = result(client.get(path, params={"sort": "issue-desc", "limit": 2}))
+        assert newest["total"] == 24
+        assert newest["issues"] == [1870, 1869, 1868]
+        assert newest["has_unassigned"]
+        assert [item["data"]["nas_issue"] for item in newest["items"]] == [1870, 1869]
+
+        oldest = result(client.get(path, params={"sort": "issue-asc", "limit": 2}))
+        assert [item["data"]["nas_issue"] for item in oldest["items"]] == [1868, 1869]
+
+        found = result(client.get(path, params={"q": "학교", "issue": "1869"}))
+        assert found["total"] == 1
+        assert found["items"][0]["data"]["nas_issue"] == 1869
+        assert found["issues"] == newest["issues"]
+        assert result(client.get(path, params={"q": "없는 제목", "issue": "1869"}))["total"] == 0
+        assert result(client.get(path, params={"issue": "unassigned"}))["total"] == 21
+        assert client.get(path, params={"issue": "invalid"}).status_code == 422
 
 
 def setup_job(client, template_bytes=b"PK synthetic", with_photo=True, ad_slots=None):

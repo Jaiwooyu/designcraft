@@ -1106,6 +1106,19 @@ main:focus-visible {
   color: var(--muted);
   margin-left: 5px;
 }
+.article-list-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.article-list-controls .search {
+  flex: 1 1 180px;
+}
+.article-list-controls > select {
+  width: auto;
+  min-width: 115px;
+}
 .list-toolbar > select {
   width: auto;
   min-width: 160px;
