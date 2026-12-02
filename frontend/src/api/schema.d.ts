@@ -155,23 +155,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/model-connection/models": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Model Catalog */
-        post: operations["model_catalog_api_model_connection_models_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/model-connection/{provider}": {
         parameters: {
             query?: never;
@@ -378,74 +361,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/projects/{project_id}/page-imports": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Upload Pages */
-        post: operations["upload_pages_api_projects__project_id__page_imports_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/projects/{project_id}/page-preparations": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Prepare Pages */
-        post: operations["prepare_pages_api_projects__project_id__page_preparations_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/shared-sources": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Shared Sources */
-        get: operations["list_shared_sources_api_shared_sources_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/projects/{project_id}/shared-sources/{source_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Import Shared Source */
-        post: operations["import_shared_source_api_projects__project_id__shared_sources__source_id__post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/projects/{project_id}/imports/nas/session": {
         parameters: {
             query?: never;
@@ -563,23 +478,6 @@ export interface paths {
         put?: never;
         /** Template */
         post: operations["template_api_projects__project_id__templates_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/templates/{template_id}/ads": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Switch Ads */
-        put: operations["switch_ads_api_templates__template_id__ads_put"];
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -879,15 +777,6 @@ export interface components {
              */
             reason: string;
         };
-        /** AdSwitches */
-        AdSwitches: {
-            /** Expected Version */
-            expected_version: number;
-            /** Enabled */
-            enabled: {
-                [key: string]: boolean;
-            };
-        };
         /** AnalysisAsset */
         AnalysisAsset: {
             /**
@@ -1048,12 +937,6 @@ export interface components {
                 [key: string]: unknown;
             } | null;
             review?: components["schemas"]["ReviewInput"] | null;
-            /** Origin */
-            origin?: string | null;
-            /** Visual Review */
-            visual_review?: {
-                [key: string]: unknown;
-            } | null;
         } & {
             [key: string]: unknown;
         };
@@ -1092,11 +975,6 @@ export interface components {
              * @enum {string}
              */
             type: "source" | "template" | "photo" | "reference" | "font";
-        };
-        /** Body_upload_pages_api_projects__project_id__page_imports_post */
-        Body_upload_pages_api_projects__project_id__page_imports_post: {
-            /** File */
-            file: string;
         };
         /** ClarificationRequest */
         ClarificationRequest: {
@@ -1140,16 +1018,6 @@ export interface components {
             photos: components["schemas"]["PhotoDecision"][];
             /** Font Asset Ids */
             font_asset_ids?: string[] | null;
-            /**
-             * Auto Review
-             * @default true
-             */
-            auto_review: boolean;
-            /**
-             * Max Auto Attempts
-             * @default 3
-             */
-            max_auto_attempts: number;
         };
         /** EditJobData */
         EditJobData: {
@@ -1183,10 +1051,6 @@ export interface components {
             clarifications?: {
                 [key: string]: unknown;
             }[];
-            /** Auto Review */
-            auto_review?: {
-                [key: string]: unknown;
-            } | null;
         } & {
             [key: string]: unknown;
         };
@@ -1228,7 +1092,6 @@ export interface components {
             field: "issue" | "printed_page" | "section" | "publication_date";
             rect: components["schemas"]["Rect"];
             style?: components["schemas"]["Style"];
-            frame_options?: components["schemas"]["TextFrameOptions"];
         };
         /** ImportedArticle */
         ImportedArticle: {
@@ -1241,23 +1104,6 @@ export interface components {
             /** Photo Count */
             photo_count: number;
         };
-        /** ModelCatalog */
-        ModelCatalog: {
-            /** Models */
-            models: components["schemas"]["ModelOption"][];
-        };
-        /** ModelCatalogInput */
-        ModelCatalogInput: {
-            /** Expected Version */
-            expected_version: number;
-            /**
-             * Provider
-             * @enum {string}
-             */
-            provider: "openai" | "anthropic";
-            /** Api Key */
-            api_key?: string | null;
-        };
         /** ModelConnectionInput */
         ModelConnectionInput: {
             /** Expected Version */
@@ -1267,16 +1113,10 @@ export interface components {
              * @enum {string}
              */
             provider: "openai" | "anthropic";
-            /** Api Key */
-            api_key?: string | null;
             /** Model */
             model: string;
-            /**
-             * Reasoning Effort
-             * @default auto
-             * @enum {string}
-             */
-            reasoning_effort: "auto" | "none" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max";
+            /** Api Key */
+            api_key?: string | null;
         };
         /** ModelConnectionState */
         ModelConnectionState: {
@@ -1288,25 +1128,10 @@ export interface components {
             provider: ("openai" | "anthropic") | null;
             /** Model */
             model: string | null;
-            /**
-             * Reasoning Effort
-             * @default auto
-             * @enum {string}
-             */
-            reasoning_effort: "auto" | "none" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max";
             /** Providers */
             providers: components["schemas"]["ModelProviderState"][];
             /** Error */
             error?: string | null;
-        };
-        /** ModelOption */
-        ModelOption: {
-            /** Id */
-            id: string;
-            /** Name */
-            name: string;
-            /** Reasoning Options */
-            reasoning_options: ("auto" | "none" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max")[];
         };
         /** ModelProviderState */
         ModelProviderState: {
@@ -1323,14 +1148,6 @@ export interface components {
             model: string;
             /** Has Key */
             has_key: boolean;
-            /**
-             * Reasoning Effort
-             * @default auto
-             * @enum {string}
-             */
-            reasoning_effort: "auto" | "none" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max";
-            /** Reasoning Options */
-            reasoning_options?: ("auto" | "none" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max")[];
         };
         /** NasLogin */
         NasLogin: {
@@ -1341,16 +1158,6 @@ export interface components {
              * Format: password
              */
             password: string;
-        };
-        /** PagePreparation */
-        PagePreparation: {
-            /**
-             * Source Asset Id
-             * Format: uuid
-             */
-            source_asset_id: string;
-            /** Page Numbers */
-            page_numbers?: number[] | null;
         };
         /** Photo */
         Photo: {
@@ -1708,15 +1515,6 @@ export interface components {
             orientation: "horizontal" | "vertical";
             rect: components["schemas"]["Rect"];
         };
-        /** SharedSource */
-        SharedSource: {
-            /** Id */
-            id: string;
-            /** Name */
-            name: string;
-            /** Size */
-            size: number;
-        };
         /** Source */
         Source: {
             /**
@@ -1729,40 +1527,18 @@ export interface components {
         };
         /** Style */
         Style: {
-            /** Paragraph Style */
-            paragraph_style?: string | null;
-            /** Character Style */
-            character_style?: string | null;
-            /** Size */
-            size?: number | null;
-            /** Leading */
-            leading?: number | null;
+            /**
+             * Size
+             * @default 11
+             */
+            size: number;
+            /**
+             * Leading
+             * @default 14
+             */
+            leading: number;
             /** Font Family */
             font_family?: string | null;
-            /** Font Style */
-            font_style?: string | null;
-            /** Tracking */
-            tracking?: number | null;
-            /** Alignment */
-            alignment?: ("left" | "center" | "right" | "leftJustified" | "centerJustified" | "rightJustified" | "fullyJustified" | "towardsSpine" | "awayFromSpine") | null;
-            /** First Line Indent */
-            first_line_indent?: number | null;
-            /** Left Indent */
-            left_indent?: number | null;
-            /** Right Indent */
-            right_indent?: number | null;
-            /** Space Before */
-            space_before?: number | null;
-            /** Space After */
-            space_after?: number | null;
-            /** Korean Char Breaks */
-            korean_char_breaks?: boolean | null;
-            /** Word Space Min */
-            word_space_min?: number | null;
-            /** Word Space Desired */
-            word_space_desired?: number | null;
-            /** Word Space Max */
-            word_space_max?: number | null;
         };
         /** TemplateExtraction */
         TemplateExtraction: {
@@ -1801,51 +1577,16 @@ export interface components {
              * @default 0
              */
             page_index: number;
-            /** Printed Page */
-            printed_page?: number | null;
             /** Replaceable Names */
             replaceable_names?: string[];
             /** Ad Slots */
             ad_slots?: {
                 [key: string]: components["schemas"]["Rect"];
             };
-            /** Ad Defaults */
-            ad_defaults?: {
-                [key: string]: boolean;
-            };
             /** Ad Slot Names */
             ad_slot_names?: {
                 [key: string]: string[];
             };
-        };
-        /** TextFrameOptions */
-        TextFrameOptions: {
-            /**
-             * Columns
-             * @default 1
-             */
-            columns: number;
-            /**
-             * Gutter
-             * @default 0
-             */
-            gutter: number;
-            /**
-             * Inset
-             * @default 0
-             */
-            inset: number;
-            /**
-             * First Baseline
-             * @default ascent
-             * @enum {string}
-             */
-            first_baseline: "ascent" | "capHeight" | "leading" | "xHeight" | "emboxHeight" | "fixed";
-            /**
-             * Balance Columns
-             * @default false
-             */
-            balance_columns: boolean;
         };
         /** TextPlacement */
         TextPlacement: {
@@ -1864,7 +1605,6 @@ export interface components {
             /** Frames */
             frames: components["schemas"]["Rect"][];
             style?: components["schemas"]["Style"];
-            frame_options?: components["schemas"]["TextFrameOptions"];
         };
         /** ValidationError */
         ValidationError: {
@@ -2374,39 +2114,6 @@ export interface operations {
             };
         };
     };
-    model_catalog_api_model_connection_models_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ModelCatalogInput"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ModelCatalog"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     remove_model_api_model_connection__provider__delete: {
         parameters: {
             query: {
@@ -2841,128 +2548,6 @@ export interface operations {
             };
         };
     };
-    upload_pages_api_projects__project_id__page_imports_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                project_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "multipart/form-data": components["schemas"]["Body_upload_pages_api_projects__project_id__page_imports_post"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Resource_AssetData_"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    prepare_pages_api_projects__project_id__page_preparations_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                project_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PagePreparation"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Resource_AnalysisData_"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_shared_sources_api_shared_sources_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SharedSource"][];
-                };
-            };
-        };
-    };
-    import_shared_source_api_projects__project_id__shared_sources__source_id__post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                project_id: string;
-                source_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Resource_AssetData_"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     nas_session_api_projects__project_id__imports_nas_session_get: {
         parameters: {
             query?: never;
@@ -3312,41 +2897,6 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Resource_TemplateInput_"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    switch_ads_api_templates__template_id__ads_put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                template_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AdSwitches"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
                 headers: {
                     [name: string]: unknown;
                 };

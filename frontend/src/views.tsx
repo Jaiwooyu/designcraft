@@ -1,4 +1,3 @@
-import { AdSlotSwitches, adDefaults, pageGroups } from './AdSlotSwitches';
 import { useEffect, useState } from 'react';
 import {
   ArrowUpRight,
@@ -222,7 +221,7 @@ export function LibraryView({
   uploadFonts,
   newTemplate,
   analyze,
-  busy,
+  extract,
   importTemplate,
   run,
   more,
@@ -234,14 +233,13 @@ export function LibraryView({
   uploadFonts: () => void;
   newTemplate: () => void;
   analyze: () => void;
-  busy: boolean;
+  extract: () => void;
   importTemplate: (analysis: Analysis) => void;
   run: Run;
   more: (kind: 'asset' | 'template' | 'analysis') => void;
 }) {
   const api = useApi();
   const [tab, setTab] = useState('assets');
-  const [pageFilter, setPageFilter] = useState('all');
   const [filter, setFilter] = useState('all');
   const [json, setJson] = useState<{ title: string; path: string } | null>(null);
   const shown = assets.items.filter((a) => filter === 'all' || a.data.type === filter);
@@ -271,7 +269,7 @@ export function LibraryView({
           템플릿 <span>{templates.total}</span>
         </button>
         <button className={tab === 'analysis' ? 'active' : ''} onClick={() => setTab('analysis')}>
-          지면 처리 작업 <span>{analyses.total}</span>
+          분석·추출 작업 <span>{analyses.total}</span>
         </button>
       </div>
       {tab === 'assets' && (
@@ -292,7 +290,10 @@ export function LibraryView({
             <div className="heading-actions">
               <button className="btn button" onClick={analyze}>
                 <WandSparkles size={16} />
-                분석·템플릿 생성
+                원본 분석
+              </button>
+              <button className="btn button" onClick={extract}>
+                <Layers3 size={16} />빈 템플릿 추출
               </button>
             </div>
           </div>
@@ -362,81 +363,44 @@ export function LibraryView({
             </p>
             <button className="btn button" onClick={newTemplate}>
               <Plus size={16} />
-              분석·템플릿 생성
+              템플릿 등록
             </button>
           </div>
-          <Field label="면 번호별 템플릿">
-            <select value={pageFilter} onChange={(e) => setPageFilter(e.target.value)}>
-              <option value="all">모든 면 · 호수 구분 없음</option>
-              {pageGroups(templates.items).map(([page]) => (
-                <option key={page} value={page}>
-                  {page ? `${page}면` : '면 번호 확인 필요'}
-                </option>
-              ))}
-            </select>
-          </Field>
           {templates.items.length ? (
             <div className="template-grid">
-              {templates.items
-                .filter(
-                  (t) => pageFilter === 'all' || String(t.data.printed_page || 0) === pageFilter,
-                )
-                .sort((a, b) => (a.data.printed_page || 1000) - (b.data.printed_page || 1000))
-                .map((t) => (
-                  <article className="template-card" key={t.id}>
-                    <div className="template-icon">
-                      <Layers3 size={27} />
-                    </div>
-                    <div>
-                      <h3>{t.data.name}</h3>
-                      <p>
-                        내부 페이지 {t.data.page_index || 0} · 광고 자리{' '}
-                        {Object.keys(t.data.ad_slots || {}).length}곳
-                      </p>
-                      <p>
-                        {String(
-                          (t.data.observations?.page_library as { source_name?: string })
-                            ?.source_name || '직접 등록',
-                        )}
-                      </p>
-                      <details>
-                        <summary>분석 가이드·광고 ON/OFF</summary>
-                        <p className="preserve-text">
-                          {t.data.guide || '등록된 가이드가 없습니다.'}
+              {templates.items.map((t) => (
+                <article className="template-card" key={t.id}>
+                  <div className="template-icon">
+                    <Layers3 size={27} />
+                  </div>
+                  <div>
+                    <h3>{t.data.name}</h3>
+                    <p>
+                      내부 페이지 {t.data.page_index || 0} · 광고 자리{' '}
+                      {Object.keys(t.data.ad_slots || {}).length}곳
+                    </p>
+                    <details>
+                      <summary>가이드·광고 자리 확인</summary>
+                      <p className="preserve-text">{t.data.guide || '등록된 가이드가 없습니다.'}</p>
+                      {Object.entries(t.data.ad_slots || {}).map(([name, rect]) => (
+                        <p key={name}>
+                          {name}: {rect.width} × {rect.height} pt · ({rect.x}, {rect.y})
                         </p>
-                        <AdSlotSwitches
-                          template={t}
-                          values={adDefaults(t)}
-                          disabled={busy}
-                          change={(key, enabled) =>
-                            void run(
-                              () =>
-                                api.send(
-                                  `/api/templates/${t.id}/ads`,
-                                  {
-                                    expected_version: t.version,
-                                    enabled: { ...adDefaults(t), [key]: enabled },
-                                  },
-                                  'PUT',
-                                ),
-                              '광고 자리 사용 설정을 저장했습니다.',
-                            )
-                          }
-                        />
-                      </details>
-                    </div>
-                    <button
-                      className="icon-button"
-                      aria-label={`${t.data.name} 삭제`}
-                      onClick={() => {
-                        if (confirm('이 템플릿을 삭제할까요?'))
-                          void run(() => api.remove(t.id), '템플릿을 삭제했습니다.');
-                      }}
-                    >
-                      <Trash2 size={16} />
-                    </button>
-                  </article>
-                ))}
+                      ))}
+                    </details>
+                  </div>
+                  <button
+                    className="icon-button"
+                    aria-label={`${t.data.name} 삭제`}
+                    onClick={() => {
+                      if (confirm('이 템플릿을 삭제할까요?'))
+                        void run(() => api.remove(t.id), '템플릿을 삭제했습니다.');
+                    }}
+                  >
+                    <Trash2 size={16} />
+                  </button>
+                </article>
+              ))}
             </div>
           ) : (
             <Empty
@@ -444,11 +408,11 @@ export function LibraryView({
               action={
                 <button className="btn button" onClick={newTemplate}>
                   <Plus size={15} />
-                  분석·템플릿 생성
+                  템플릿 등록
                 </button>
               }
             >
-              지면을 업로드하면 분석과 면별 템플릿 생성을 자동으로 시작합니다.
+              빈 IDML을 올려 등록하거나 원본에서 템플릿을 추출할 수 있습니다.
             </Empty>
           )}
           {templates.items.length < templates.total && (
@@ -464,19 +428,12 @@ export function LibraryView({
             <div className="analysis-list">
               {analyses.items.map((a) => {
                 const extract = !!a.data.snapshot.extract_template;
-                const prepared = !!a.data.snapshot.prepare_pages;
                 const files = a.data.files || [];
                 return (
                   <article className="analysis-card" key={a.id}>
                     <div className="section-heading">
                       <div>
-                        <h3>
-                          {prepared
-                            ? '지면 분석·면별 템플릿 생성'
-                            : extract
-                              ? '이전 템플릿 추출 작업'
-                              : '이전 원본 분석 작업'}
-                        </h3>
+                        <h3>{extract ? '빈 템플릿 추출' : '원본 지면 분석'}</h3>
                         <p>
                           {dateLabel(a.created_at)} · {a.id.slice(0, 8)}
                         </p>
@@ -505,11 +462,6 @@ export function LibraryView({
                       >
                         작업 취소
                       </button>
-                    )}
-                    {prepared && a.data.status === 'succeeded' && (
-                      <p className="hint">
-                        면별 분석과 템플릿 등록을 완료했습니다. 템플릿 탭에서 확인하세요.
-                      </p>
                     )}
                     <DownloadFiles files={files} run={run} />
                     <div className="heading-actions">
@@ -544,7 +496,7 @@ export function LibraryView({
             </div>
           ) : (
             <Empty title="분석·추출 작업이 없습니다.">
-              지면을 업로드하면 분석과 면별 템플릿 생성을 함께 시작합니다.
+              자료 탭에서 원본 분석 또는 빈 템플릿 추출을 시작하세요.
             </Empty>
           )}
           {analyses.items.length < analyses.total && (
