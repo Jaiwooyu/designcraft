@@ -8,7 +8,8 @@ from uuid import uuid4
 
 from fastapi import HTTPException
 
-from .editorial_models import ModelConnectionInput, ModelConnectionState
+from .editorial_models import ModelCatalogInput, ModelConnectionInput, ModelConnectionState
+from .model_catalog import list_models, reasoning_options
 from .model_provider import PROVIDERS, ProviderPlanner
 
 
@@ -36,10 +37,15 @@ class ModelConnections:
                     provider=provider,
                     model=entry["model"],
                     api_key=entry["api_key"],
+                    reasoning_effort=entry.get("reasoning_effort", "auto"),
                     expected_version=0,
                 )
                 self.validate_key(body.api_key)
-                providers[provider] = {"model": body.model, "key": body.api_key}
+                providers[provider] = {
+                    "model": body.model,
+                    "key": body.api_key,
+                    "reasoning_effort": body.reasoning_effort,
+                }
             active = data["active"]
             version = data["version"]
             if active not in {None, *providers} or not isinstance(version, int) or version < 0:
@@ -70,6 +76,7 @@ class ModelConnections:
                 configured=entry is not None,
                 provider=self.active,
                 model=entry["model"] if entry else None,
+                reasoning_effort=entry.get("reasoning_effort", "auto") if entry else "auto",
                 error=self.error,
                 providers=[
                     {
@@ -78,6 +85,12 @@ class ModelConnections:
                         "default_model": value["default_model"],
                         "model": self.providers.get(key, {}).get("model", value["default_model"]),
                         "has_key": key in self.providers,
+                        "reasoning_effort": self.providers.get(key, {}).get(
+                            "reasoning_effort", "auto"
+                        ),
+                        "reasoning_options": reasoning_options(
+                            key, self.providers.get(key, {}).get("model", value["default_model"])
+                        ),
                     }
                     for key, value in PROVIDERS.items()
                 ],
@@ -86,14 +99,24 @@ class ModelConnections:
     def planner(self):
         with self.lock:
             entry = self.providers.get(self.active)
-            return ProviderPlanner(self.active, entry["model"], entry["key"]) if entry else None
+            return (
+                ProviderPlanner(
+                    self.active, entry["model"], entry["key"], entry.get("reasoning_effort", "auto")
+                )
+                if entry
+                else None
+            )
 
     def write(self, providers, active):
         data = {
             "version": self.version + 1,
             "active": active,
             "providers": {
-                provider: {"model": entry["model"], "api_key": entry["key"].get_secret_value()}
+                provider: {
+                    "model": entry["model"],
+                    "api_key": entry["key"].get_secret_value(),
+                    "reasoning_effort": entry.get("reasoning_effort", "auto"),
+                }
                 for provider, entry in providers.items()
             },
         }
@@ -114,20 +137,35 @@ class ModelConnections:
         self.version += 1
         self.error = None
 
-    def configure(self, body: ModelConnectionInput):
+    def catalog(self, body: ModelCatalogInput):
+        return list_models(body.provider, self.key_for(body))
+
+    def key_for(self, body: ModelCatalogInput):
         with self.lock:
             if self.version != body.expected_version:
                 raise HTTPException(409, "모델 연결 설정이 변경됐습니다. 다시 열어 확인해주세요.")
             saved = self.providers.get(body.provider, {})
             key = body.api_key if body.api_key is not None else saved.get("key")
             self.validate_key(key)
-        candidate = ProviderPlanner(body.provider, body.model, key)
+            return key
+
+    def configure(self, body: ModelConnectionInput):
+        key = self.key_for(body)
+        candidate = ProviderPlanner(body.provider, body.model, key, body.reasoning_effort)
         candidate.check()
         with self.lock:
             if self.version != body.expected_version:
                 raise HTTPException(409, "확인 중 모델 설정이 변경됐습니다. 다시 저장해주세요.")
             self.write(
-                {**self.providers, body.provider: {"model": body.model, "key": key}}, body.provider
+                {
+                    **self.providers,
+                    body.provider: {
+                        "model": body.model,
+                        "key": key,
+                        "reasoning_effort": body.reasoning_effort,
+                    },
+                },
+                body.provider,
             )
             return candidate
 

@@ -17,11 +17,28 @@ class ProjectInput(Input):
     name: str = Field(min_length=1, max_length=256)
 
 
-class ModelConnectionInput(Input):
+ReasoningEffort = Literal["auto", "none", "minimal", "low", "medium", "high", "xhigh", "max"]
+
+
+class ModelCatalogInput(Input):
     expected_version: int = Field(ge=0)
     provider: Literal["openai", "anthropic"]
-    model: str = Field(min_length=1, max_length=128, pattern=r"^[A-Za-z0-9._:-]+$")
     api_key: SecretStr | None = Field(default=None, max_length=4096)
+
+
+class ModelConnectionInput(ModelCatalogInput):
+    model: str = Field(min_length=1, max_length=128, pattern=r"^[A-Za-z0-9._:-]+$")
+    reasoning_effort: ReasoningEffort = "auto"
+
+
+class ModelOption(BaseModel):
+    id: str
+    name: str
+    reasoning_options: list[ReasoningEffort]
+
+
+class ModelCatalog(BaseModel):
+    models: list[ModelOption]
 
 
 class ModelProviderState(BaseModel):
@@ -30,6 +47,8 @@ class ModelProviderState(BaseModel):
     default_model: str
     model: str
     has_key: bool
+    reasoning_effort: ReasoningEffort = "auto"
+    reasoning_options: list[ReasoningEffort] = Field(default_factory=lambda: ["auto"])
 
 
 class ModelConnectionState(BaseModel):
@@ -37,6 +56,7 @@ class ModelConnectionState(BaseModel):
     configured: bool
     provider: Literal["openai", "anthropic"] | None
     model: str | None
+    reasoning_effort: ReasoningEffort = "auto"
     providers: list[ModelProviderState]
     error: str | None = None
 

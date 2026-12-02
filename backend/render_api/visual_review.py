@@ -160,7 +160,7 @@ def encode_images(images):
     return encoded
 
 
-def review_pdf_images(provider, model, key, context, images):
+def review_pdf_images(provider, model, key, context, images, reasoning_effort="auto"):
     if provider not in model_provider.PROVIDERS:
         raise model_provider.ProviderError("지원하지 않는 시각 검토 모델 제공자입니다.")
     try:
@@ -186,21 +186,26 @@ def review_pdf_images(provider, model, key, context, images):
             provider,
             key,
             "/v1/responses",
-            {
-                "model": model,
-                "store": False,
-                "instructions": INSTRUCTIONS,
-                "input": [{"role": "user", "content": content}],
-                "max_output_tokens": 8192,
-                "text": {
-                    "format": {
-                        "type": "json_schema",
-                        "name": "editorial_visual_review",
-                        "strict": True,
-                        "schema": schema,
-                    }
+            model_provider.apply_reasoning(
+                {
+                    "model": model,
+                    "store": False,
+                    "instructions": INSTRUCTIONS,
+                    "input": [{"role": "user", "content": content}],
+                    "max_output_tokens": 8192,
+                    "text": {
+                        "format": {
+                            "type": "json_schema",
+                            "name": "editorial_visual_review",
+                            "strict": True,
+                            "schema": schema,
+                        }
+                    },
                 },
-            },
+                provider,
+                model,
+                reasoning_effort,
+            ),
             request_limit=model_provider.MAX_VISION_REQUEST,
         )
         if result.get("status") != "completed":
@@ -226,13 +231,18 @@ def review_pdf_images(provider, model, key, context, images):
             provider,
             key,
             "/v1/messages",
-            {
-                "model": model,
-                "system": INSTRUCTIONS,
-                "messages": [{"role": "user", "content": content}],
-                "max_tokens": 8192,
-                "output_config": {"format": {"type": "json_schema", "schema": schema}},
-            },
+            model_provider.apply_reasoning(
+                {
+                    "model": model,
+                    "system": INSTRUCTIONS,
+                    "messages": [{"role": "user", "content": content}],
+                    "max_tokens": 8192,
+                    "output_config": {"format": {"type": "json_schema", "schema": schema}},
+                },
+                provider,
+                model,
+                reasoning_effort,
+            ),
             request_limit=model_provider.MAX_VISION_REQUEST,
         )
         if result.get("stop_reason") != "end_turn":

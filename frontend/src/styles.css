@@ -2641,11 +2641,15 @@ main:focus-visible {
   line-height: 1.8;
   margin: 10px 0 18px;
 }
-.model-options summary {
-  cursor: pointer;
-  color: var(--label);
-  font-size: 13px;
-  padding: 12px 0;
+.model-catalog-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin: -4px 0 16px;
+}
+.model-catalog-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 .model-connection-success {
   display: flex;

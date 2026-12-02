@@ -88,13 +88,18 @@ ON은 공간을 비워 광고용으로 확보하고 OFF는 기사 배치를 허�
 사용자 작성 정책을 분석 관찰로 변경하지 않습니다. 분석/추출의 기존 개별 API는 호환성을 유지합니다.
 
 웹의 **연결 설정 → 편집 모델**에서 제공자와 키를 입력하고 **저장하고 연결 확인**을 누릅니다.
-기본 모델은 OpenAI `gpt-5.4-mini`, Anthropic `claude-sonnet-5-5`이며 모델 ID를 변경할 수 있습니다.
+키를 입력하면 계정에서 사용 가능한 편집 모델 목록이 나타나며 이름으로 모델을 선택합니다.
+추론 강도는 선택한 모델이 지원하는 단계만 표시하고 배치 계획과 PDF 시각 검토에 함께 적용합니다.
+기존 연결은 추론 강도를 지정하지 않은 모델 기본값을 유지합니다.
 연결 확인은 모델 조회만 수행하며 기사 전송이나 텍스트 생성은 하지 않습니다.
 실제 자동 편집 요청은 기사 원문·지침·명시적 사용자 정책과 네이티브 템플릿 좌표를 전송합니다.
 기존 원문 보존·광고 영역·스키마 검증과 PDF 검수 과정은 계속 적용됩니다.
 
-- `GET /api/model-connection`: 버전, 활성 제공자/모델, 제공자별 키 존재 여부만 반환합니다.
-- `PUT /api/model-connection`: `{expected_version, provider, model, api_key}`로 연결을 확인한 뒤 저장합니다.
+- `GET /api/model-connection`: 버전, 활성 제공자/모델/추론 강도, 제공자별 키 존재 여부를 반환합니다.
+- `POST /api/model-connection/models`: `{expected_version, provider, api_key}`로 사용 가능한
+  모델 이름/ID와 지원하는 추론 단계를 조회합니다. 설정을 변경하거나 텍스트를 생성하지 않습니다.
+- `PUT /api/model-connection`: `{expected_version, provider, model, api_key, reasoning_effort}`로
+  연결을 확인한 뒤 저장합니다. `reasoning_effort` 생략 시 `auto`(모델 기본값)입니다.
   `provider`는 `openai`/`anthropic`입니다. `api_key: null`은 해당 제공자의 저장된 키를 재사용합니다.
   확인에 실패하면 기존 연결을 유지합니다. 제공자별 키를 각각 보관하고 하나를 활성화합니다.
 - `DELETE /api/model-connection/{provider}?expected_version=N`: 해당 키를 삭제합니다.

@@ -736,6 +736,47 @@
         }
       }
     },
+    "/api/model-connection/models": {
+      "post": {
+        "tags": [
+          "editorial"
+        ],
+        "summary": "Model Catalog",
+        "operationId": "model_catalog_api_model_connection_models_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModelCatalogInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCatalog"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/model-connection/{provider}": {
       "delete": {
         "tags": [
@@ -4028,6 +4069,60 @@
         ],
         "title": "ImportedArticle"
       },
+      "ModelCatalog": {
+        "properties": {
+          "models": {
+            "items": {
+              "$ref": "#/components/schemas/ModelOption"
+            },
+            "type": "array",
+            "title": "Models"
+          }
+        },
+        "type": "object",
+        "required": [
+          "models"
+        ],
+        "title": "ModelCatalog"
+      },
+      "ModelCatalogInput": {
+        "properties": {
+          "expected_version": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Expected Version"
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "openai",
+              "anthropic"
+            ],
+            "title": "Provider"
+          },
+          "api_key": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4096,
+                "format": "password",
+                "writeOnly": true
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Api Key"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "expected_version",
+          "provider"
+        ],
+        "title": "ModelCatalogInput"
+      },
       "ModelConnectionInput": {
         "properties": {
           "expected_version": {
@@ -4043,13 +4138,6 @@
             ],
             "title": "Provider"
           },
-          "model": {
-            "type": "string",
-            "maxLength": 128,
-            "minLength": 1,
-            "pattern": "^[A-Za-z0-9._:-]+$",
-            "title": "Model"
-          },
           "api_key": {
             "anyOf": [
               {
@@ -4063,6 +4151,28 @@
               }
             ],
             "title": "Api Key"
+          },
+          "model": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9._:-]+$",
+            "title": "Model"
+          },
+          "reasoning_effort": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "none",
+              "minimal",
+              "low",
+              "medium",
+              "high",
+              "xhigh",
+              "max"
+            ],
+            "title": "Reasoning Effort",
+            "default": "auto"
           }
         },
         "additionalProperties": false,
@@ -4110,6 +4220,21 @@
             ],
             "title": "Model"
           },
+          "reasoning_effort": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "none",
+              "minimal",
+              "low",
+              "medium",
+              "high",
+              "xhigh",
+              "max"
+            ],
+            "title": "Reasoning Effort",
+            "default": "auto"
+          },
           "providers": {
             "items": {
               "$ref": "#/components/schemas/ModelProviderState"
@@ -4139,6 +4264,42 @@
         ],
         "title": "ModelConnectionState"
       },
+      "ModelOption": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "reasoning_options": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "auto",
+                "none",
+                "minimal",
+                "low",
+                "medium",
+                "high",
+                "xhigh",
+                "max"
+              ]
+            },
+            "type": "array",
+            "title": "Reasoning Options"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "reasoning_options"
+        ],
+        "title": "ModelOption"
+      },
       "ModelProviderState": {
         "properties": {
           "id": {
@@ -4164,6 +4325,38 @@
           "has_key": {
             "type": "boolean",
             "title": "Has Key"
+          },
+          "reasoning_effort": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "none",
+              "minimal",
+              "low",
+              "medium",
+              "high",
+              "xhigh",
+              "max"
+            ],
+            "title": "Reasoning Effort",
+            "default": "auto"
+          },
+          "reasoning_options": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "auto",
+                "none",
+                "minimal",
+                "low",
+                "medium",
+                "high",
+                "xhigh",
+                "max"
+              ]
+            },
+            "type": "array",
+            "title": "Reasoning Options"
           }
         },
         "type": "object",

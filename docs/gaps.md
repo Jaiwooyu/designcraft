@@ -1,5 +1,10 @@
 # Known gaps
 
+- Model settings list account-accessible editing models through fixed provider endpoints. Claude
+  effort options use capability metadata when available; OpenAI options use documented model-family
+  mappings because its model list omits these capabilities. Unknown families retain provider defaults.
+  API availability alone does not certify image/structured-output behavior for every model snapshot.
+
 - Web plans now apply native paragraph/character styles and explicit typography/column options,
   with null overrides retaining named source styles. Unstyled legacy plans retain 11/14pt defaults.
   Provider context uses selected job fonts and source style/face metadata; revisions receive QA

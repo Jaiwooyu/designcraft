@@ -12,6 +12,7 @@ from copy import deepcopy
 from pydantic import SecretStr, ValidationError
 
 from .editorial_models import ClarificationRequest, Input, Plan, Question
+from .model_catalog import apply_reasoning, reasoning_options
 
 PROVIDERS = {
     "openai": {"name": "OpenAI", "host": "api.openai.com", "default_model": "gpt-5.4-mini"},
@@ -108,7 +109,7 @@ def request_json(provider, key, path, body=None, *, request_limit=MAX_CONTEXT + 
         if response.status == 429:
             raise ProviderError("모델 API의 사용량·잔액 또는 요청 한도를 확인해주세요.")
         if response.status == 404:
-            raise ProviderError("이 API 키로 사용할 수 있는 모델 ID를 입력해주세요.")
+            raise ProviderError("이 API 키로 사용할 수 있는 모델을 목록에서 선택해주세요.")
         if not 200 <= response.status < 300:
             raise ProviderError("모델 API가 요청을 처리하지 못했습니다. 잠시 후 다시 시도해주세요.")
         chunks, size = [], 0
@@ -223,26 +224,28 @@ Natural-language policy and visual quality require later PDF review; do not clai
 
 
 class ProviderPlanner:
-    def __init__(self, provider: str, model: str, key: SecretStr):
+    def __init__(self, provider: str, model: str, key: SecretStr, reasoning_effort: str = "auto"):
         self.provider, self.model, self._key = provider, model, key
-        self.name = f"{provider}:{model}"
-
-    def review(self, context, images):
-        from .visual_review import review_pdf_images
-
-        return review_pdf_images(self.provider, self.model, self._key, context, images)
+        self.reasoning_effort = reasoning_effort
+        self.name = f"{provider}:{model}" + (
+            f":{reasoning_effort}" if reasoning_effort != "auto" else ""
+        )
 
     def check(self):
         # No generation or article transfer is needed to validate model/key access.
         result = request_json(self.provider, self._key, "/v1/models/" + self.model)
         if not isinstance(result, dict) or not isinstance(result.get("id"), str):
             raise ProviderError("모델 API에서 모델 정보를 확인하지 못했습니다.")
+        if self.reasoning_effort not in reasoning_options(self.provider, self.model, result):
+            raise ProviderError("이 모델이 지원하는 추론 강도를 목록에서 선택해주세요.")
 
     def review(self, context, images):
         # Imported lazily: the adapter reuses this module's fixed-host transport and key.
         from .visual_review import review_pdf_images
 
-        return review_pdf_images(self.provider, self.model, self._key, context, images)
+        return review_pdf_images(
+            self.provider, self.model, self._key, context, images, self.reasoning_effort
+        )
 
     def plan(self, context):
         content = json.dumps(context, ensure_ascii=False)
@@ -256,21 +259,26 @@ class ProviderPlanner:
                 self.provider,
                 self._key,
                 "/v1/responses",
-                {
-                    "model": self.model,
-                    "store": False,
-                    "instructions": INSTRUCTIONS,
-                    "input": content,
-                    "max_output_tokens": 32768,
-                    "text": {
-                        "format": {
-                            "type": "json_schema",
-                            "name": "editorial_decision",
-                            "strict": True,
-                            "schema": schema,
-                        }
+                apply_reasoning(
+                    {
+                        "model": self.model,
+                        "store": False,
+                        "instructions": INSTRUCTIONS,
+                        "input": content,
+                        "max_output_tokens": 16384 if self.model.startswith("gpt-4o") else 32768,
+                        "text": {
+                            "format": {
+                                "type": "json_schema",
+                                "name": "editorial_decision",
+                                "strict": True,
+                                "schema": schema,
+                            }
+                        },
                     },
-                },
+                    self.provider,
+                    self.model,
+                    self.reasoning_effort,
+                ),
             )
             if result.get("status") != "completed":
                 raise ProviderError(
@@ -288,13 +296,18 @@ class ProviderPlanner:
                 self.provider,
                 self._key,
                 "/v1/messages",
-                {
-                    "model": self.model,
-                    "max_tokens": 32768,
-                    "system": INSTRUCTIONS,
-                    "messages": [{"role": "user", "content": content}],
-                    "output_config": {"format": {"type": "json_schema", "schema": schema}},
-                },
+                apply_reasoning(
+                    {
+                        "model": self.model,
+                        "max_tokens": 32768,
+                        "system": INSTRUCTIONS,
+                        "messages": [{"role": "user", "content": content}],
+                        "output_config": {"format": {"type": "json_schema", "schema": schema}},
+                    },
+                    self.provider,
+                    self.model,
+                    self.reasoning_effort,
+                ),
             )
             if result.get("stop_reason") != "end_turn":
                 raise ProviderError(

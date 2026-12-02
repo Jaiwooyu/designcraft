@@ -1,5 +1,9 @@
 # IDML renderer roadmap
 
+- 2026-12-02: API-key settings discover accessible editing models and expose named model and
+  reasoning-strength selectors. The saved strength applies to both layout planning and PDF image
+  review; existing connections retain provider defaults. Native rendering is unchanged.
+
 - 2026-12-02: article ZIP import now reads bounded article.json manifests with separate title,
   lead/body files, bylines and explicit figure/caption references. Component TXT files remain one
   article; shared unassigned images stay available as assets. Native rendering is unchanged.

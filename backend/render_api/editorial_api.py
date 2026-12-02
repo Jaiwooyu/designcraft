@@ -31,6 +31,8 @@ from .editorial_models import (
     EditInput,
     EditJobData,
     Event,
+    ModelCatalog,
+    ModelCatalogInput,
     ModelConnectionInput,
     ModelConnectionState,
     PagePreparation,
@@ -102,6 +104,14 @@ def editorial_router(service: EditorialService, site_access):
     def model_connection(response: Response):
         response.headers["Cache-Control"] = "no-store"
         return service.model_connections.state()
+
+    @router.post("/model-connection/models", response_model=ModelCatalog)
+    def model_catalog(body: ModelCatalogInput, response: Response):
+        response.headers["Cache-Control"] = "no-store"
+        try:
+            return service.model_connections.catalog(body)
+        except ProviderError as error:
+            raise HTTPException(400, str(error)) from error
 
     @router.put("/model-connection", response_model=ModelConnectionState)
     def configure_model(body: ModelConnectionInput, response: Response):

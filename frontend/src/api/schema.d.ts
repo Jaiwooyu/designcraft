@@ -155,6 +155,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/model-connection/models": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Model Catalog */
+        post: operations["model_catalog_api_model_connection_models_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/model-connection/{provider}": {
         parameters: {
             query?: never;
@@ -1224,6 +1241,23 @@ export interface components {
             /** Photo Count */
             photo_count: number;
         };
+        /** ModelCatalog */
+        ModelCatalog: {
+            /** Models */
+            models: components["schemas"]["ModelOption"][];
+        };
+        /** ModelCatalogInput */
+        ModelCatalogInput: {
+            /** Expected Version */
+            expected_version: number;
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "openai" | "anthropic";
+            /** Api Key */
+            api_key?: string | null;
+        };
         /** ModelConnectionInput */
         ModelConnectionInput: {
             /** Expected Version */
@@ -1233,10 +1267,16 @@ export interface components {
              * @enum {string}
              */
             provider: "openai" | "anthropic";
-            /** Model */
-            model: string;
             /** Api Key */
             api_key?: string | null;
+            /** Model */
+            model: string;
+            /**
+             * Reasoning Effort
+             * @default auto
+             * @enum {string}
+             */
+            reasoning_effort: "auto" | "none" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max";
         };
         /** ModelConnectionState */
         ModelConnectionState: {
@@ -1248,10 +1288,25 @@ export interface components {
             provider: ("openai" | "anthropic") | null;
             /** Model */
             model: string | null;
+            /**
+             * Reasoning Effort
+             * @default auto
+             * @enum {string}
+             */
+            reasoning_effort: "auto" | "none" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max";
             /** Providers */
             providers: components["schemas"]["ModelProviderState"][];
             /** Error */
             error?: string | null;
+        };
+        /** ModelOption */
+        ModelOption: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Reasoning Options */
+            reasoning_options: ("auto" | "none" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max")[];
         };
         /** ModelProviderState */
         ModelProviderState: {
@@ -1268,6 +1323,14 @@ export interface components {
             model: string;
             /** Has Key */
             has_key: boolean;
+            /**
+             * Reasoning Effort
+             * @default auto
+             * @enum {string}
+             */
+            reasoning_effort: "auto" | "none" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max";
+            /** Reasoning Options */
+            reasoning_options?: ("auto" | "none" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max")[];
         };
         /** NasLogin */
         NasLogin: {
@@ -2298,6 +2361,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ModelConnectionState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    model_catalog_api_model_connection_models_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModelCatalogInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelCatalog"];
                 };
             };
             /** @description Validation Error */
