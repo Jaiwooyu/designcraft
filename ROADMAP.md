@@ -1,5 +1,9 @@
 # IDML renderer roadmap
 
+- 2026-12-02: article ZIP import now reads bounded article.json manifests with separate title,
+  lead/body files, bylines and explicit figure/caption references. Component TXT files remain one
+  article; shared unassigned images stay available as assets. Native rendering is unchanged.
+
 - 2026-12-02: added bounded PDF vision review for provider-generated web plans. The connected
   OpenAI/Anthropic model reviews actual PDF-derived page images and requests complete native
   revisions from the last successful IDML, with a default three and maximum five attempts.

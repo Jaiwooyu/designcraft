@@ -143,8 +143,16 @@ def register_article_import(router, service):
                     for article in plan["articles"]:
                         body = ArticleInput(
                             title=article["title"],
+                            subtitle=article.get("subtitle", ""),
                             body=article["body"],
-                            photos=[{"asset_id": photos[p]} for p in article["photos"]],
+                            reporter=article.get("reporter", ""),
+                            photos=[
+                                {
+                                    "asset_id": photos[p],
+                                    "caption": article.get("captions", {}).get(p, ""),
+                                }
+                                for p in article["photos"]
+                            ],
                         )
                         created = store.create(db, project_id, "article", payload(body))
                         articles.append(

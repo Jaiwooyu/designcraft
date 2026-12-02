@@ -10,7 +10,7 @@ import re
 import struct
 import zlib
 from dataclasses import replace
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from zipfile import BadZipFile, ZipFile
 
 import olefile
@@ -31,6 +31,106 @@ PHOTOS = {".jpg", ".jpeg", ".png"}
 MAX_DOCUMENT = 16 * MIB
 MAX_XML = 8 * MIB
 MAX_TEXT = 200_000
+MAX_MANIFEST = 256 * 1024
+
+
+def structured_article(destination, parts, available):
+    """Read explicit article.json field/photo references, without inferring ownership."""
+    manifest = destination.joinpath(*parts)
+    with manifest.open("rb") as stream:
+        raw = stream.read(MAX_MANIFEST + 1)
+    if len(raw) > MAX_MANIFEST:
+        raise InvalidPackage("article.json exceeds 256 KiB")
+    data = json.loads(raw.decode("utf-8-sig"))
+    if not isinstance(data, dict):
+        raise InvalidPackage("article.json must contain an object")
+    consumed = set()
+
+    def reference(value, extensions):
+        if not isinstance(value, str) or len(value) > 4096:
+            raise InvalidPackage("Invalid article file reference")
+        path = PurePosixPath(value.replace("\\", "/"))
+        if (
+            path.is_absolute()
+            or not path.parts
+            or len(path.parts) > 8
+            or any(p in {".", ".."} or ":" in p or "\x00" in p for p in path.parts)
+        ):
+            raise InvalidPackage("Article references must remain inside their article folder")
+        target = tuple(parts[:-1]) + path.parts
+        if target not in available or Path(target[-1]).suffix.lower() not in extensions:
+            raise InvalidPackage(f"Article file is missing or unsupported: {value}")
+        consumed.add(target)
+        return target
+
+    def field(file_key, fallback, *, required=False):
+        if data.get(file_key):
+            target = reference(data[file_key], MANUSCRIPTS)
+            return manuscript_text(destination.joinpath(*target))
+        value = data.get(fallback, "")
+        if not isinstance(value, str) or (required and not value.strip()):
+            raise InvalidPackage(f"Missing or invalid article field: {file_key}")
+        return value
+
+    title = field("title_file", "title", required=True).strip()
+    subtitle = field("lead_file", "subtitle").strip()
+    body = field("body_file", "body", required=True)
+    reporter = data.get("byline", "")
+    if (
+        not isinstance(reporter, str)
+        or not title
+        or len(title) > 4096
+        or len(subtitle) > 4096
+        or len(reporter) > 4096
+        or len(body) > MAX_TEXT
+    ):
+        raise InvalidPackage("Structured article text exceeds its field limits")
+    if data.get("captions_file"):
+        reference(data["captions_file"], MANUSCRIPTS)
+    figures, captions = data.get("figures", []), data.get("captions", [])
+    if not isinstance(figures, list) or len(figures) > 32:
+        raise InvalidPackage("An article supports at most 32 explicit photos")
+    if not isinstance(captions, list) or len(captions) > 64:
+        raise InvalidPackage("Invalid article captions")
+    photos, ids = [], {}
+    for figure in figures:
+        if not isinstance(figure, dict):
+            raise InvalidPackage("Invalid article figure")
+        identifier = figure.get("id")
+        if not isinstance(identifier, str) or not 1 <= len(identifier) <= 128 or identifier in ids:
+            raise InvalidPackage("Article figure IDs must be unique non-empty strings")
+        entry = "/".join(reference(figure.get("file"), PHOTOS))
+        if entry in photos:
+            raise InvalidPackage("Duplicate article photo reference")
+        ids[identifier] = entry
+        photos.append(entry)
+    photo_captions = {entry: [] for entry in photos}
+    for caption in captions:
+        if not isinstance(caption, dict) or not isinstance(caption.get("text"), str):
+            raise InvalidPackage("Invalid article caption text")
+        targets = caption.get("figures")
+        if (
+            not isinstance(targets, list)
+            or not targets
+            or len(targets) > 32
+            or any(not isinstance(target, str) or target not in ids for target in targets)
+        ):
+            raise InvalidPackage("Caption must reference an existing article figure")
+        for target in dict.fromkeys(targets):
+            photo_captions[ids[target]].append(caption["text"])
+    photo_captions = {entry: "\n".join(values) for entry, values in photo_captions.items()}
+    if any(len(value) > 4096 for value in photo_captions.values()):
+        raise InvalidPackage("Article caption exceeds 4096 characters")
+    return {
+        "path": "/".join(parts),
+        "title": title,
+        "subtitle": subtitle,
+        "body": body,
+        "reporter": reporter,
+        "photos": photos,
+        "captions": photo_captions,
+        "structured": True,
+    }, consumed
 
 
 def xml_text(raw):
@@ -236,27 +336,49 @@ def package_plan(path, destination, settings):
     with ZipFile(path) as archive:
         entries = [(i, p) for i, p in archive_entries(archive, settings) if not ignored_member(p)]
         selected = [
-            (i, p) for i, p in entries if Path(p[-1]).suffix.lower() in MANUSCRIPTS | PHOTOS
+            (i, p)
+            for i, p in entries
+            if Path(p[-1]).suffix.lower() in MANUSCRIPTS | PHOTOS or p[-1].lower() == "article.json"
         ]
         for _, parts in entries:
-            if Path(parts[-1]).suffix.lower() not in MANUSCRIPTS | PHOTOS:
+            if (
+                Path(parts[-1]).suffix.lower() not in MANUSCRIPTS | PHOTOS
+                and parts[-1].lower() != "article.json"
+            ):
                 warnings.append(f"가져오지 않은 파일: {'/'.join(parts)}")
         manuscripts = [p for _, p in selected if Path(p[-1]).suffix.lower() in MANUSCRIPTS]
-        if not 1 <= len(manuscripts) <= 64:
+        manifests = [p for _, p in selected if p[-1].lower() == "article.json"]
+        if len(manifests) > 64 or len(manuscripts) > 320 or not (manuscripts or manifests):
             raise InvalidPackage("ZIP에 TXT, DOCX, HWP, HWPX 원고를 1~64개 포함해주세요")
+        if any(i.file_size > MAX_MANIFEST for i, p in selected if p in manifests):
+            raise InvalidPackage("article.json exceeds 256 KiB")
         if any(i.file_size > MAX_DOCUMENT for i, p in selected if p in manuscripts):
             raise InvalidPackage("Manuscript file exceeds 16 MiB")
         extract_entries(archive, selected, destination, settings)
     articles = []
+    available = {tuple(p) for _, p in selected}
+    consumed = set()
+    claimed_photos = set()
+    for parts in manifests:
+        article, used = structured_article(destination, parts, available)
+        if consumed.intersection(p for p in used if Path(p[-1]).suffix.lower() in MANUSCRIPTS):
+            raise InvalidPackage("Multiple article manifests reference the same manuscript")
+        consumed.update(used)
+        claimed_photos.update(article["photos"])
+        articles.append(article)
     for parts in manuscripts:
+        if tuple(parts) in consumed:
+            continue
         source = destination.joinpath(*parts)
         try:
             body = manuscript_text(source)
         except Exception as error:
             raise InvalidPackage(f"{'/'.join(parts)}: {error}") from error
         articles.append({"path": "/".join(parts), "title": source.stem, "body": body, "photos": []})
-        if sum(len(a["body"]) for a in articles) > 2_000_000:
-            raise InvalidPackage("ZIP manuscript text exceeds 2,000,000 characters")
+    if not 1 <= len(articles) <= 64:
+        raise InvalidPackage("ZIP supports 1–64 complete articles")
+    if sum(len(a["body"]) for a in articles) > 2_000_000:
+        raise InvalidPackage("ZIP manuscript text exceeds 2,000,000 characters")
     photos = []
     for _, parts in selected:
         if Path(parts[-1]).suffix.lower() not in PHOTOS:
@@ -272,12 +394,15 @@ def package_plan(path, destination, settings):
             raise InvalidPackage(f"사진 파일 내용이 확장자와 다릅니다: {'/'.join(parts)}")
         entry = "/".join(parts)
         photos.append(entry)
+        if entry in claimed_photos:
+            continue
         candidates = []
         for depth in range(len(parts) - 1, -1, -1):
             candidates = [
                 a
                 for a in articles
-                if Path(a["path"]).parent.as_posix() == ("/".join(parts[:depth]) or ".")
+                if not a.get("structured")
+                and Path(a["path"]).parent.as_posix() == ("/".join(parts[:depth]) or ".")
             ]
             if candidates:
                 break
@@ -293,9 +418,14 @@ def package_plan(path, destination, settings):
             candidates[0]["photos"].append(entry)
         else:
             warnings.append(f"기사 연결을 확인할 사진: {entry}")
-    warnings.insert(
-        0, "제목은 원고 파일명으로 등록합니다. 본문·사진 연결·캡션은 원고 보관함에서 확인해주세요."
-    )
+    if manifests:
+        warnings.insert(
+            0, "article.json의 제목·부제·본문·기자명과 명시된 사진·캡션 연결을 가져왔습니다."
+        )
+    if any(not a.get("structured") for a in articles):
+        warnings.insert(
+            0, "일반 원고의 제목은 파일명으로 등록합니다. 본문·사진 연결·캡션을 확인해주세요."
+        )
     if any(Path(p[-1]).suffix.lower() != ".txt" for p in manuscripts):
         warnings.insert(
             1,

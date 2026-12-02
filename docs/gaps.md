@@ -30,8 +30,10 @@
 - Article/photo ZIP import supports TXT (UTF-8, BOM-marked UTF-16 or CP949), DOCX,
   HWP 5.x and HWPX body text with PNG/JPEG photo files. It does not reconstruct document
   formatting, table layout, equations or embedded artwork; photos must be separate files.
-  HWP 3.x, encrypted/distribution/DRM HWP files and PDF OCR are unsupported. Titles start
-  from filenames; reporter, subtitle and captions require review. Photo association uses
+  HWP 3.x, encrypted/distribution/DRM HWP files and PDF OCR are unsupported. Optional article.json
+  manifests (256 KiB, at most 64) preserve separate title/lead/body files, bylines and explicit
+  figure/caption mappings. Without a manifest, titles start from filenames and reporter,
+  subtitle and captions require review. Photo association uses
   the nearest manuscript folder or matching filenames, never semantic ownership; ambiguous
   photos stay unassigned and are reported. Imports are atomic, limited to 64 manuscripts,
   16 MiB per manuscript, 200,000 characters per article and 2,000,000 characters per ZIP.
