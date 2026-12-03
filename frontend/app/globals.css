@@ -226,14 +226,6 @@ hr {
   font-weight: 700;
   color: var(--ink);
 }
-.brand > strong > span {
-  display: block;
-  letter-spacing: 0;
-  font-size: 0.75rem;
-  color: var(--label);
-  margin-top: 5px;
-  font-weight: 500;
-}
 .brand-mark {
   width: 28px;
   height: 30px;

@@ -75,9 +75,7 @@ export default function WorkspaceLayout({
             <span />
             <span />
           </span>
-          <strong>
-            DesignCraft<span>신문 편집실</span>
-          </strong>
+          <strong>Autopress</strong>
         </div>
         <div className="project-switch">
           <div className="project-symbol">
@@ -143,7 +141,7 @@ export default function WorkspaceLayout({
       </aside>
       <div className="main-shell">
         <header className="topbar">
-          <span className="mobile-brand">DesignCraft</span>
+          <span className="mobile-brand">Autopress</span>
           <div className="breadcrumbs">
             <button
               className="icon-button mobile-menu"
@@ -218,7 +216,7 @@ export default function WorkspaceLayout({
             {children}
           </div>
           <footer className="main-footer">
-            <span>DesignCraft 편집실</span>
+            <span>Autopress</span>
             <span>사용자 정책, 원본 관찰, 작업 기록을 각각 보존합니다.</span>
           </footer>
         </main>
