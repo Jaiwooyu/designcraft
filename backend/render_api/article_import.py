@@ -342,7 +342,24 @@ def infer_article_fields(text, photos):
         header_end += 1
     subtitle = "\n".join(line.lstrip()[1:].lstrip() for line in lines[1:header_end] if line.strip())
     if not subtitle.strip():
-        return None
+        # Some newsroom manuscripts omit the leading hyphen. Only infer the
+        # heading block when a distinctly long body paragraph follows it.
+        candidates = []
+        header_end = 1
+        while header_end < len(lines):
+            line = lines[header_end].strip()
+            if not line:
+                header_end += 1
+                continue
+            if len(line) >= 120:
+                break
+            if len(line) > 100 or len(candidates) >= 4:
+                return None
+            candidates.append(line)
+            header_end += 1
+        if not candidates or header_end >= len(lines):
+            return None
+        subtitle = "\n".join(candidates)
     byline = re.compile(
         r"^[가-힣A-Za-z][가-힣A-Za-z·\s]{0,30}\s+[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}$"
     )
@@ -358,9 +375,10 @@ def infer_article_fields(text, photos):
     tail = [line for line in lines[reporter_index + 1 :] if line.strip()]
     captions = {}
     if tail:
-        if tail[0].replace(" ", "").strip() != "사진설명" or len(photos) != 1:
+        marker = re.fullmatch(r"사진\s*설명\s*(?:[:：]\s*(.*))?", tail[0].strip())
+        if not marker or len(photos) != 1:
             return None
-        caption = "\n".join(tail[1:]).strip()
+        caption = "\n".join(([marker.group(1)] if marker.group(1) else []) + tail[1:]).strip()
         if not caption or len(caption) > 4096:
             return None
         captions[photos[0]] = caption

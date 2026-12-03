@@ -1,5 +1,9 @@
 # IDML renderer roadmap
 
+- 2026-12-03: article imports also recognize inline single-photo caption markers and, when a
+  long body paragraph follows a short heading block, unmarked subtitles. Inference is provisional
+  and the uploaded original remains available for checking.
+
 - 2026-12-03: NAS login is independent of projects and no longer creates a workspace.
   Profile handles connection only; the article library imports into the selected project.
   Existing private NAS workspaces retain their account access. Native rendering is unchanged.

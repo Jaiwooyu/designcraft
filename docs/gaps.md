@@ -17,10 +17,11 @@
   arbitrary parent graphics are not yet detected automatically. Placement checks use axis-aligned
   frame bounds and do not establish that a photo crop preserves its subjects.
 
-- Unstructured manuscript splitting requires a title, hyphenated leads and one explicit email
-  byline. A trailing photo caption is assigned only when exactly one photo is associated; other
-  forms stay unsplit for review. Inferred leads drop their leading hyphen as an editorial marker;
-  the uploaded source is retained for verification. Tables and embedded artwork are not reconstructed.
+- Unstructured manuscript splitting requires a title, one explicit email byline and either
+  hyphenated leads or a short heading block followed by a long body paragraph. Unmarked headings
+  are a heuristic and require review. A trailing photo caption is assigned only when exactly one
+  photo is associated; other forms stay unsplit. Inferred hyphenated leads drop their leading
+  marker; the uploaded source is retained. Tables and embedded artwork are not reconstructed.
 
 - Restarting during automatic review preserves a completed attempt but does not automatically
   retry the interrupted provider request. A render still in progress is marked failed on restart.

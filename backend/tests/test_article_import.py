@@ -192,6 +192,22 @@ def test_unstructured_manuscript_fields_are_inferred_only_when_unambiguous(api):
     assert infer_article_fields("제목\n본문만 있습니다.\n기자명 news@example.com", []) is None
 
 
+def test_unmarked_subtitles_and_inline_caption():
+    body = "기사 원문입니다. " * 20
+    text = (
+        f"실제 제목\n첫 번째 부제\n두 번째 부제\n{body}\n"
+        "기자명 news@example.com\n사진설명: 사진 원문"
+    )
+    fields = infer_article_fields(text, ["photo"])
+    assert fields["title"] == "실제 제목"
+    assert fields["subtitle"] == "첫 번째 부제\n두 번째 부제"
+    assert fields["body"] == body.strip()
+    assert fields["captions"] == {"photo": "사진 원문"}
+    assert infer_article_fields(text, ["first", "second"]) is None
+    assert infer_article_fields(text.replace("사진설명:", "알 수 없는 항목:"), ["photo"]) is None
+    assert infer_article_fields(text.replace(body, "짧은 본문"), ["photo"]) is None
+
+
 @pytest.mark.parametrize(
     "entries",
     [
