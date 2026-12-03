@@ -373,8 +373,41 @@ h4 {
   gap: 16px;
 }
 .job-card {
-  padding: 16px;
-  min-height: 216px;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 20px;
+  min-height: 136px;
+}
+.job-card-content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.job-card-top {
+  justify-content: flex-start;
+  gap: 12px;
+}
+.job-card-top > h3 {
+  min-width: 0;
+}
+.job-card-top > .badge {
+  flex-shrink: 0;
+}
+.job-card-meta {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+.job-card-action {
+  color: var(--accent-light);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 22px;
 }
 .job-card:hover,
 .article-card:hover,
@@ -407,7 +440,7 @@ h4 {
 .job-card p {
   font-size: 13px;
   line-height: 20px;
-  margin-top: 10px;
+  margin: 0;
 }
 .job-card-foot {
   padding-top: 4px;
@@ -1054,7 +1087,13 @@ small {
     grid-template-columns: minmax(0, 1fr);
   }
   .job-card {
-    min-height: 216px;
+    gap: 16px;
+    padding: 16px;
+    min-height: 120px;
+  }
+  .job-card .page-miniature {
+    width: 56px;
+    height: 80px;
   }
   .article-card {
     padding: 20px;

@@ -1,5 +1,9 @@
 # IDML renderer roadmap
 
+- 2026-12-03: NAS login is independent of projects and no longer creates a workspace.
+  Profile handles connection only; the article library imports into the selected project.
+  Existing private NAS workspaces retain their account access. Native rendering is unchanged.
+
 - 2026-12-02: automatic visual review no longer reports completion while non-overflow
   preflight errors remain; the PDF is retained with a technical-review message.
 

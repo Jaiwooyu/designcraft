@@ -1421,8 +1421,8 @@ export interface components {
         };
         /** NasSessionState */
         NasSessionState: {
-            /** Project Id */
-            project_id: string | null;
+            /** Connected */
+            connected: boolean;
         };
         /** PagePreparation */
         PagePreparation: {

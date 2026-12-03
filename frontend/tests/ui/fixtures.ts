@@ -100,7 +100,7 @@ export async function mockWorkspace(
   page: Page,
   options: { empty?: boolean; offline?: boolean; nas?: boolean; noProject?: boolean } = {},
 ) {
-  let nasProject: string | null = null;
+  let nasConnected = false;
   const localTemplate = structuredClone(template);
   const collections: Record<string, unknown[]> = {
     article: articles,
@@ -129,14 +129,12 @@ export async function mockWorkspace(
       };
     else if (path === '/api/projects')
       result = collection(
-        options.noProject && !nasProject
-          ? []
-          : [resource(nasProject || projectId, 'project', { name: '신문 프로젝트' })],
+        options.noProject ? [] : [resource(projectId, 'project', { name: '신문 프로젝트' })],
       );
     else if (path === '/api/nas/session') {
-      if (route.request().method() === 'POST') nasProject = '66666666666666666666666666666666';
-      if (route.request().method() === 'DELETE') nasProject = null;
-      result = { project_id: nasProject };
+      if (route.request().method() === 'POST') nasConnected = true;
+      if (route.request().method() === 'DELETE') nasConnected = false;
+      result = { connected: nasConnected };
     } else if (path.endsWith('/resources'))
       result = collection(
         options.empty ? [] : collections[url.searchParams.get('kind') || ''] || [],

@@ -1,5 +1,9 @@
 # Known gaps
 
+- NAS sessions remain in server memory and require login after a restart or expiry. Login does
+  not create or select a project; imports require an explicitly selected, accessible project.
+  Existing private NAS workspaces are retained rather than migrated or deleted automatically.
+
 - A clean AI visual review does not resolve missing links, fonts or other preflight errors;
   those stop automatic completion and require template or asset correction.
 

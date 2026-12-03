@@ -87,7 +87,7 @@ class NasLogin(BaseModel):
 
 
 class NasSessionState(BaseModel):
-    project_id: str | None
+    connected: bool
 
 
 class SharedSource(BaseModel):
@@ -102,9 +102,18 @@ def editorial_router(service: EditorialService, site_access):
     nas_import = Lock()
 
     async def scope_workspace(request: Request):
-        project = nas_sessions.project(request.cookies.get(NAS_COOKIE))
+        account = nas_sessions.account(request.cookies.get(NAS_COOKIE))
+        project = None
+        if account is not None:
+            # Retain access to existing private workspaces without creating one on login.
+            with store.transaction() as db:
+                legacy = db.execute(
+                    "SELECT project FROM nas_projects WHERE account=?", (account,)
+                ).fetchone()
+                if legacy is not None:
+                    project = legacy["project"]
         if (
-            (project is not None or request.url.path == "/api/nas/session")
+            (account is not None or request.url.path == "/api/nas/session")
             and request.method not in {"GET", "HEAD", "OPTIONS"}
             and (
                 request.headers.get("sec-fetch-site") in {"same-site", "cross-site"}
@@ -122,9 +131,11 @@ def editorial_router(service: EditorialService, site_access):
     register_article_import(router, service)
 
     def project_nas(project_id, request, folder=None, subfolder="", *, timeout=45):
-        connection = nas_sessions.get(project_id.hex, request.cookies.get(NAS_COOKIE))
-        if connection is None or request_nas_project.get() != project_id.hex:
-            raise HTTPException(403, "내 NAS 작업공간에 연결하거나 다시 로그인해주세요.")
+        token = request.cookies.get(NAS_COOKIE)
+        account = nas_sessions.account(token)
+        connection = nas_sessions.get(account, token) if account is not None else None
+        if connection is None:
+            raise HTTPException(403, "NAS에 다시 로그인해주세요.")
         with store.transaction() as db:
             store.get(db, project_id, "project")
         try:
@@ -469,9 +480,9 @@ def editorial_router(service: EditorialService, site_access):
         response.headers["Cache-Control"] = "no-store"
 
     @router.get("/nas/session", response_model=NasSessionState)
-    def nas_session(response: Response):
+    def nas_session(request: Request, response: Response):
         response.headers["Cache-Control"] = "no-store"
-        return {"project_id": request_nas_project.get()}
+        return {"connected": nas_sessions.account(request.cookies.get(NAS_COOKIE)) is not None}
 
     @router.post("/nas/session", response_model=NasSessionState)
     def connect_nas(body: NasLogin, request: Request, response: Response):
@@ -489,10 +500,8 @@ def editorial_router(service: EditorialService, site_access):
                 502, "NAS 로그인에 실패했습니다. 계정과 연결 상태를 확인해주세요."
             ) from None
         try:
-            with store.transaction() as db:
-                project_id = store.nas_project(db, account_key)
             token, previous = nas_sessions.open(
-                project_id, request.cookies.get(NAS_COOKIE), connection
+                account_key, request.cookies.get(NAS_COOKIE), connection
             )
         except NasLimitError as error:
             nas.logout(connection)
@@ -503,26 +512,27 @@ def editorial_router(service: EditorialService, site_access):
         if previous is not None and previous.sid != connection.sid:
             nas.logout(previous)
         set_nas_cookie(response, token)
-        return {"project_id": project_id}
+        return {"connected": True}
 
     @router.put("/nas/session", response_model=NasSessionState)
     def renew_nas(request: Request, response: Response):
-        project = request_nas_project.get()
         token = request.cookies.get(NAS_COOKIE)
-        if project is not None and nas_sessions.renew(project, token):
+        account = nas_sessions.account(token)
+        if account is not None and nas_sessions.renew(account, token):
             set_nas_cookie(response, token)
-            return {"project_id": project}
+            return {"connected": True}
         response.headers["Cache-Control"] = "no-store"
-        return {"project_id": None}
+        return {"connected": False}
 
     @router.delete("/nas/session", response_model=NasSessionState)
     def disconnect_nas(request: Request, response: Response):
-        connection = nas_sessions.close(request_nas_project.get(), request.cookies.get(NAS_COOKIE))
+        token = request.cookies.get(NAS_COOKIE)
+        connection = nas_sessions.close(nas_sessions.account(token), token)
         if connection is not None:
             PhotoNas().logout(connection)
         response.delete_cookie(NAS_COOKIE, path="/api", secure=True)
         response.headers["Cache-Control"] = "no-store"
-        return {"project_id": None}
+        return {"connected": False}
 
     @router.post("/projects/{project_id}/imports/nas/articles", response_model=NasImportResult)
     def import_nas_articles(project_id: UUID, request: Request):

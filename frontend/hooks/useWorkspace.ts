@@ -97,7 +97,7 @@ export function useWorkspace() {
     };
   }, []);
   useEffect(() => {
-    if (!connected || !project || !caps?.okinews_nas_configured) return;
+    if (!connected || !caps?.okinews_nas_configured) return;
     const renewNas = (event: Event) => {
       if (!event.isTrusted || document.hidden) return;
       const time = Date.now();
@@ -113,7 +113,7 @@ export function useWorkspace() {
       document.removeEventListener('pointerdown', renewNas, true);
       document.removeEventListener('keydown', renewNas, true);
     };
-  }, [api, caps?.okinews_nas_configured, connected, project]);
+  }, [api, caps?.okinews_nas_configured, connected]);
 
   const navigate = (view: View, id?: string) => {
     window.location.hash = view === 'job' ? `/jobs/${id}` : `/${view}`;
@@ -149,6 +149,9 @@ export function useWorkspace() {
         setNotice(null);
         if (!response.items.some((p) => p.id === projectRef.current)) {
           const id = response.items[0]?.id || '';
+          setData(initial());
+          setPolicy(null);
+          setJob(null);
           setProject(id);
           sessionStorage.setItem('designcraft-project', id);
         }

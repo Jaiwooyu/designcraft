@@ -1,6 +1,7 @@
 import { LoaderCircle } from 'lucide-react';
 import { Empty } from '@/components/ui/Empty';
-import { NasPhotoImport } from '@/components/articles/NasPhotoImport';
+import { NasArticleImport } from '@/components/articles/NasArticleImport';
+import { NasConnectionSettings } from '@/components/settings/NasConnectionSettings';
 import { type WorkspaceController } from '@/hooks/useWorkspace';
 import DeskPage from '@/app/(workspace)/desk/page';
 import ArticlesPage from '@/app/(workspace)/articles/page';
@@ -13,7 +14,6 @@ export default function Page({ workspace }: { workspace: WorkspaceController }) 
   const {
     caps,
     connected,
-    projects,
     project,
     route,
     data,
@@ -25,7 +25,6 @@ export default function Page({ workspace }: { workspace: WorkspaceController }) 
     setRetry,
     markDirty,
     navigate,
-    switchProject,
     run,
     open,
     openJob,
@@ -67,6 +66,9 @@ export default function Page({ workspace }: { workspace: WorkspaceController }) 
       articles={data.article}
       create={() => open('article')}
       importArticles={() => open('article-package')}
+      nasImport={
+        caps?.okinews_nas_configured && <NasArticleImport project={project} busy={busy} run={run} />
+      }
       edit={(article) => setModal({ type: 'article', article })}
       run={run}
     />
@@ -74,18 +76,7 @@ export default function Page({ workspace }: { workspace: WorkspaceController }) 
     <ProfilePage
       nasSettings={
         caps?.okinews_nas_configured && (
-          <NasPhotoImport
-            automatic
-            project={project}
-            busy={busy}
-            run={run}
-            openWorkspace={(id) => switchProject(id, 'profile')}
-            leaveWorkspace={() => {
-              switchProject(projects.find((item) => item.id !== project)?.id || '', 'profile');
-              setRetry((value) => value + 1);
-            }}
-            canLeaveWorkspace={() => true}
-          />
+          <NasConnectionSettings busy={busy} changed={() => setRetry((value) => value + 1)} />
         )
       }
     />

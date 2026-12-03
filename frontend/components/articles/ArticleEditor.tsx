@@ -15,8 +15,6 @@ export function ArticleEditor({
   assets,
   article,
   nasConfigured,
-  openNasWorkspace,
-  leaveNasWorkspace,
   close,
   run,
   busy,
@@ -25,8 +23,6 @@ export function ArticleEditor({
   assets: Asset[];
   article?: Article;
   nasConfigured: boolean;
-  openNasWorkspace: (id: string) => void;
-  leaveNasWorkspace: () => void;
 }) {
   const api = useApi();
   const [value, setValue] = useState<Schema['ArticleInput']>(
@@ -181,32 +177,7 @@ export function ArticleEditor({
         </div>
 
         {nasConfigured ? (
-          <NasPhotoImport
-            project={project}
-            busy={busy}
-            run={run}
-            attach={attachPhoto}
-            openWorkspace={
-              article
-                ? undefined
-                : (id) => {
-                    if (
-                      selected.length &&
-                      !confirm(
-                        '내 NAS 작업공간으로 전환하면 현재 초안에 연결한 기존 프로젝트 사진이 빠집니다. 전환할까요?',
-                      )
-                    )
-                      return;
-                    setExtraPhotos([]);
-                    setValue((previous) => ({ ...previous, photos: [] }));
-                    openNasWorkspace(id);
-                  }
-            }
-            leaveWorkspace={leaveNasWorkspace}
-            canLeaveWorkspace={() =>
-              !dirty || confirm('저장하지 않은 원고 입력이 있습니다. NAS 연결을 끊을까요?')
-            }
-          />
+          <NasPhotoImport project={project} busy={busy} run={run} attach={attachPhoto} />
         ) : null}
 
         {!selected.length && (

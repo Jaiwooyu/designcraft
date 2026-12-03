@@ -21,7 +21,7 @@ from render_api.photo_nas import (
 
 
 class TestNasSessions(unittest.TestCase):
-    def test_project_scope_expiration_and_logout(self):
+    def test_account_scope_expiration_and_logout(self):
         sessions = NasSessions()
         connection = NasConnection({}, "private-nas-sid")
         with patch("render_api.photo_nas.time.monotonic", return_value=100):
@@ -37,7 +37,7 @@ class TestNasSessions(unittest.TestCase):
         self.assertEqual(NAS_SESSION_SECONDS, 8 * 60 * 60)
         before_expiry = 100 + NAS_SESSION_SECONDS - 1
         with patch("render_api.photo_nas.time.monotonic", return_value=before_expiry):
-            self.assertEqual(sessions.project(token), "project")
+            self.assertEqual(sessions.account(token), "project")
             self.assertFalse(sessions.renew("other-project", token))
             self.assertTrue(sessions.renew("project", token))
         with patch("render_api.photo_nas.time.monotonic", return_value=before_expiry + 1):

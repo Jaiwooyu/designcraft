@@ -4658,21 +4658,14 @@
       },
       "NasSessionState": {
         "properties": {
-          "project_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Project Id"
+          "connected": {
+            "type": "boolean",
+            "title": "Connected"
           }
         },
         "type": "object",
         "required": [
-          "project_id"
+          "connected"
         ],
         "title": "NasSessionState"
       },

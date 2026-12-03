@@ -10,6 +10,7 @@ import {
   RefreshCw,
   Settings2,
   Sun,
+  UserRound,
   X,
 } from 'lucide-react';
 import { type WorkspaceController } from '@/hooks/useWorkspace';
@@ -192,7 +193,7 @@ export default function WorkspaceLayout({
               aria-label="프로필"
               onClick={() => navigate('profile')}
             >
-              편
+              <UserRound size={18} aria-hidden="true" />
             </button>
           </div>
         </header>

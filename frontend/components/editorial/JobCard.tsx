@@ -13,26 +13,24 @@ export function JobCard({ job, open }: { job: Job; open: () => void }) {
   const { url } = useBlob(file?.download_url);
   return (
     <button className="job-card card" onClick={open}>
-      <div className="job-card-top">
-        <h3>
-          {identity.issue}호 / {identity.printed_page}면
-        </h3>
-        <JobStatusBadge status={job.data.status} />
-      </div>
-      <div className="job-card-body">
-        <div>
-          <p>{identity.publication_date || dateLabel(job.updated_at)}</p>
+      <div className="job-card-content">
+        <div className="job-card-top">
+          <h3>
+            {identity.issue}호 / {identity.printed_page}면
+          </h3>
+          <JobStatusBadge status={job.data.status} />
         </div>
-        {url && (
-          <div className="page-miniature has-preview" aria-hidden="true">
-            <img src={url} alt="" />
-          </div>
-        )}
-      </div>
-      <div className="job-card-foot">
-        <span>작업 열기</span>
+        <div className="job-card-meta">
+          <p>{identity.publication_date || dateLabel(job.updated_at)}</p>
+          <span className="job-card-action">작업 열기</span>
+        </div>
         <span className="sr-only">{identity.section} / AI 수정</span>
       </div>
+      {url && (
+        <div className="page-miniature has-preview" aria-hidden="true">
+          <img src={url} alt="" />
+        </div>
+      )}
     </button>
   );
 }

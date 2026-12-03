@@ -132,32 +132,6 @@ test('review saves and unsaved edits still guard final acceptance', async ({ pag
   await expect(page.getByRole('complementary', { name: '소스 및 에셋 바인더' })).toBeVisible();
 });
 
-test('NAS login opens a private workspace without losing the article draft', async ({ page }) => {
-  await mockWorkspace(page, { nas: true, noProject: true });
-  await page.goto('/#/articles');
-  await page.getByRole('button', { name: '새 원고 등록', exact: true }).click();
-  const title = page.getByLabel('제목', { exact: true });
-  await title.fill('연결 전 작성한 원고');
-  await expect(page.getByRole('button', { name: '원고 저장', exact: true })).toBeDisabled();
-  await page.getByText('옥천신문 NAS에서 사진 가져오기', { exact: true }).click();
-  await page.getByLabel('NAS 아이디', { exact: true }).fill('synthetic-user');
-  await page.getByLabel('NAS 비밀번호', { exact: true }).fill('synthetic-password');
-  await page.getByRole('button', { name: 'NAS 연결', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'NAS 연결 끊기', exact: true })).toBeVisible();
-  await expect(title).toHaveValue('연결 전 작성한 원고');
-  await expect(page.getByRole('button', { name: '원고 저장', exact: true })).toBeEnabled();
-  await expect
-    .poll(() => page.evaluate(() => sessionStorage.getItem('designcraft-project')))
-    .toBe('66666666666666666666666666666666');
-  page.once('dialog', (dialog) => dialog.dismiss());
-  await page.getByRole('button', { name: 'NAS 연결 끊기', exact: true }).click();
-  await expect(title).toHaveValue('연결 전 작성한 원고');
-  await expect(page.getByRole('button', { name: 'NAS 연결 끊기', exact: true })).toBeVisible();
-  page.once('dialog', (dialog) => dialog.accept());
-  await page.getByRole('button', { name: 'NAS 연결 끊기', exact: true }).click();
-  await expect(page.getByRole('dialog')).not.toBeVisible();
-});
-
 test('empty and disconnected states render in both themes', async ({ page }, info) => {
   await mockWorkspace(page, { empty: true });
   await page.goto('/');

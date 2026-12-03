@@ -9,6 +9,19 @@
   background: var(--surface);
 }
 
+.nas-article-import {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.nas-article-import ul {
+  margin: 0;
+  padding-left: 20px;
+}
+
 .nas-settings-heading {
   display: flex;
   align-items: center;

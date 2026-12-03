@@ -15,7 +15,6 @@ export function WorkspaceDialogs({ workspace }: { workspace: WorkspaceController
     caps,
     setCaps,
     connected,
-    projects,
     setProjects,
     project,
     data,
@@ -24,7 +23,6 @@ export function WorkspaceDialogs({ workspace }: { workspace: WorkspaceController
     setModal,
     setRetry,
     navigate,
-    switchProject,
     chooseProject,
     run,
     openJob,
@@ -75,12 +73,6 @@ export function WorkspaceDialogs({ workspace }: { workspace: WorkspaceController
           project={project}
           assets={data.asset.items}
           article={modal.article}
-          openNasWorkspace={(id) => switchProject(id, 'articles')}
-          leaveNasWorkspace={() => {
-            setModal(null);
-            switchProject(projects.find((item) => item.id !== project)?.id || '', 'articles');
-            setRetry((value) => value + 1);
-          }}
         />
       )}
       {modal?.type === 'template' && project && (

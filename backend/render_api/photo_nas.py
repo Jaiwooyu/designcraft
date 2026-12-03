@@ -61,7 +61,7 @@ class NasSessions:
             self.login_attempts.append((now, account))
             return True
 
-    def open(self, project, previous, connection):
+    def open(self, account, previous, connection):
         with self.lock:
             now = time.monotonic()
             self.sessions = {key: item for key, item in self.sessions.items() if item[0] > now}
@@ -70,19 +70,19 @@ class NasSessions:
             if len(self.sessions) >= 32:
                 raise NasLimitError("NAS 연결 한도에 도달했습니다. 잠시 후 다시 시도해주세요.")
             token = token_urlsafe(32)
-            self.sessions[token] = (now + NAS_SESSION_SECONDS, project, connection)
+            self.sessions[token] = (now + NAS_SESSION_SECONDS, account, connection)
             return token, previous_connection
 
-    def get(self, project, token):
+    def get(self, account, token):
         with self.lock:
             item = self.sessions.get(token)
-            if item and item[1] == project:
+            if item and item[1] == account:
                 if item[0] > time.monotonic():
                     return item[2]
                 self.sessions.pop(token)
             return None
 
-    def project(self, token):
+    def account(self, token):
         with self.lock:
             item = self.sessions.get(token)
             if item is None:
@@ -92,24 +92,24 @@ class NasSessions:
                 return None
             return item[1]
 
-    def renew(self, project, token):
+    def renew(self, account, token):
         with self.lock:
             now = time.monotonic()
             item = self.sessions.get(token)
-            if item is None or item[1] != project or item[0] <= now:
+            if item is None or item[1] != account or item[0] <= now:
                 return False
             self.sessions[token] = (now + NAS_SESSION_SECONDS, item[1], item[2])
             return True
 
-    def _take(self, project, token):
+    def _take(self, account, token):
         item = self.sessions.get(token)
-        if item and item[1] == project:
+        if item and item[1] == account:
             return self.sessions.pop(token)[2]
         return None
 
-    def close(self, project, token):
+    def close(self, account, token):
         with self.lock:
-            return self._take(project, token)
+            return self._take(account, token)
 
 
 class NoRedirect(HTTPRedirectHandler):
