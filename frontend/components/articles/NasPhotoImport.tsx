@@ -199,8 +199,6 @@ export function NasPhotoImport({
         >
           NAS 연결 끊기
         </button>
-        <p className="hint">최근 3개 호수의 기사와 사진을 내 NAS 작업공간에 가져옵니다.</p>
-        <p className="hint">8시간 동안 사용하지 않으면 NAS 연결이 만료됩니다.</p>
         {issues && (
           <div role="status">
             {issues.length === 0 ? (
@@ -237,9 +235,7 @@ export function NasPhotoImport({
   return (
     <details className="info-box">
       <summary>{automatic ? 'NAS 자동 연동' : '옥천신문 NAS에서 사진 가져오기'}</summary>
-      {checking ? (
-        <p className="hint">NAS 연결을 확인하는 중…</p>
-      ) : workspace && !connected ? (
+      {checking ? null : workspace && !connected ? (
         openWorkspace ? (
           <button
             type="button"
@@ -249,15 +245,11 @@ export function NasPhotoImport({
           >
             내 NAS 작업공간 열기
           </button>
-        ) : (
-          <p className="hint">NAS 사진을 첨부하려면 내 NAS 작업공간에서 새 원고를 작성하세요.</p>
-        )
-      ) : !connected && !openWorkspace ? (
-        <p className="hint">NAS 사진을 첨부하려면 내 NAS 작업공간에서 새 원고를 작성하세요.</p>
-      ) : !connected ? (
+        ) : null
+      ) : !connected && !openWorkspace ? null : !connected ? (
         <fieldset disabled={disabled}>
           <legend>내 NAS 계정으로 연결</legend>
-          <p className="hint">연결하면 내 NAS 작업공간에서 원고와 사진을 보관합니다.</p>
+
           <Field label="NAS 아이디">
             <input ref={account} maxLength={255} autoComplete="off" />
           </Field>
@@ -281,7 +273,6 @@ export function NasPhotoImport({
         </fieldset>
       ) : (
         <>
-          <p className="hint">8시간 동안 사용하지 않으면 NAS 연결이 만료됩니다.</p>
           <button
             type="button"
             className="btn button small"
@@ -391,9 +382,7 @@ export function NasPhotoImport({
                   목록 더 보기
                 </button>
               )}
-              {selected.some((photo) => photo.subfolder !== listing.subfolder) && (
-                <p className="hint">다른 폴더에서 선택한 사진도 함께 가져옵니다.</p>
-              )}
+
               <button
                 type="button"
                 className="btn button"

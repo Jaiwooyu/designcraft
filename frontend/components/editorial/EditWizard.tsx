@@ -306,17 +306,7 @@ export function EditWizard({
                 ))}
               </select>
             </Field>
-            {preparingTemplate && (
-              <p role="status" className="hint">
-                기본 템플릿을 준비하고 있습니다. 잠시 기다려주세요.
-              </p>
-            )}
-            {defaults.length > 0 && (
-              <p className="hint">
-                공용 지면을 분석해 면별 템플릿과 광고 자리를 만듭니다. 광고와 고정 요소는 자동
-                보장되지 않으므로 확인해 주세요.
-              </p>
-            )}
+
             {!templates.length && !defaults.length && (
               <div className="info-box">
                 자료·템플릿에서 편집 시작용 템플릿을 먼저 등록해주세요.
@@ -344,12 +334,7 @@ export function EditWizard({
                 </Field>
               ))}
             </div>
-            {template && (
-              <p className="hint">
-                템플릿 내부 페이지 인덱스: {template.data.page_index || 0} · 실제 면 번호는 위에
-                별도로 입력합니다.
-              </p>
-            )}
+
             <Field label="이번 작업의 편집 지시">
               <textarea
                 rows={3}
@@ -362,7 +347,6 @@ export function EditWizard({
         )}
         {step === 1 && (
           <>
-            <p className="hint">관련 사진이 있어도 모든 기사에 사진을 사용할 필요는 없습니다.</p>
             <div className="article-checklist">
               {articles.map((article) => {
                 const checked = selected.includes(article.id);
@@ -497,7 +481,7 @@ export function EditWizard({
               />
               원본과 광고 자리를 직접 확인했습니다.
             </label>
-            <p className="hint">공통 자료에 등록한 프로젝트 폰트가 기본 적용됩니다.</p>
+
             <label className="check-line">
               <input
                 type="checkbox"
@@ -520,10 +504,7 @@ export function EditWizard({
                 </select>
               </Field>
             )}
-            <p className="hint">
-              AI 자동 배치에 적용되며 연결된 모델 API를 추가로 사용합니다. 각 시도의 PDF와 수정
-              근거를 보존합니다.
-            </p>
+
             <div className="info-box">
               현재 원고·템플릿·사용자 정책은 작업 스냅샷으로 보존됩니다. 이후 원고를 고쳐도 이
               작업의 원문은 바뀌지 않습니다.

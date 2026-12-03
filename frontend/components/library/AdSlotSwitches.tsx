@@ -78,11 +78,6 @@ export function AdSlotSwitches({
                 : 'OFF — 기사 공간으로 사용'}
           </label>
         ))}
-        {!slots.length && (
-          <p className="hint">
-            자동 식별된 광고 자리가 없습니다. 원본에서 누락된 광고가 없는지 확인해주세요.
-          </p>
-        )}
       </div>
     </div>
   );

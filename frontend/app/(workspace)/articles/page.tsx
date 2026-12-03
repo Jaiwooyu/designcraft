@@ -127,11 +127,7 @@ export default function ArticlesPage({
         </div>
       </div>
       <FormError message={message} />
-      {project && !page && !message ? (
-        <p className="hint" role="status">
-          원고 목록을 불러오는 중…
-        </p>
-      ) : page?.items.length ? (
+      {project && !page && !message ? null : page?.items.length ? (
         <div className="article-grid">
           {page.items.map((a) => (
             <article className="article-card" key={a.id}>

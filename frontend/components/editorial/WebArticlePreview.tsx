@@ -121,9 +121,7 @@ export function WebArticlePreview({ job, disabled }: { job: Job; disabled: boole
               </Field>
               <fieldset className="web-photo-picker">
                 <legend>웹 게시용 사진</legend>
-                <p className="hint" role="status">
-                  {selected.length}/4장 선택 · 3~4장을 선택하세요. 선택한 순서대로 표시됩니다.
-                </p>
+
                 {candidates.length ? (
                   <ul>
                     {candidates.map(({ id, label, caption }) => (
@@ -154,9 +152,7 @@ export function WebArticlePreview({ job, disabled }: { job: Job; disabled: boole
                       </li>
                     ))}
                   </ul>
-                ) : (
-                  <p className="hint">채택한 지면의 원고에 연결된 사진이 없습니다.</p>
-                )}
+                ) : null}
                 {inspected && (
                   <AssetImage key={inspected.id} id={inspected.id} alt={inspected.label} />
                 )}

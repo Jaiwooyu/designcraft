@@ -74,9 +74,7 @@ export function AnalysisDialog({
             />
           </Field>
         </details>
-        <p className="hint">
-          광고 공간은 분석된 위치에 자동 등록합니다. 생성 후 각 광고 자리의 ON/OFF만 선택하세요.
-        </p>
+
         <FormError message={error} />
         {!options.length && (
           <p className="info-box">원본 IDML 또는 패키지 ZIP을 업로드하면 자동으로 시작합니다.</p>

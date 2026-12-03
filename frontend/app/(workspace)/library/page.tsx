@@ -159,9 +159,6 @@ export default function LibraryPage({
       {tab === 'templates' && (
         <>
           <div className="list-toolbar">
-            <p className="hint">
-              원본의 관찰은 가이드로 보존하고, 템플릿은 필요한 경우에만 추가합니다.
-            </p>
             <button className="btn button" onClick={newTemplate}>
               <Plus size={16} />
               분석·템플릿 생성
@@ -311,11 +308,7 @@ export default function LibraryPage({
                         작업 취소
                       </button>
                     )}
-                    {prepared && a.data.status === 'succeeded' && (
-                      <p className="hint">
-                        면별 분석과 템플릿 등록을 완료했습니다. 템플릿 탭에서 확인하세요.
-                      </p>
-                    )}
+
                     <DownloadFiles files={files} run={run} />
                     <div className="heading-actions">
                       {files

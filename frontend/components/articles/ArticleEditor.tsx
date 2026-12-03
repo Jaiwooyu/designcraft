@@ -181,9 +181,7 @@ export function ArticleEditor({
             />
           </label>
         </div>
-        <p className="hint">
-          사진을 원고에 연결합니다. 실제 지면에 사용할지는 편집 작업에서 별도로 선택합니다.
-        </p>
+
         {nasConfigured ? (
           <NasPhotoImport
             project={project}
@@ -212,9 +210,7 @@ export function ArticleEditor({
             }
           />
         ) : null}
-        {!project && (
-          <p className="hint">원고를 저장하려면 프로젝트를 선택하거나 NAS에 연결하세요.</p>
-        )}
+
         {!photos.length && (
           <div className="photo-empty">
             <FileText size={28} strokeWidth={1.4} />

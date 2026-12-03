@@ -144,9 +144,7 @@ export function PlanPanel({ job, configured, run, busy, connectModel }: PlanPane
               spellCheck={false}
               placeholder="편집 자료에 포함된 Plan 스키마에 맞는 JSON을 입력하세요."
             />
-            <p className="hint">
-              원문은 기사 필드로 참조합니다. 임의 편집 명령·셸 명령·로컬 경로는 받지 않습니다.
-            </p>
+
             <FormError message={error} />
             <button className="button primary" disabled={busy || !plan.trim()}>
               계획 제출하고 편집 실행

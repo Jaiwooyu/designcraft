@@ -92,19 +92,7 @@ export function UploadModal({
             onChange={(e) => setFiles(Array.from(e.target.files || []))}
           />
         </label>
-        {['source', 'template'].includes(type) && (
-          <p className="hint">
-            IDML 파일이나 기존 패키지 ZIP을 그대로 올리세요. 패키지 폴더 안의 IDML 한 개와 Links/,
-            Document Fonts/를 함께 읽습니다. INDD만 있는 패키지는 IDML도 포함해주세요. 업로드 후
-            모든 면을 분석하고 면 번호별 템플릿과 광고 자리를 자동 생성합니다.
-          </p>
-        )}
-        {type === 'font' && (
-          <p className="hint">
-            TTF·OTF 파일 또는 폰트 폴더 ZIP을 올리세요. 등록한 폰트는 이후 지면 분석과 편집에 기본
-            적용되며, 작업마다 다시 선택하지 않아도 됩니다.
-          </p>
-        )}
+
         {files.length > 0 && (
           <div className="selected-files">
             {files.map((f, i) => (
@@ -116,11 +104,7 @@ export function UploadModal({
           </div>
         )}
         <FormError message={error} />
-        {progress && busy && (
-          <p role="status" className="hint">
-            {progress}
-          </p>
-        )}
+
         <div className="modal-actions">
           <button type="button" className="btn button" onClick={close} disabled={busy}>
             취소

@@ -94,26 +94,7 @@ export function ArticlePackageModal({
               onChange={(e) => setFile(e.target.files?.[0] || null)}
             />
           </label>
-          {file && <p className="hint">{file.name}</p>}
-          <p className="hint">
-            기사별 폴더에 원고와 사진을 함께 넣어주세요. 제목은 원고 파일명으로 채웁니다.
-          </p>
-          <details className="import-help">
-            <summary>원고 형식과 사진 연결 안내</summary>
-            <p className="hint">
-              한 폴더에 여러 원고가 있으면 원고와 같은 파일명 또는 파일명_01 형태의 사진을
-              연결합니다. 소속이 모호한 사진은 자료실에 보관하고 결과에 표시합니다.
-            </p>
-            <p className="hint">
-              본문은 일반 텍스트로 가져옵니다. 사진은 별도 파일로 넣어주세요. 문서 서식·내장 그림과
-              암호·DRM·배포용 HWP는 지원하지 않습니다.
-            </p>
-          </details>
-          {busy && (
-            <p role="status" className="hint">
-              ZIP을 업로드하고 원고와 사진을 읽고 있습니다…
-            </p>
-          )}
+
           <FormError message={error} />
           <div className="modal-actions">
             <button type="button" className="btn button" disabled={busy} onClick={close}>
