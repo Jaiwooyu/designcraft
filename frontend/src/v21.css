@@ -217,24 +217,14 @@ h4 {
   height: 18px;
   stroke-width: 1.7;
 }
-.sidebar nav small {
-  font-size: 10px;
-}
 .sidebar-bottom {
   padding-top: 28px;
 }
-.local-label {
-  padding: 0;
-  gap: 6px;
-}
-.local-label strong {
-  font-size: 12px;
-  line-height: 18px;
-  font-weight: 400;
-}
-.local-label div > span {
-  font-size: 11px;
-  line-height: 17px;
+.model-status {
+  padding: 8px 14px;
+  min-height: 37px;
+  font-size: 13px;
+  line-height: 21px;
 }
 .connection-link {
   padding: 8px 14px;
@@ -260,10 +250,6 @@ h4 {
 }
 .topbar-actions {
   gap: 12px;
-}
-.connection-status {
-  font-size: 11px;
-  color: var(--green);
 }
 .avatar {
   width: 32px;
@@ -346,6 +332,7 @@ h4 {
 }
 .desk-jobs .section-heading {
   justify-content: flex-start;
+  align-items: center;
   gap: 12px;
   margin-bottom: 12px;
 }
@@ -353,10 +340,6 @@ h4 {
   font-size: 16px;
   line-height: 24px;
   font-weight: 500;
-}
-.desk-jobs .section-heading h2 > span {
-  color: var(--ink);
-  font-size: 13px;
 }
 .segmented,
 .desk-jobs .segmented {
@@ -985,9 +968,6 @@ small {
     gap: 0;
   }
   .avatar {
-    display: none;
-  }
-  .connection-status {
     display: none;
   }
   .icon-button,

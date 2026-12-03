@@ -432,25 +432,15 @@ export default function App() {
               >
                 <Icon size={19} />
                 <span>{title}</span>
-                {key === 'articles' && data.article.total > 0 && (
-                  <small>{data.article.total}</small>
-                )}
               </a>
             ))}
           </nav>
           <div className="sidebar-bottom">
-            <div className="local-label">
-              <span className={connected ? 'connected-dot' : 'offline-dot'} />
-              <div>
-                <strong>
-                  {connecting
-                    ? '서버 확인 중'
-                    : connected
-                      ? '로컬 워크스페이스'
-                      : '백엔드 연결 필요'}
-                </strong>
-                <span>{caps?.model.configured ? '편집 모델 연결됨' : '모델 연결 대기'}</span>
-              </div>
+            <div className="model-status" role="status">
+              <span className="model-status-indicator" aria-hidden="true">
+                <span className={caps?.model.configured ? 'connected-dot' : 'offline-dot'} />
+              </span>
+              <span>{caps?.model.configured ? '편집 모델 연결됨' : '모델 연결 대기'}</span>
             </div>
             <button className="connection-link" onClick={() => setModal({ type: 'connection' })}>
               <Settings2 size={17} />
@@ -495,14 +485,6 @@ export default function App() {
                 onClick={toggleTheme}
               >
                 {theme === 'light' ? <Moon size={18} /> : <Sun size={18} />}
-              </button>
-              <button
-                className="connection-status"
-                aria-label={connected ? '서버 연결됨 · 다시 확인' : '서버 미연결 · 다시 확인'}
-                onClick={() => setRetry((n) => n + 1)}
-              >
-                <span className={connected ? 'connected-dot' : 'offline-dot'} />
-                {connected ? '서버 연결됨' : connecting ? '연결 확인 중' : '서버 미연결'}
               </button>
               <button
                 className="icon-button"

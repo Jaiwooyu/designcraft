@@ -1,5 +1,6 @@
 import { AdSlotSwitches, adDefaults, pageGroups } from './AdSlotSwitches';
 import { useEffect, useState } from 'react';
+import './PolicyEditor.css';
 import {
   ArrowUpRight,
   Download,
@@ -41,6 +42,7 @@ import {
   useBlob,
 } from './components';
 import { jobIdentity } from './JobView';
+import { JobStatusBadge } from './JobStatusBadge';
 
 export function JobCard({ job, open }: { job: Job; open: () => void }) {
   const identity = jobIdentity(job);
@@ -55,7 +57,7 @@ export function JobCard({ job, open }: { job: Job; open: () => void }) {
         <span className="paper-icon">
           <FileText size={19} />
         </span>
-        <Badge status={job.data.status} />
+        <JobStatusBadge status={job.data.status} />
       </div>
       <div className="job-card-body">
         <div>
@@ -115,9 +117,7 @@ export function ArticlesView({
         </div>
       </div>
       <div className="list-toolbar">
-        <strong>
-          전체 원고 <span>{articles.total}</span>
-        </strong>
+        <strong>전체 원고</strong>
         <label className="search">
           <Search size={17} />
           <input
@@ -621,16 +621,15 @@ export function PolicyView({
         <section className="policy-editor">
           <div className="section-heading">
             <h2>사용자 전역 규칙</h2>
-            <span>{lines(text).length}개 규칙</span>
           </div>
           <textarea
             className="policy-text"
             aria-label="사용자 전역 규칙"
-            rows={Math.max(1, Math.min(15, text.split('\n').length))}
+            rows={8}
             maxLength={262_144}
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder="이 신문에 적용할 사용자 규칙을 한 줄씩 입력하세요."
+            placeholder="이 신문에 적용할 편집 규칙을 입력하세요."
           />
           <div className="section-heading">
             <h2>승인한 면별 예외</h2>
@@ -659,7 +658,7 @@ export function PolicyView({
                   }
                 />
               </Field>
-              <Field label="승인한 예외 (한 줄에 하나)">
+              <Field label="승인한 예외">
                 <textarea
                   rows={3}
                   value={p.text}
@@ -705,36 +704,12 @@ export function PolicyView({
           )}
           <FormError message={error} />
           <div className="policy-actions">
-            <span>{dirty ? '저장하지 않은 변경사항' : '서버 정책과 같습니다.'}</span>
+            {dirty && <span>저장하지 않은 변경사항</span>}
             <button className="btn button primary" disabled={busy || !dirty}>
               프로젝트 정책으로 저장
             </button>
           </div>
         </section>
-        <details className="policy-help">
-          <summary>편집 규칙 작성 안내</summary>
-          <aside className="policy-explainer">
-            <ShieldCheck size={26} />
-            <h3>규칙과 관찰을 구분합니다.</h3>
-            <p>
-              이곳의 내용은 사용자가 직접 작성한 정책입니다. 원본에서 분석한 서식이나 배치 사례는
-              자료·템플릿에서 확인합니다.
-            </p>
-            <hr />
-            <h4>작업마다 보존</h4>
-            <p>정책을 바꿔도 이미 만든 편집 작업의 스냅샷은 바뀌지 않습니다.</p>
-            <h4>PDF에서 확인</h4>
-            <p>
-              자연어 규칙은 자동 검사만으로 통과 처리하지 않습니다. 검수할 때 근거를 직접
-              기록하세요.
-            </p>
-            <h4>원본 파일 보존</h4>
-            <p>
-              저장은 프로젝트의 정책 버전을 만듭니다. 서버의 원래 규칙 파일을 자동 수정하지
-              않습니다.
-            </p>
-          </aside>
-        </details>
       </form>
     </>
   );

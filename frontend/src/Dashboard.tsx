@@ -37,15 +37,11 @@ export function Dashboard({
   more,
 }: Props) {
   const [filter, setFilter] = useState('all');
-  const working = jobs.items.filter((job) =>
-    ['awaiting_plan', 'awaiting_input', 'queued', 'running'].includes(job.data.status),
-  ).length;
-  const waiting = jobs.items.filter((job) => job.data.status === 'succeeded').length;
   const shown = jobs.items.filter((job) =>
     filter === 'working'
-      ? ['awaiting_plan', 'awaiting_input', 'queued', 'running'].includes(job.data.status)
-      : filter === 'review'
-        ? job.data.status === 'succeeded'
+      ? job.data.status !== 'accepted'
+      : filter === 'accepted'
+        ? job.data.status === 'accepted'
         : true,
   );
 
@@ -110,14 +106,12 @@ export function Dashboard({
 
         <section className="desk-jobs" aria-labelledby="jobs-title">
           <div className="section-heading">
-            <h2 id="jobs-title">
-              지면 편집 작업 <span>{jobs.total}</span>
-            </h2>
+            <h2 id="jobs-title">지면 편집 작업</h2>
             <div className="segmented" aria-label="작업 상태 필터">
               {[
                 ['all', '전체'],
-                ['working', `진행 중 ${working}`],
-                ['review', `검수 대기 ${waiting}`],
+                ['working', '진행'],
+                ['accepted', '채택'],
               ].map(([key, label]) => (
                 <button
                   key={key}
@@ -150,12 +144,9 @@ export function Dashboard({
             </div>
           )}
           {jobs.items.length < jobs.total && (
-            <>
-              <p className="loaded-note">상태별 개수는 현재 불러온 작업 기준입니다.</p>
-              <button className="load-more" onClick={more}>
-                작업 더 불러오기 ({jobs.items.length}/{jobs.total})
-              </button>
-            </>
+            <button className="load-more" onClick={more}>
+              작업 더 불러오기 ({jobs.items.length}/{jobs.total})
+            </button>
           )}
         </section>
         {hasProject && !articles.total && (

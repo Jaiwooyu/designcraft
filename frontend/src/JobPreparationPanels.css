@@ -1,0 +1,134 @@
+.job-preparation {
+  min-width: 0;
+  margin: 0;
+}
+.job-plan-options > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  min-height: 37px;
+  color: var(--label);
+  font-size: 13px;
+  line-height: 21px;
+  cursor: pointer;
+  list-style: none;
+}
+.job-plan-options > summary::-webkit-details-marker {
+  display: none;
+}
+.job-plan-options > summary svg {
+  transition: transform 0.15s;
+}
+.job-plan-options[open] > summary svg {
+  transform: rotate(180deg);
+}
+.job-preparation-body,
+.job-questions {
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+}
+.job-preparation-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 8px;
+}
+.job-preparation h2 {
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 24px;
+}
+.job-plan-intro {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+.job-plan-intro > div {
+  min-width: 0;
+}
+.job-plan-intro p {
+  margin-top: 6px;
+  color: var(--label);
+  font-size: 12px;
+  line-height: 18px;
+}
+.job-plan-intro > .button {
+  flex-shrink: 0;
+}
+.job-plan-secondary,
+.job-plan-editor-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.job-plan-editor-heading {
+  justify-content: space-between;
+}
+.job-plan-editor-heading > strong {
+  font-size: 12px;
+  font-weight: 500;
+}
+.job-plan-editor {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  border-top: 1px solid var(--border);
+  padding-top: 16px;
+}
+.job-plan-editor > textarea {
+  width: 100%;
+  border-color: var(--border);
+}
+.job-questions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+.job-questions .field {
+  width: 100%;
+  gap: 6px;
+  margin: 0;
+}
+.job-questions .field > span {
+  color: var(--label);
+  font-size: 12px;
+  line-height: 18px;
+}
+.job-questions input {
+  min-height: 42px;
+  padding: 10px 12px;
+  border-color: var(--border);
+  font-size: 13px;
+  line-height: 20px;
+}
+.job-preparation .button {
+  min-height: 37px;
+  padding: 8px 14px;
+  font-size: 13px;
+  line-height: 21px;
+}
+@media (max-width: 560px) {
+  .job-plan-intro {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .job-plan-intro > .button {
+    width: 100%;
+  }
+  .job-preparation .button,
+  .job-plan-options > summary {
+    min-height: 44px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .job-plan-options > summary svg {
+    transition: none;
+  }
+}

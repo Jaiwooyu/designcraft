@@ -337,35 +337,24 @@ nav :is(a, button):not(.active):hover {
   background: var(--surface-subtle);
   color: var(--ink);
 }
-nav :is(a, button) small {
-  margin-left: auto;
-  padding: 2px 6px;
-  border-radius: var(--radius-sm);
-  font-size: 0.688rem;
-  background: var(--accent-subtle);
-  color: var(--accent-light);
-}
 .sidebar-bottom {
   margin-top: auto;
   padding-top: 32px;
 }
-.local-label {
+.model-status {
   display: flex;
   align-items: center;
-  gap: 9px;
-  padding: 10px 8px;
-}
-.local-label strong {
-  display: block;
-  font-size: 0.813rem;
-  font-weight: 600;
-  color: var(--ink);
-}
-.local-label div > span {
-  display: block;
+  gap: 10px;
+  padding: 10px;
   color: var(--muted);
-  font-size: 0.75rem;
-  margin-top: 2px;
+  font-size: 0.813rem;
+}
+.model-status-indicator {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 17px;
+  height: 17px;
 }
 .connected-dot,
 .offline-dot {
@@ -452,16 +441,6 @@ nav :is(a, button) small {
   display: flex;
   align-items: center;
   gap: 15px;
-}
-.connection-status {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 0.75rem;
-  color: var(--label);
-  background: none;
-  border: 0;
-  padding: 0;
 }
 .avatar {
   display: grid;
@@ -2775,14 +2754,6 @@ main:focus-visible {
   .breadcrumbs > span:first-of-type {
     max-width: 105px;
   }
-  .connection-status {
-    font-size: 0;
-    gap: 0;
-  }
-  .connection-status > span {
-    width: 8px;
-    height: 8px;
-  }
   .topbar-actions {
     gap: 8px;
   }
@@ -3504,7 +3475,7 @@ main:focus-visible {
 .desk-jobs .section-heading {
   display: flex;
   justify-content: space-between;
-  align-items: flex-end;
+  align-items: center;
   margin-bottom: 16px;
 }
 .desk-jobs .section-heading h2 {
@@ -3745,7 +3716,7 @@ main:focus-visible {
 /* Shared controls and content use the same readable type and radius scale. */
 .nav-label,
 .sidebar-foot,
-.local-label div > span {
+.model-status {
   font-size: 13px;
 }
 .nav-label {
@@ -3773,9 +3744,6 @@ main:focus-visible {
 nav :is(a, button) {
   font-size: 14px;
   min-height: 46px;
-}
-.connection-status {
-  font-size: 13px;
 }
 .main-footer {
   font-size: 13px;
@@ -4071,12 +4039,6 @@ nav :is(a, button) {
   }
   .desk-jobs .segmented > button {
     min-height: 44px;
-  }
-  .connection-status {
-    min-width: 44px;
-    min-height: 44px;
-    justify-content: center;
-    font-size: 0;
   }
   .drop-zone {
     padding: 28px 16px;

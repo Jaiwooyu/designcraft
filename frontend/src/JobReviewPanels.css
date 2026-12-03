@@ -1,0 +1,146 @@
+.screen08-revision {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.screen08-revision > .field {
+  gap: 6px;
+  margin: 0;
+}
+
+.screen08-revision > .field > span {
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.screen08-revision > .field > textarea {
+  min-height: 160px;
+  height: 160px;
+  padding: 10px 12px;
+  font-size: 15px;
+  line-height: 24px;
+  background: var(--surface-input);
+  resize: vertical;
+}
+
+.screen08-revision > .field > textarea::placeholder {
+  color: var(--label);
+}
+
+.screen08-revise-button,
+.screen08-accept-button {
+  min-height: 37px;
+  width: 100%;
+  padding: 8px 14px;
+  font-size: 13px;
+  line-height: 21px;
+}
+
+.screen08-revise-button:disabled,
+.screen08-accept-button:disabled {
+  background: var(--surface-subtle);
+  color: var(--ink);
+  border-color: transparent;
+  opacity: 0.4;
+}
+
+.screen08-signoff {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+}
+
+.screen08-review-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--label);
+  text-align: left;
+  font-size: 11px;
+  line-height: 17px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.screen08-review-link:hover {
+  color: var(--ink);
+}
+
+.screen08-revision-options {
+  font-size: 11px;
+  line-height: 17px;
+  color: var(--label);
+}
+
+.screen08-revision-options > summary {
+  cursor: pointer;
+}
+
+.screen08-revision-options[open] > summary {
+  margin-bottom: 12px;
+}
+
+.screen08-revision-options .copilot-presets {
+  padding: 12px 0;
+}
+
+.screen08-revision-options .field {
+  margin-bottom: 0;
+}
+
+.screen08-review-dialog {
+  width: min(680px, calc(100vw - 40px));
+}
+
+.screen08-review-dialog-content {
+  min-width: 0;
+}
+
+.screen08-review-dialog-content > .technical-title:first-child {
+  margin-top: 0;
+}
+
+.screen08-review-dialog-content .technical-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.screen08-review-dialog-content .review-item-input {
+  display: grid;
+  gap: 10px;
+}
+
+.screen08-review-dialog-content .accept-panel {
+  margin-top: 20px;
+}
+
+.screen08-review-dialog-content .accept-panel .check-line {
+  margin: 12px 0;
+}
+
+.screen08-review-dialog-content .accept-panel > textarea {
+  margin-bottom: 12px;
+}
+
+@media (max-width: 560px) {
+  .screen08-revise-button,
+  .screen08-accept-button,
+  .screen08-review-link,
+  .screen08-revision-options > summary {
+    min-height: 44px;
+  }
+
+  .screen08-review-dialog {
+    width: calc(100vw - 24px);
+  }
+}
