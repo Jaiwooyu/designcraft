@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { defaultTemplates } from '../src/defaultTemplates';
+import { defaultTemplates } from '../lib/editorial/defaultTemplates';
 
 test('maps local issue packages to independent numbered page choices', () => {
   const sources = [

@@ -25,6 +25,6 @@ jobs:
           node-version: '24'
       - run: npm ci
       - run: npm run generate:api
-      - run: git diff --exit-code -- src/api/schema.d.ts
+      - run: git diff --exit-code -- types/api.d.ts
       - run: npm test
       - run: npm run build

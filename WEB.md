@@ -4,6 +4,11 @@
 
 ```text
 frontend/                  React·TypeScript 편집실, Vite 개발 서버
+  app/                     라우트 그룹의 page.tsx와 layout.tsx
+  components/              공통 UI와 기능별 컴포넌트
+  hooks/                   작업공간·API·테마 상태
+  lib/                     API 클라이언트·라우팅·편집 유틸리티
+  types/                   생성 API 계약과 도메인 타입
 backend/
   render_api/              FastAPI 서버, 작업 큐, 모델 어댑터, CLI 실행
   tests/                   API·네이티브 통합 테스트

@@ -5,7 +5,7 @@
 백엔드는 같은 저장소의 [backend/](../backend/README.md)에 있습니다. 배포는 포함하지 않습니다.
 
 Figma v2.1의 공통 컴포넌트와 반응형 화면 구성을 사용합니다. 토스증권을 참고한 라이트·다크
-색상은 `src/theme.css`, 화면별 배치는 `src/v21.css`에서 관리합니다. 처음에는 시스템 화면 모드를
+색상은 `app/theme.css`, 화면별 배치는 `app/workspace.css`에서 관리합니다. 처음에는 시스템 화면 모드를
 따르며, 상단의 해·달 버튼으로 고른 모드는 브라우저에 저장합니다. 색상을 바꾸어도 입력 중인
 원고와 검수 기록은 유지합니다. 글꼴은 설치된 Noto Sans KR와 시스템 대체 글꼴을 사용합니다.
 
@@ -114,12 +114,47 @@ NAS에 표시된 호수 폴더 이름을 입력하고, 필요한 하위 폴더�
 
 ## 코드와 계약
 
-- `src/App.tsx`: 프로젝트·화면 전환, API 연결과 상태 갱신
-- `src/forms.tsx`: 원고·자료·템플릿 등록 및 편집 준비 체크리스트
-- `src/JobView.tsx`: 계획·추가 질문·PDF 검토·검수·수정·채택
-- `src/views.tsx`: 편집실·원고·자료실·사용자 정책
-- `src/api/client.ts`: 인증 헤더, 오류 처리, 업로드·다운로드
-- `src/api/schema.d.ts`: OpenAPI에서 생성한 타입
+```text
+frontend/
+  app/
+    (workspace)/
+      desk/page.tsx            편집실
+      articles/page.tsx        원고 보관함
+      library/page.tsx         자료·템플릿
+      policy/page.tsx          편집 규칙
+      history/page.tsx         작업 기록
+      jobs/[id]/page.tsx       지면 편집·검수·채택
+      layout.tsx               사이드바·상단바·공통 화면 틀
+    layout.tsx                 API 공급자와 작업공간 조립
+    page.tsx                   현재 경로에 맞는 화면 선택
+    main.tsx                   브라우저 진입점
+    globals.css                공통 스타일
+    theme.css                  라이트·다크 색상
+    workspace.css              화면 배치
+  components/
+    ui/                        Field·Modal·Badge 등 공통 UI
+    articles/                  원고 편집·ZIP·NAS 가져오기
+    editorial/                 지면 준비·수정·검수·작업 카드
+    library/                   자료 등록·분석·광고 슬롯
+    projects/                  프로젝트 생성
+    settings/                  모델 연결 설정
+    workspace/                 작업공간 대화상자 조립
+  hooks/                       API·미리보기·테마·작업공간 상태
+  lib/
+    api/                       HTTP 클라이언트와 API 컨텍스트
+    editorial/                 템플릿·작업 정보 유틸리티
+    navigation.ts              메뉴와 해시 경로 해석
+  types/                       API 계약·도메인·화면 타입
+  public/                      정적 자산
+  tests/                       기존 계약·UI 테스트
+```
+
+화면은 `page.tsx`, 공통 화면 틀은 `layout.tsx`에 둡니다. `(workspace)`는 화면을 묶는 폴더이며
+현재 React/Vite 앱의 `app/page.tsx`와 `lib/navigation.ts`가 기존 `#/desk`, `#/jobs/:id` 등의
+해시 경로를 연결합니다. 프로젝트 내부 가져오기의 `@/`는 `frontend/`를 가리킵니다.
+서버 API 구현은 `backend/`, 브라우저의 API 호출은 `lib/api/`에 둡니다.
+
+`types/api.d.ts`는 OpenAPI에서 생성하며, `types/editorial.ts` 등은 화면에서 쓰는 타입을 관리합니다.
 
 API 계약 원본은 [backend/docs/openapi.json](../backend/docs/openapi.json) 하나로 관리합니다.
 백엔드 계약 변경 후 타입을 다시 생성합니다.

@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { ApiClient, ApiError, bytes, canonical } from '../src/api/client';
+import { ApiClient, ApiError, bytes, canonical } from '../lib/api/client';
 
 const original = globalThis.fetch;
 

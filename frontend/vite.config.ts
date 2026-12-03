@@ -18,6 +18,7 @@ export default defineConfig(({ mode }) => {
   );
   return {
     plugins: [react()],
+    resolve: { alias: { '@': root } },
     cacheDir: '../tmp/vite',
     build: { outDir: '../tmp/web-dist', emptyOutDir: true },
     server: {

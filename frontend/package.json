@@ -8,9 +8,9 @@
   },
   "scripts": {
     "dev": "vite --host 127.0.0.1",
-    "generate:api": "openapi-typescript ../backend/docs/openapi.json -o src/api/schema.d.ts",
+    "generate:api": "openapi-typescript ../backend/docs/openapi.json -o types/api.d.ts",
     "check": "tsc --noEmit",
-    "format": "prettier --write src tests vite.config.ts playwright.config.ts",
+    "format": "prettier --write app components hooks lib types tests vite.config.ts playwright.config.ts playwright.ui.config.ts",
     "build": "npm run check && vite build",
     "preview": "vite preview --host 127.0.0.1",
     "test": "playwright test",
