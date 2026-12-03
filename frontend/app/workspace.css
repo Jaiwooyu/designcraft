@@ -90,30 +90,31 @@ h4 {
   font-weight: 400;
 }
 .status-awaiting_input {
-  color: var(--warning);
+  color: var(--warning-text);
 }
 .status-succeeded,
 .status-accepted {
-  color: var(--green);
+  color: var(--success-text);
   background: var(--green-subtle);
 }
+.status-awaiting_plan,
 .status-running,
 .status-queued,
 .status-cancelling {
-  color: var(--accent-light);
-  background: var(--accent-subtle);
+  color: var(--status-progress);
+  background: var(--status-progress-subtle);
 }
 .status-failed {
-  color: var(--error);
+  color: var(--error-text);
 }
 .notice {
-  color: var(--green);
+  color: var(--success-text);
   border-color: var(--green);
 }
 .notice.error,
 .form-error,
 .error-banner {
-  color: var(--error);
+  color: var(--error-text);
   border-color: var(--error);
 }
 

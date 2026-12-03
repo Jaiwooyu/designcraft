@@ -1,4 +1,4 @@
-import { Check, LoaderCircle } from 'lucide-react';
+import { LoaderCircle } from 'lucide-react';
 import { statuses } from '@/lib/api/client';
 
 export function Badge({ status, label }: { status: string; label?: string }) {
@@ -7,7 +7,7 @@ export function Badge({ status, label }: { status: string; label?: string }) {
       {['running', 'queued', 'cancelling'].includes(status) && (
         <LoaderCircle size={12} className="spin" />
       )}
-      {status === 'accepted' && <Check size={12} />} {label || statuses[status] || status}
+      {label || statuses[status] || status}
     </span>
   );
 }

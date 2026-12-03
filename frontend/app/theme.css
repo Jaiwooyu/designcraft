@@ -1,4 +1,4 @@
-/* Figma v2.1 / Toss Colors. Keep these roles shared by every screen. */
+/* DesignCraft Green / Figma v3. Keep these roles shared by every screen. */
 :root,
 :root[data-theme='light'] {
   color-scheme: light;
@@ -13,10 +13,14 @@
   --ink: #333d4b;
   --label: #6b7684;
   --muted: #8b95a1;
-  --accent: #3182f6;
-  --accent-dark: #2272eb;
-  --accent-light: #2272eb;
-  --accent-subtle: #ebf4ff;
+  --accent: #247c3c;
+  --accent-dark: #1d6532;
+  --accent-pressed: #19512a;
+  --accent-light: #1d6532;
+  --accent-subtle: #e2f3e7;
+  --focus-ring: #247c3c33;
+  --status-progress: #6b7684;
+  --status-progress-subtle: #f2f4f6;
   --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236b7684' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   --green: #1f9d6f;
   --green-subtle: #e8faf3;
@@ -24,6 +28,9 @@
   --warning-subtle: #fff5df;
   --error: #ef3341;
   --error-subtle: #ffefef;
+  --success-text: #147653;
+  --warning-text: #9a4d00;
+  --error-text: #b42332;
   --on-accent: #fff;
   --shadow: 0 8px 32px rgb(26 31 41 / 8%);
   --shadow-hover: 0 4px 16px rgb(26 31 41 / 6%);
@@ -45,10 +52,14 @@
   --ink: #e4e4e5;
   --label: #c3c3c6;
   --muted: #7e7e87;
-  --accent: #3182f6;
-  --accent-dark: #2272eb;
-  --accent-light: #4391ff;
-  --accent-subtle: #212b41;
+  --accent: #247c3c;
+  --accent-dark: #1d6532;
+  --accent-pressed: #19512a;
+  --accent-light: #5dba73;
+  --accent-subtle: #142d1e;
+  --focus-ring: #5dba7340;
+  --status-progress: #c3c3c6;
+  --status-progress-subtle: #2a2b31;
   --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23c3c3c6' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   --green: #00b67c;
   --green-subtle: #152e26;
@@ -56,6 +67,9 @@
   --warning-subtle: #362b19;
   --error: #f5445a;
   --error-subtle: #3e2429;
+  --success-text: #00b67c;
+  --warning-text: #f29300;
+  --error-text: #ff8791;
   --shadow: 0 8px 32px rgb(0 0 0 / 24%);
   --shadow-hover: 0 4px 16px rgb(0 0 0 / 16%);
   --scrim: rgb(0 0 0 / 64%);

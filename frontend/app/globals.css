@@ -166,13 +166,13 @@ hr {
   color: var(--muted);
 }
 .success-text {
-  color: var(--green) !important;
+  color: var(--success-text) !important;
 }
 .warning-text {
-  color: var(--warning) !important;
+  color: var(--warning-text) !important;
 }
 .error-text {
-  color: var(--error) !important;
+  color: var(--error-text) !important;
 }
 .preserve-text {
   white-space: pre-wrap;
@@ -531,12 +531,16 @@ main:focus-visible {
 }
 .button.primary {
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
   border-color: var(--accent);
 }
 .button.primary:hover:not(:disabled) {
   background: var(--accent-dark);
   border-color: var(--accent-dark);
+}
+.button.primary:active:not(:disabled) {
+  background: var(--accent-pressed);
+  border-color: var(--accent-pressed);
 }
 .button.small {
   padding: 5px 10px;
@@ -607,7 +611,7 @@ main:focus-visible {
 }
 .metric-icon.green {
   background: var(--green-subtle);
-  color: var(--green);
+  color: var(--success-text);
 }
 .metrics > button > div > span {
   font-size: 0.813rem;
@@ -1013,30 +1017,31 @@ main:focus-visible {
   white-space: nowrap;
 }
 .status-awaiting_plan {
-  background: var(--accent-subtle);
-  color: var(--accent-light);
+  background: var(--status-progress-subtle);
+  color: var(--status-progress);
 }
 .status-awaiting_input {
   background: var(--warning-subtle);
-  color: var(--warning);
+  color: var(--warning-text);
 }
 .status-succeeded {
   background: var(--green-subtle);
-  color: var(--green);
+  color: var(--success-text);
 }
 .status-accepted {
-  background: color-mix(in srgb, var(--green) 25%, transparent);
-  color: var(--green);
+  background: var(--green-subtle);
+  color: var(--success-text);
   font-weight: 600;
 }
 .status-running,
-.status-queued {
-  background: var(--accent-subtle);
-  color: var(--accent-light);
+.status-queued,
+.status-cancelling {
+  background: var(--status-progress-subtle);
+  color: var(--status-progress);
 }
 .status-failed {
   background: var(--error-subtle);
-  color: var(--error);
+  color: var(--error-text);
 }
 .status-cancelled {
   background: var(--surface-subtle);
@@ -1047,7 +1052,7 @@ main:focus-visible {
   align-items: center;
   gap: 10px;
   background: var(--green-subtle);
-  color: var(--green);
+  color: var(--success-text);
   border: 1px solid color-mix(in srgb, var(--green) 25%, transparent);
   border-radius: var(--radius);
   padding: 12px 15px;
@@ -1057,7 +1062,7 @@ main:focus-visible {
 .notice.error {
   background: var(--error-subtle);
   border-color: color-mix(in srgb, var(--error) 30%, transparent);
-  color: var(--error);
+  color: var(--error-text);
 }
 .notice > span {
   flex: 1;
@@ -1654,7 +1659,7 @@ main:focus-visible {
   padding: 12px;
   border-radius: var(--radius);
   font-size: 0.875rem;
-  color: var(--error);
+  color: var(--error-text);
   margin: 14px 0;
   overflow-wrap: anywhere;
 }
@@ -2225,7 +2230,7 @@ main:focus-visible {
   padding: 10px 12px;
   font-size: 0.688rem;
   line-height: 1.7;
-  color: var(--warning);
+  color: var(--warning-text);
   background: var(--warning-subtle);
   border: 1px solid color-mix(in srgb, var(--warning) 25%, transparent);
   border-radius: var(--radius);
@@ -2331,7 +2336,7 @@ main:focus-visible {
   font-size: 0.813rem;
   padding: 14px;
   border-radius: var(--radius);
-  color: var(--green);
+  color: var(--success-text);
   background: var(--green-subtle);
   border: 1px solid color-mix(in srgb, var(--green) 25%, transparent);
 }
@@ -2359,7 +2364,7 @@ main:focus-visible {
   margin: 15px 0;
   padding-bottom: 12px;
   font-size: 0.75rem;
-  color: var(--warning);
+  color: var(--warning-text);
 }
 .diagnostics > summary {
   cursor: pointer;
@@ -2545,7 +2550,7 @@ main:focus-visible {
   gap: 8px;
   font-size: 13px;
   line-height: 1.7;
-  color: var(--green);
+  color: var(--success-text);
 }
 .model-connection-success svg {
   flex-shrink: 0;
@@ -2985,7 +2990,7 @@ main:focus-visible {
 .diagnostics,
 .diagnostics p {
   font-size: 0.813rem;
-  color: var(--warning);
+  color: var(--warning-text);
 }
 .technical-title,
 .technical-grid span,
@@ -3545,7 +3550,7 @@ main:focus-visible {
 }
 .status-chip.success {
   background: var(--green-subtle);
-  color: var(--green);
+  color: var(--success-text);
   border: 1px solid color-mix(in srgb, var(--green) 25%, transparent);
 }
 .status-chip.info {
@@ -3595,11 +3600,11 @@ main:focus-visible {
 }
 .model-callout.configured .callout-icon-wrap {
   background: color-mix(in srgb, var(--green) 20%, transparent);
-  color: var(--green);
+  color: var(--success-text);
 }
 .model-callout.manual .callout-icon-wrap {
   background: color-mix(in srgb, var(--warning) 20%, transparent);
-  color: var(--warning);
+  color: var(--warning-text);
 }
 .callout-badge {
   font-size: 0.688rem;
@@ -3609,11 +3614,11 @@ main:focus-visible {
 }
 .callout-badge.badge-success {
   background: color-mix(in srgb, var(--green) 15%, transparent);
-  color: var(--green);
+  color: var(--success-text);
 }
 .callout-badge.badge-amber {
   background: color-mix(in srgb, var(--warning) 15%, transparent);
-  color: var(--warning);
+  color: var(--warning-text);
 }
 .model-callout h4 {
   font-size: 0.813rem;
@@ -4181,7 +4186,7 @@ nav :is(a, button) {
   font-family: monospace;
 }
 .pipeline-step.done .pipeline-en {
-  color: var(--green);
+  color: var(--success-text);
 }
 .pipeline-step-text small {
   font-size: 0.688rem;
