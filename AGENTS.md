@@ -9,8 +9,12 @@ This repository is a Rust headless IDML-to-PNG/PDF renderer derived from DesignC
 - Keep the native renderer headless and preserve WASM compatibility of the retained libraries.
 - Fonts are optional external build inputs from `storytold/craft-fonts`; do not add font files to
   this repository. Existing bundled Latin fonts are retained and attributed in ASSETS.md.
-- Run `cargo xtask ci` before committing. This checks formatting, PDF dependencies, clippy, tests,
-  asset attribution, dependency layers and the retained WASM-safe libraries.
+- For frontend-only changes (including related frontend documentation and CI configuration), run
+  frontend CI only: `npm --prefix frontend test` and `npm --prefix frontend run build`. Regenerate
+  API types when the API contract changes. Do not run Cargo CI for frontend-only changes.
+- For changes outside the frontend-only scope, run `cargo xtask ci` before committing. This checks
+  formatting, PDF dependencies, clippy, tests, asset attribution, dependency layers and the retained
+  WASM-safe libraries.
 - For rendering changes, test the affected behavior and compare representative output. Real
   proprietary documents and their images stay outside the repository.
 - Update ROADMAP.md and docs/gaps.md when renderer behavior or its known limits change.

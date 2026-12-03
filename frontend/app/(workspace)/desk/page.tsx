@@ -1,4 +1,4 @@
-import { ChevronRight, FileText, FolderOpen, Plus, Upload } from 'lucide-react';
+import { FileText, FolderOpen, Plus, Upload } from 'lucide-react';
 import { useState } from 'react';
 import { type Article, type Asset, type Collection, type Job } from '@/types/editorial';
 import { JobCard } from '@/components/editorial/JobCard';
@@ -29,7 +29,6 @@ export default function DeskPage({
   newProject,
   hasProject,
   openJob,
-  goArticles,
   goLibrary,
   uploadSources,
   uploadFonts,
@@ -63,47 +62,6 @@ export default function DeskPage({
       </div>
 
       <div className="desk-main">
-        <section className="manuscript-panel card" aria-labelledby="manuscript-title">
-          <div className="desk-panel-heading">
-            <h2 id="manuscript-title">이번 호 기사</h2>
-            {hasProject && (
-              <button className="text-button" onClick={goArticles}>
-                원고 보관함 열기
-              </button>
-            )}
-          </div>
-          {articles.items.length ? (
-            <div className="desk-article-list">
-              {articles.items.slice(0, 3).map((article) => (
-                <button key={article.id} className="desk-article-row" onClick={goArticles}>
-                  <span className="desk-article-copy">
-                    <strong>{article.data.title}</strong>
-                    <span className="desk-article-sub">
-                      {article.data.reporter || '기자명 미입력'} /{' '}
-                      {article.data.body.length.toLocaleString()}자
-                    </span>
-                  </span>
-                  <span className="desk-photo-badge">
-                    사진 {article.data.photos?.length || 0}장
-                  </span>
-                  <ChevronRight size={18} className="row-arrow" />
-                </button>
-              ))}
-            </div>
-          ) : (
-            <div className="manuscript-empty">
-              <FileText size={28} strokeWidth={1.7} />
-              <h3>
-                {hasProject ? '아직 등록된 원고가 없습니다.' : '신문 프로젝트를 만들어주세요.'}
-              </h3>
-              <button className="button" onClick={hasProject ? importArticles : newProject}>
-                {hasProject ? <Upload size={18} /> : <Plus size={18} />}
-                {hasProject ? '기사 ZIP 가져오기' : '신문 프로젝트 만들기'}
-              </button>
-            </div>
-          )}
-        </section>
-
         <section className="desk-jobs" aria-labelledby="jobs-title">
           <div className="section-heading">
             <h2 id="jobs-title">지면 편집 작업</h2>
