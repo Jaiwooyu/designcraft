@@ -1,4 +1,4 @@
-import { FileText, FolderOpen, History, LayoutDashboard, ShieldCheck } from 'lucide-react';
+import { FileText, FolderOpen, LayoutDashboard, ShieldCheck } from 'lucide-react';
 import type { Route, View } from '@/types/navigation';
 
 export const views = [
@@ -6,7 +6,6 @@ export const views = [
   ['articles', '원고 보관함', FileText],
   ['library', '자료', FolderOpen],
   ['policy', '편집 규칙', ShieldCheck],
-  ['history', '작업 기록', History],
 ] as const;
 
 export function routeFromHash(): Route {

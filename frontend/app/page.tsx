@@ -7,7 +7,6 @@ import ArticlesPage from '@/app/(workspace)/articles/page';
 import LibraryPage from '@/app/(workspace)/library/page';
 import PolicyPage from '@/app/(workspace)/policy/page';
 import JobPage from '@/app/(workspace)/jobs/[id]/page';
-import HistoryPage from '@/app/(workspace)/history/page';
 import ProfilePage from '@/app/(workspace)/profile/page';
 
 export default function Page({ workspace }: { workspace: WorkspaceController }) {
@@ -118,8 +117,6 @@ export default function Page({ workspace }: { workspace: WorkspaceController }) 
         }
       ></Empty>
     )
-  ) : route.view === 'history' ? (
-    <HistoryPage jobs={data['edit-job']} openJob={openJob} more={() => more('edit-job')} />
   ) : (
     <DeskPage
       jobs={data['edit-job']}

@@ -59,7 +59,6 @@ for (const theme of ['light', 'dark'] as const) {
       ['articles', '원고 보관함'],
       ['library', '자료'],
       ['policy', '편집 규칙'],
-      ['history', '작업 기록'],
       [`jobs/${jobId}`, '129호'],
     ];
     for (const width of [1440, 1024, 768, 390, 320]) {

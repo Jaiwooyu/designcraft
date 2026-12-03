@@ -1046,7 +1046,6 @@ small {
   .job-grid,
   .article-grid,
   .assets-grid,
-  .history-grid,
   .template-grid {
     grid-template-columns: minmax(0, 1fr);
   }

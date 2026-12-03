@@ -873,9 +873,6 @@ main:focus-visible {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 17px;
 }
-.history-grid {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
 .job-card {
   display: block;
   background: var(--surface);
@@ -2485,9 +2482,6 @@ main:focus-visible {
   .job-grid {
     grid-template-columns: 1fr;
   }
-  .history-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
   .article-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -2680,9 +2674,6 @@ main:focus-visible {
   .review-waiting {
     padding: 27px;
   }
-  .history-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 @media (max-width: 560px) {
   body {
@@ -2757,7 +2748,6 @@ main:focus-visible {
     margin-left: 4px;
   }
   .job-grid,
-  .history-grid,
   .article-grid {
     grid-template-columns: 1fr;
   }
