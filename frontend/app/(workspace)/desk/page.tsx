@@ -1,37 +1,24 @@
-import { FileText, FolderOpen, Plus, Upload } from 'lucide-react';
+import { FileText, Plus, Upload } from 'lucide-react';
 import { useState } from 'react';
-import { type Article, type Asset, type Collection, type Job } from '@/types/editorial';
+import { type Collection, type Job } from '@/types/editorial';
 import { JobCard } from '@/components/editorial/JobCard';
 
 type Props = {
   jobs: Collection<Job>;
-  articles: Collection<Article>;
-  assets: Collection<Asset>;
-  templateTotal: number;
   newJob: () => void;
   newProject: () => void;
   hasProject: boolean;
   openJob: (job: Job) => void;
-  goArticles: () => void;
-  goLibrary: () => void;
-  uploadSources: () => void;
-  uploadFonts: () => void;
   importArticles: () => void;
-  configured: boolean;
-  connectModel: () => void;
   more: () => void;
 };
 
 export default function DeskPage({
   jobs,
-  articles,
   newJob,
   newProject,
   hasProject,
   openJob,
-  goLibrary,
-  uploadSources,
-  uploadFonts,
   importArticles,
   more,
 }: Props) {
@@ -106,25 +93,6 @@ export default function DeskPage({
             </button>
           )}
         </section>
-        {hasProject && !articles.total && (
-          <details className="workspace-tools">
-            <summary>
-              <FolderOpen size={16} />
-              공통 자료 준비
-            </summary>
-            <div className="heading-actions">
-              <button className="button" onClick={uploadFonts}>
-                공통 폰트 등록
-              </button>
-              <button className="button" onClick={uploadSources}>
-                IDML / 패키지 ZIP 등록
-              </button>
-              <button className="button" onClick={goLibrary}>
-                자료 / 템플릿 열기
-              </button>
-            </div>
-          </details>
-        )}
       </div>
     </div>
   );

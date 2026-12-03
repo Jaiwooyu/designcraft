@@ -58,17 +58,6 @@
   padding-left: 20px;
 }
 
-.nas-connection-notice {
-  margin: 16px 0;
-  color: var(--label);
-  font-size: 12px;
-  line-height: 20px;
-}
-
-.nas-connection-notice p {
-  margin: 0;
-}
-
 @media (max-width: 640px) {
   .nas-settings {
     padding: 20px;

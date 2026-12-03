@@ -73,6 +73,7 @@
 .screen08 .heading-actions > .badge.status-awaiting_plan {
   min-height: 44px;
   padding: 10px 16px;
+  border-radius: var(--radius);
   font-size: 15px;
   line-height: 24px;
 }

@@ -275,17 +275,7 @@ export function NasPhotoImport({
     );
   }
 
-  if (!checking && !workspace) {
-    return (
-      <div className="nas-connection-notice">
-        {error ? (
-          <FormError message={error} />
-        ) : (
-          <p>NAS가 연결되지 않았습니다. 프로필에서 연결해 주세요.</p>
-        )}
-      </div>
-    );
-  }
+  if (checking || !connected) return null;
 
   return (
     <details className="info-box">

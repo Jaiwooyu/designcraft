@@ -14,13 +14,13 @@ export function JobCard({ job, open }: { job: Job; open: () => void }) {
   return (
     <button className="job-card card" onClick={open}>
       <div className="job-card-top">
+        <h3>
+          {identity.issue}호 / {identity.printed_page}면
+        </h3>
         <JobStatusBadge status={job.data.status} />
       </div>
       <div className="job-card-body">
         <div>
-          <h3>
-            {identity.issue}호 / {identity.printed_page}면
-          </h3>
           <p>{identity.publication_date || dateLabel(job.updated_at)}</p>
         </div>
         {url && (

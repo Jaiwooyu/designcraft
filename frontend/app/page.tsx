@@ -120,22 +120,11 @@ export default function Page({ workspace }: { workspace: WorkspaceController }) 
   ) : (
     <DeskPage
       jobs={data['edit-job']}
-      articles={data.article}
-      assets={data.asset}
-      templateTotal={data.template.total}
       newJob={() => open('new-job')}
       newProject={() => open('project')}
       hasProject={!!project}
       openJob={openJob}
-      goArticles={() => navigate('articles')}
-      goLibrary={() => navigate('library')}
-      uploadSources={() => open('upload')}
-      uploadFonts={() =>
-        connected && project ? setModal({ type: 'upload', initialType: 'font' }) : open('upload')
-      }
       importArticles={() => open('article-package')}
-      configured={!!caps?.model.configured}
-      connectModel={() => setModal({ type: 'connection' })}
       more={() => more('edit-job')}
     />
   );

@@ -892,7 +892,7 @@ main:focus-visible {
 .job-card-top {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: space-between;
   gap: 10px;
 }
 .paper-icon {

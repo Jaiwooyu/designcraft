@@ -42,6 +42,11 @@ select optgroup {
 }
 
 .project-switch select:not([multiple]):not([size]) {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  flex: 1;
+  min-width: 0;
   min-height: 24px;
   padding: 0 22px 0 0;
   border: 0;
@@ -82,10 +87,7 @@ select optgroup {
   }
 
   select option {
-    display: flex;
-    align-items: center;
-    justify-content: flex-start;
-    gap: 8px;
+    display: block;
     min-height: 36px;
     padding: 8px 10px;
     border-radius: var(--radius-sm);
@@ -96,6 +98,10 @@ select optgroup {
     text-align: start;
     text-indent: 0;
     overflow-wrap: anywhere;
+  }
+
+  select option + option {
+    margin-top: 4px;
   }
 
   select option:hover,

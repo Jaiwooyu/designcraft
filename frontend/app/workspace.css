@@ -359,6 +359,10 @@ h4 {
   font-size: 13px;
   min-height: 41px;
 }
+.desk-jobs .segmented,
+.desk-jobs .segmented > button {
+  border-radius: var(--radius-lg);
+}
 .segmented > button.active,
 .desk-jobs .segmented > button.active {
   background: var(--accent-subtle);
