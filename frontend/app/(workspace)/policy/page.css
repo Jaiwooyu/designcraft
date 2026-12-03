@@ -9,6 +9,10 @@
   margin-left: auto;
 }
 
+.policy-layout .policy-actions {
+  margin-top: 32px;
+}
+
 .policy-layout .exception-row {
   grid-template-rows: auto auto;
   row-gap: 8px;

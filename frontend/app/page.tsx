@@ -1,5 +1,4 @@
 import { LoaderCircle } from 'lucide-react';
-import { type Asset } from '@/types/editorial';
 import { Empty } from '@/components/ui/Empty';
 import { NasPhotoImport } from '@/components/articles/NasPhotoImport';
 import { type WorkspaceController } from '@/hooks/useWorkspace';
@@ -13,14 +12,12 @@ import ProfilePage from '@/app/(workspace)/profile/page';
 
 export default function Page({ workspace }: { workspace: WorkspaceController }) {
   const {
-    api,
     caps,
     connected,
     projects,
     project,
     route,
     data,
-    setData,
     policy,
     job,
     loading,
@@ -96,28 +93,10 @@ export default function Page({ workspace }: { workspace: WorkspaceController }) 
   ) : route.view === 'library' ? (
     <LibraryPage
       assets={data.asset}
-      templates={data.template}
-      analyses={data.analysis}
       upload={() => open('upload')}
       uploadFonts={() => setModal({ type: 'upload', initialType: 'font' })}
-      newTemplate={() => open('template')}
-      analyze={() => open('analyze')}
-      busy={busy}
       run={run}
-      more={more}
-      importTemplate={(analysis) =>
-        void run(async () => {
-          const asset = await api.send<Asset>(`/api/projects/${project}/assets/from-analysis`, {
-            analysis_id: analysis.id,
-            filename: 'template.idml',
-          });
-          setData((d) => ({
-            ...d,
-            asset: { ...d.asset, items: [asset, ...d.asset.items] },
-          }));
-          setModal({ type: 'template', asset: asset.id });
-        }, '추출한 IDML을 편집 자료로 등록했습니다.')
-      }
+      more={() => more('asset')}
     />
   ) : route.view === 'policy' ? (
     policy && project ? (

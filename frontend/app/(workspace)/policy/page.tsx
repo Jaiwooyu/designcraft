@@ -168,7 +168,6 @@ export default function PolicyPage({
           )}
           <FormError message={error} />
           <div className="policy-actions">
-            {dirty && <span>저장하지 않은 변경사항</span>}
             <button className="btn button primary" disabled={busy || !dirty}>
               프로젝트 정책으로 저장
             </button>

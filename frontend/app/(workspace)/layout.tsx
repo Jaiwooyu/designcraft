@@ -78,9 +78,6 @@ export default function WorkspaceLayout({
             DesignCraft<span>신문 편집실</span>
           </strong>
         </div>
-        <label className="project-label" htmlFor="project-select">
-          신문 프로젝트
-        </label>
         <div className="project-switch">
           <div className="project-symbol">
             <BookOpen size={18} />
@@ -108,7 +105,6 @@ export default function WorkspaceLayout({
             <Plus size={16} />
           </button>
         </div>
-        <span className="nav-label">워크스페이스</span>
         <nav aria-label="주 메뉴">
           {views.map(([key, title, Icon]) => (
             <a

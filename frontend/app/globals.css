@@ -2529,19 +2529,6 @@ main:focus-visible {
   flex: 1;
   min-width: 170px;
 }
-.model-connection-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-.model-connection-heading h3 {
-  font-size: 15px;
-}
-.model-connection-heading > span {
-  color: var(--label);
-  font-size: 12px;
-}
 .model-connection-copy {
   color: var(--label);
   font-size: 13px;

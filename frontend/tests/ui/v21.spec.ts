@@ -78,18 +78,14 @@ for (const theme of ['light', 'dark'] as const) {
     }
   });
 
-  test(`${theme}: library tabs, forms and mobile navigation stay usable`, async ({
+  test(`${theme}: library assets, forms and mobile navigation stay usable`, async ({
     page,
   }, info) => {
     await mockWorkspace(page);
     await page.emulateMedia({ colorScheme: theme });
     await page.goto('/#/library');
-    await page.getByRole('button', { name: '템플릿 1' }).click();
-    await expect(page.getByRole('switch', { name: '광고 1 사용' })).toBeChecked();
-    await page.getByRole('switch', { name: '광고 1 사용' }).click();
-    await expect(page.getByRole('switch', { name: '광고 1 사용' })).not.toBeChecked();
     await page.screenshot({
-      path: info.outputPath('templates.png'),
+      path: info.outputPath('library-assets.png'),
       fullPage: true,
       animations: 'disabled',
     });
@@ -186,7 +182,7 @@ test('registration dialogs and the three-step page workflow remain connected', a
 }, info) => {
   await mockWorkspace(page);
   await page.goto('/#/library');
-  await expect(page.getByRole('button', { name: '템플릿 1', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '자료', exact: true })).toBeVisible();
   for (const action of ['공통 폰트 등록', 'IDML / 패키지 ZIP 등록']) {
     await page.getByRole('button', { name: action, exact: true }).click();
     await expect(page.getByRole('dialog')).toBeVisible();

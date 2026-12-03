@@ -186,9 +186,6 @@ export function NasPhotoImport({
       <section className="nas-settings" aria-labelledby="nas-settings-title">
         <div className="nas-settings-heading">
           <h2 id="nas-settings-title">NAS 자동 연동</h2>
-          <span className={connected ? 'nas-settings-connected' : ''} role="status">
-            {checking ? '확인 중…' : connected ? '연결됨' : '미연결'}
-          </span>
         </div>
         {!checking &&
           !connected &&

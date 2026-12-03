@@ -177,14 +177,6 @@ export function ModelConnectionForm({ changed }: { changed: () => Promise<void> 
         void save();
       }}
     >
-      <div className="model-connection-heading">
-        <h3>편집 모델</h3>
-        <span>
-          {connection?.configured
-            ? `${connection.providers.find((p) => p.id === connection.provider)?.name} 연결됨`
-            : '미연결'}
-        </span>
-      </div>
       <FormError message={error || connection?.error || ''} />
       {!connection ? (
         error ? (
