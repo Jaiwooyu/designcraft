@@ -30,6 +30,7 @@ for (const width of [1440, 390]) {
     await expect(page.getByRole('button', { name: 'NAS에서 불러오기', exact: true })).toHaveCount(
       0,
     );
+    if (width === 390) await page.getByRole('button', { name: '메뉴 열기', exact: true }).click();
     await page.getByRole('link', { name: '원고 보관함', exact: true }).click();
     await expect(page.getByRole('button', { name: 'NAS에서 불러오기', exact: true })).toBeEnabled();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(

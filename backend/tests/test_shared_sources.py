@@ -6,7 +6,8 @@ from test_editorial import result
 from render_api.install_shared_defaults import install
 
 
-def test_local_shared_sources_are_imported_as_project_sources(api, tmp_path):
+@pytest.mark.parametrize("with_symlink", [False, True], ids=["regular-files", "symlink"])
+def test_local_shared_sources_are_imported_as_project_sources(api, tmp_path, with_symlink):
     directory = tmp_path / "shared"
     directory.mkdir()
     package = directory / "1867_1면.zip"
@@ -14,7 +15,13 @@ def test_local_shared_sources_are_imported_as_project_sources(api, tmp_path):
         archive.writestr("1면.idml", b"PK synthetic-idml")
         archive.writestr("Links/photo.jpg", b"synthetic image")
     (directory / "ignore.txt").write_text("not a source")
-    (directory / "alias.zip").symlink_to(package)
+    if with_symlink:
+        try:
+            (directory / "alias.zip").symlink_to(package)
+        except OSError as error:
+            if getattr(error, "winerror", None) == 1314:
+                pytest.skip("Windows requires symlink privileges for this case")
+            raise
     with api(shared_source_dir=directory) as (client, _):
         sources = result(client.get("/api/shared-sources"))
         assert len(sources) == 1 and sources[0]["name"] == package.name

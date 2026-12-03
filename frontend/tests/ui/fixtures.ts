@@ -66,7 +66,7 @@ const qa = {
   missing_font_families: [],
   preflight: { warnings: 0, issues: [] },
 };
-const jobs = ['succeeded', 'awaiting_plan', 'accepted'].map((status, index) =>
+export const jobs = ['succeeded', 'awaiting_plan', 'accepted'].map((status, index) =>
   resource(`5555555555555555555555555555555${index + 1}`, 'edit-job', {
     status,
     snapshot: {

@@ -63,6 +63,7 @@ def test_nas_import_registers_original_photo_once(api, monkeypatch):
     monkeypatch.delenv("DESIGNCRAFT_ACCESS_USER", raising=False)
     monkeypatch.delenv("DESIGNCRAFT_ACCESS_PASSWORD", raising=False)
     logged_out = []
+    listed_sessions = []
 
     def login(self, account, password):
         assert account in {"sample-account", "other-account"}
@@ -117,11 +118,12 @@ def test_nas_import_registers_original_photo_once(api, monkeypatch):
         auto_endpoint = base + "/imports/nas/articles"
 
         def empty_issue_list(self, path, offset, limit):
-            assert self.connection.sid == "synthetic-nas-session"
+            listed_sessions.append(self.connection.sid)
             return [], None
 
         monkeypatch.setattr("render_api.photo_nas.PhotoNas.list_directory", empty_issue_list)
         assert result(client.post(auto_endpoint)) == {"issues": []}
+        assert listed_sessions and set(listed_sessions) == {"synthetic-nas-session"}
         assert (
             client.post(auto_endpoint, headers={"Origin": "https://other.test"}).status_code == 403
         )
@@ -170,9 +172,14 @@ def test_nas_import_registers_original_photo_once(api, monkeypatch):
         other = result(client.post(session, json={**credentials, "account": "other-account"}))
         assert other == {"connected": True}
         assert [item["id"] for item in result(client.get("/api/projects"))["items"]] == [shared]
-        assert client.post(auto_endpoint).status_code == 200
+        listed_sessions.clear()
+        assert result(client.post(auto_endpoint)) == {"issues": []}
+        assert listed_sessions and set(listed_sessions) == {"other-sid"}
         assert client.get(asset).status_code == 200
         assert result(client.post(session, json=credentials)) == {"connected": True}
+        listed_sessions.clear()
+        assert result(client.post(auto_endpoint)) == {"issues": []}
+        assert listed_sessions and set(listed_sessions) == {"synthetic-nas-session"}
         assert client.get(asset).content == png()
 
 

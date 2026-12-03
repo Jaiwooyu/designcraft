@@ -45,7 +45,6 @@ export function EditWizard({
   const [selected, setSelected] = useState<string[]>([]);
   const [decisions, setDecisions] = useState<Record<string, Decision>>({});
   const [ads, setAds] = useState<Record<string, string>>({});
-  const [confirmed, setConfirmed] = useState(false);
   const [error, setError] = useState('');
   const [shared, setShared] = useState<DefaultSource[]>([]);
   const [createdTemplate, setCreatedTemplate] = useState<Template | null>(null);
@@ -142,11 +141,8 @@ export function EditWizard({
         }))
     )
       return '기사를 선택하고 기사마다 사진 사용 여부를 확인해주세요. 사진을 생략하면 이유를 적어주세요.';
-    if (
-      index === 2 &&
-      (!confirmed || Object.keys(template?.data.ad_slots || {}).some((key) => !ads[key]))
-    )
-      return '모든 광고 자리의 사용 여부와 광고 검토 확인이 필요합니다.';
+    if (index === 2 && Object.keys(template?.data.ad_slots || {}).some((key) => !ads[key]))
+      return '모든 광고 자리의 사용 여부를 선택해주세요.';
     return '';
   }
   function next() {
@@ -172,7 +168,7 @@ export function EditWizard({
         issue: Number(identity.issue),
         printed_page: Number(identity.printed_page),
         instructions,
-        ads_reviewed: confirmed,
+        ads_reviewed: true,
         ads: Object.fromEntries(Object.entries(ads).map(([k, v]) => [k, v === 'yes'])),
         photos: chosen.map((a) => ({
           article_id: a.id,
@@ -213,7 +209,6 @@ export function EditWizard({
                   const value = e.target.value;
                   setTemplate(value.startsWith('default:') ? '' : value);
                   setAds({});
-                  setConfirmed(false);
                   if (value.startsWith('default:')) {
                     const [, id, index] = value.split(':');
                     void selectDefault(id, Number(index));
@@ -430,11 +425,11 @@ export function EditWizard({
             {step ? '이전' : '취소'}
           </button>
           {step < 2 ? (
-            <button type="button" className="btn button primary" onClick={next}>
+            <button key="next" type="button" className="btn button primary" onClick={next}>
               다음
             </button>
           ) : (
-            <button className="btn button primary" disabled={busy}>
+            <button key="create" type="submit" className="btn button primary" disabled={busy}>
               편집 작업 만들기
             </button>
           )}

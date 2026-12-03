@@ -40,14 +40,22 @@ jobs:
             docker compose up -d --build --remove-orphans
 
             echo "==> Waiting for services to become healthy..."
+            healthy=false
             for i in $(seq 1 30); do
-              if curl -s -f http://10.0.0.209:8080/healthz >/dev/null 2>&1 || curl -s -f http://127.0.0.1:8080/healthz >/dev/null 2>&1; then
+              if curl --connect-timeout 2 --max-time 5 -s -f http://10.0.0.209:8080/healthz >/dev/null 2>&1 || curl --connect-timeout 2 --max-time 5 -s -f http://127.0.0.1:8080/healthz >/dev/null 2>&1; then
+                healthy=true
                 echo "==> Deployment health check succeeded!"
                 break
               fi
               echo "Waiting for healthcheck ($i/30)..."
               sleep 2
             done
+
+            if [ "$healthy" != true ]; then
+              echo "==> Deployment health check failed after 30 attempts." >&2
+              docker compose ps
+              exit 1
+            fi
 
             echo "==> Container status:"
             docker compose ps
