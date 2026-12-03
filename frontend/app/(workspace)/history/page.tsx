@@ -26,7 +26,7 @@ export default function HistoryPage({
         </div>
       ) : (
         <Empty title="아직 편집 작업이 없습니다.">
-          새 지면을 만들면 작업별 시도와 검수 기록이 여기에 남습니다.
+          새 지면을 만들면 AI 수정 결과와 검수 기록이 여기에 남습니다.
         </Empty>
       )}
       {jobs.items.length < jobs.total && (

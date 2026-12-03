@@ -47,7 +47,7 @@ export function UploadModal({
           void run(
             async () => {
               for (const [i, file] of files.entries()) {
-                setProgress(`${i + 1} / ${files.length} · ${file.name}`);
+                setProgress(`${i + 1} / ${files.length} / ${file.name}`);
                 await api.upload(project, type, file);
                 setFiles((left) => left.filter((f) => f !== file));
               }
@@ -80,7 +80,7 @@ export function UploadModal({
           <Upload size={28} />
           <strong>파일을 선택해 업로드</strong>
           <span>
-            {accept[type].replaceAll(',', ' · ')} · 파일당 최대 {Math.round(maxBytes / 1024 / 1024)}{' '}
+            {accept[type].replaceAll(',', ' / ')} / 파일당 최대 {Math.round(maxBytes / 1024 / 1024)}{' '}
             MB
           </span>
           <input

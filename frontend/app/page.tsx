@@ -9,6 +9,7 @@ import LibraryPage from '@/app/(workspace)/library/page';
 import PolicyPage from '@/app/(workspace)/policy/page';
 import JobPage from '@/app/(workspace)/jobs/[id]/page';
 import HistoryPage from '@/app/(workspace)/history/page';
+import ProfilePage from '@/app/(workspace)/profile/page';
 
 export default function Page({ workspace }: { workspace: WorkspaceController }) {
   const {
@@ -70,24 +71,27 @@ export default function Page({ workspace }: { workspace: WorkspaceController }) 
       articles={data.article}
       create={() => open('article')}
       importArticles={() => open('article-package')}
-      nasImport={
+      edit={(article) => setModal({ type: 'article', article })}
+      run={run}
+    />
+  ) : route.view === 'profile' ? (
+    <ProfilePage
+      nasSettings={
         caps?.okinews_nas_configured && (
           <NasPhotoImport
             automatic
             project={project}
             busy={busy}
             run={run}
-            openWorkspace={(id) => switchProject(id, 'articles')}
+            openWorkspace={(id) => switchProject(id, 'profile')}
             leaveWorkspace={() => {
-              switchProject(projects.find((item) => item.id !== project)?.id || '', 'articles');
+              switchProject(projects.find((item) => item.id !== project)?.id || '', 'profile');
               setRetry((value) => value + 1);
             }}
             canLeaveWorkspace={() => true}
           />
         )
       }
-      edit={(article) => setModal({ type: 'article', article })}
-      run={run}
     />
   ) : route.view === 'library' ? (
     <LibraryPage
@@ -133,9 +137,7 @@ export default function Page({ workspace }: { workspace: WorkspaceController }) 
             프로젝트 만들기
           </button>
         }
-      >
-        신문 프로젝트별로 사용자 정책을 보존합니다.
-      </Empty>
+      ></Empty>
     )
   ) : route.view === 'history' ? (
     <HistoryPage jobs={data['edit-job']} openJob={openJob} more={() => more('edit-job')} />

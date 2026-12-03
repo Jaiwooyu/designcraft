@@ -156,7 +156,7 @@ export function ArticleEditor({
           maxLength={200_000}
           value={value.body}
           onChange={(e) => update({ body: e.target.value })}
-          placeholder="기사 원문 전체를 입력하세요. 편집 과정에서 임의로 요약하지 않습니다."
+          placeholder="기사 원문 전체를 입력하세요."
         />
         <p className="character-count">{value.body.length.toLocaleString()}자</p>
         <div className="field-heading">

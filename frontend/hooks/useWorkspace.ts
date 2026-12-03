@@ -119,7 +119,7 @@ export function useWorkspace() {
     window.location.hash = view === 'job' ? `/jobs/${id}` : `/${view}`;
     setMobile(false);
   };
-  const switchProject = (id: string, view: 'desk' | 'articles') => {
+  const switchProject = (id: string, view: 'desk' | 'articles' | 'profile') => {
     dirty.current = false;
     setProject(id);
     sessionStorage.setItem('designcraft-project', id);
@@ -308,8 +308,10 @@ export function useWorkspace() {
   const currentProject = projects.find((p) => p.id === project);
   const viewName =
     route.view === 'job'
-      ? '지면 편집·검수'
-      : views.find((v) => v[0] === route.view)?.[1] || '편집실';
+      ? '지면 편집 / 검수'
+      : route.view === 'profile'
+        ? '프로필'
+        : views.find((v) => v[0] === route.view)?.[1] || '편집실';
 
   return {
     theme,

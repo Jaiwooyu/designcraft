@@ -24,12 +24,11 @@ export function ArticlePackageModal({
   const [error, setError] = useState('');
   return (
     <Modal
-      title="기사·사진 ZIP 가져오기"
+      title="기사 / 사진 ZIP 가져오기"
       className="modal-package"
       wide
       close={close}
       dirty={!!file && !result}
-      description="평소 보관하는 원고·사진 폴더를 ZIP으로 압축해 한 번에 등록합니다."
     >
       {result ? (
         <>
@@ -37,9 +36,9 @@ export function ArticlePackageModal({
             <CheckCircle2 size={24} />
             <div>
               <strong>
-                기사 {result.articles.length}개 · 사진 {result.photo_count}장을 등록했습니다.
+                기사 {result.articles.length}개 / 사진 {result.photo_count}장을 등록했습니다.
               </strong>
-              <span>원고 보관함에서 제목·본문·사진 연결·캡션을 확인해주세요.</span>
+              <span>원고 보관함에서 제목 / 본문 / 사진 연결 / 캡션을 확인해주세요.</span>
             </div>
           </div>
           <div className="import-results">
@@ -47,7 +46,7 @@ export function ArticlePackageModal({
               <div key={article.id}>
                 <strong>{article.title}</strong>
                 <span>
-                  {article.source_path} · 사진 {article.photo_count}장
+                  {article.source_path} / 사진 {article.photo_count}장
                 </span>
               </div>
             ))}
@@ -79,13 +78,13 @@ export function ArticlePackageModal({
                 setError((error as Error).message);
                 throw error;
               }
-            }, '기사·사진 ZIP을 가져왔습니다.');
+            }, '기사 / 사진 ZIP을 가져왔습니다.');
           }}
         >
           <label className="drop-zone">
             <Upload size={28} />
-            <strong>기사·사진 ZIP 선택</strong>
-            <span>TXT · DOCX · HWP · HWPX 원고 / JPG · PNG 사진</span>
+            <strong>기사 / 사진 ZIP 선택</strong>
+            <span>TXT / DOCX / HWP / HWPX 원고 / JPG / PNG 사진</span>
             <input
               type="file"
               accept=".zip"
@@ -101,7 +100,7 @@ export function ArticlePackageModal({
               취소
             </button>
             <button className="btn button primary" disabled={busy || !file}>
-              {busy ? '가져오는 중…' : '기사·사진 가져오기'}
+              {busy ? '가져오는 중…' : '기사 / 사진 가져오기'}
             </button>
           </div>
         </form>

@@ -91,20 +91,22 @@ export function Review({
         <button
           type="button"
           className="button primary full screen08-accept-button"
-          disabled={busy || active || changed || attempt.status !== 'succeeded'}
+          disabled={busy || active || attempt.status !== 'succeeded'}
           onClick={() => setReviewOpen(true)}
         >
           <Check size={18} />
           편집본 채택
         </button>
       )}
-      <button type="button" className="screen08-review-link" onClick={() => setReviewOpen(true)}>
-        {changed ? '저장하지 않은 검수 내용' : accepted ? '채택한 검수 기록 보기' : 'PDF 검수 기록'}
-      </button>
+      {accepted && (
+        <button type="button" className="screen08-review-link" onClick={() => setReviewOpen(true)}>
+          채택한 검수 기록 보기
+        </button>
+      )}
       {reviewOpen && (
         <Modal
-          title={accepted ? 'PDF 검수 기록' : '편집본 검수·채택'}
-          description={`시도 ${attempt.number}의 출력 PDF와 검수 근거를 확인합니다.`}
+          title={accepted ? 'PDF 검수 기록' : '편집본 검수 / 채택'}
+          description="AI 수정 결과의 출력 PDF와 검수 근거를 확인합니다."
           className="screen08-review-dialog"
           dirty={changed}
           close={() => setReviewOpen(false)}
@@ -126,7 +128,7 @@ export function Review({
                     className="click-to-fix-btn"
                     onClick={() =>
                       quickFix(
-                        `글 넘침(${qa.overset_stories?.length}건)이 발생한 기사 프레임의 크기를 넓히거나 자간·줄간격을 조정해 넘침을 해소해주세요.`,
+                        `글 넘침(${qa.overset_stories?.length}건)이 발생한 기사 프레임의 크기를 넓히거나 자간 / 줄간격을 조정해 넘침을 해소해주세요.`,
                       )
                     }
                   >
@@ -311,7 +313,7 @@ export function Review({
             {!accepted && (
               <div className="accept-panel">
                 <h3>검토한 결과 채택</h3>
-                <p>선택한 시도 {attempt.number}의 IDML·PDF·PNG를 최종본으로 저장합니다.</p>
+                <p>AI 수정 결과의 IDML / PDF / PNG를 최종본으로 저장합니다.</p>
                 {issues && (
                   <>
                     <label className="check-line">
@@ -320,7 +322,7 @@ export function Review({
                         checked={ack}
                         onChange={(e) => setAck(e.target.checked)}
                       />
-                      남은 문제·미측정·기술 경고를 확인했습니다.
+                      남은 문제 / 미측정 / 기술 경고를 확인했습니다.
                     </label>
                     <textarea
                       aria-label="남은 문제를 포함해 채택하는 이유"
@@ -371,7 +373,7 @@ export function Review({
           <CheckCircle2 size={20} />
           {job.data.accepted_attempt === attempt.number
             ? '검토를 거쳐 최종 채택된 결과입니다.'
-            : '이전 편집 시도의 기록입니다. 채택한 결과는 시도 선택에서 확인하세요.'}
+            : '이전 AI 수정 결과의 기록입니다.'}
         </div>
       )}
     </div>
@@ -399,19 +401,10 @@ export function Revision({
   const [request, setRequest] = useState('');
   const atLimit = job.data.attempts.length >= 5;
   const disabled = busy || atLimit || isActive(job.data.status) || job.data.status === 'accepted';
-  const [base, setBase] = useState(
-    String(
-      selected?.status === 'succeeded'
-        ? selected.number
-        : job.data.attempts.filter((a) => a.status === 'succeeded').at(-1)?.number || '',
-    ),
-  );
-
-  useEffect(() => {
-    if (selected?.status === 'succeeded') {
-      setBase(String(selected.number));
-    }
-  }, [selected?.number, selected?.status]);
+  const base =
+    selected?.status === 'succeeded'
+      ? selected.number
+      : job.data.attempts.filter((a) => a.status === 'succeeded').at(-1)?.number || null;
 
   useEffect(() => {
     if (injectedPrompt?.text) {
@@ -420,12 +413,6 @@ export function Revision({
       );
     }
   }, [injectedPrompt?.seq, injectedPrompt?.text]);
-
-  const quickPresets = [
-    '넘침 텍스트 프레임 조정',
-    '머리기사 제목·사진 강조',
-    '단 간격 및 여백 균형 조정',
-  ];
 
   return (
     <form
@@ -438,7 +425,7 @@ export function Revision({
           async () => {
             const revised = await api.send<Job>(`/api/edit-jobs/${job.id}/revisions`, {
               expected_version: job.version,
-              base_attempt: base ? Number(base) : null,
+              base_attempt: base,
               request,
             });
             if (
@@ -473,42 +460,7 @@ export function Revision({
       >
         <RefreshCw size={18} /> 수정하기
       </button>
-      <details className="screen08-revision-options">
-        <summary>수정 기준 · 빠른 지시</summary>
-        <p>이전 편집 결과를 선택하거나 수정할 내용을 직접 입력합니다.</p>
-        <div className="copilot-presets">
-          {quickPresets.map((preset) => (
-            <button
-              key={preset}
-              type="button"
-              className="preset-chip"
-              disabled={disabled}
-              onClick={() =>
-                setRequest((prev) => (prev.trim() ? `${prev.trim()}\n- ${preset}` : preset))
-              }
-            >
-              + {preset}
-            </button>
-          ))}
-        </div>
-        <Field label="수정 기준">
-          <select disabled={disabled} value={base} onChange={(e) => setBase(e.target.value)}>
-            <option value="">최초 템플릿에서 다시 시작</option>
-            {job.data.attempts
-              .filter((a) => a.status === 'succeeded')
-              .map((a) => (
-                <option key={a.number} value={a.number}>
-                  시도 {a.number}의 편집 결과
-                </option>
-              ))}
-          </select>
-        </Field>
-      </details>
-      {atLimit && (
-        <p className="warning-text">
-          최대 5회 시도를 사용했습니다. 이전 검토 결과 중 채택할 시도를 선택해주세요.
-        </p>
-      )}
+      {atLimit && <p className="warning-text">AI 수정 한도인 5회에 도달했습니다.</p>}
     </form>
   );
 }

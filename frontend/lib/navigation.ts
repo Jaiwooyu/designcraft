@@ -13,5 +13,6 @@ export function routeFromHash(): Route {
   const path = window.location.hash.replace(/^#\/?/, '').split('/');
   if (path[0] === 'jobs' && /^[\da-f-]{32,36}$/i.test(path[1] || ''))
     return { view: 'job', id: path[1] };
+  if (path[0] === 'profile') return { view: 'profile' };
   return { view: views.some((v) => v[0] === path[0]) ? (path[0] as View) : 'desk' };
 }

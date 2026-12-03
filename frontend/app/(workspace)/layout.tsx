@@ -190,9 +190,14 @@ export default function WorkspaceLayout({
             >
               <RefreshCw size={17} className={loading ? 'spin' : ''} />
             </button>
-            <span className="avatar" aria-label="내 워크스페이스">
+            <button
+              type="button"
+              className="avatar"
+              aria-label="프로필"
+              onClick={() => navigate('profile')}
+            >
               편
-            </span>
+            </button>
           </div>
         </header>
         <main id="main" tabIndex={-1}>
@@ -217,7 +222,7 @@ export default function WorkspaceLayout({
           </div>
           <footer className="main-footer">
             <span>DesignCraft 편집실</span>
-            <span>사용자 정책 · 원본 관찰 · 작업 기록을 각각 보존합니다.</span>
+            <span>사용자 정책, 원본 관찰, 작업 기록을 각각 보존합니다.</span>
           </footer>
         </main>
       </div>

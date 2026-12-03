@@ -24,7 +24,7 @@ export function PlanPanel({ job, configured, run, busy, connectModel }: PlanPane
   return (
     <details className="job-preparation job-plan-options">
       <summary>
-        편집 시작 · 배치 계획
+        편집 시작 / 배치 계획
         <ChevronDown size={16} aria-hidden="true" />
       </summary>
       <div className="job-preparation-body">

@@ -70,7 +70,7 @@ export function AdSlotSwitches({
               disabled={disabled || analysis?.fixed_ad_slots?.includes(key)}
               onChange={(e) => change(key, e.target.checked)}
             />
-            {key} ·{' '}
+            {key} /{' '}
             {analysis?.fixed_ad_slots?.includes(key)
               ? '고정 광고 — 공간 확보'
               : values[key]

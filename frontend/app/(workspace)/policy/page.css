@@ -8,3 +8,24 @@
 .policy-layout .policy-actions > .button {
   margin-left: auto;
 }
+
+.policy-layout .exception-row {
+  grid-template-rows: auto auto;
+  row-gap: 8px;
+}
+
+.policy-layout .exception-row > .field {
+  grid-row: span 2;
+  display: grid;
+  grid-template-rows: subgrid;
+  margin-bottom: 0;
+}
+
+.policy-layout .exception-row > .field > input {
+  height: 100%;
+}
+
+.policy-layout .exception-row > .icon-button {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+}

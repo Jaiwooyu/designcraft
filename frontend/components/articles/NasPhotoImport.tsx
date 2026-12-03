@@ -150,7 +150,7 @@ export function NasPhotoImport({
           }
           const message = cause instanceof Error ? cause.message : '사진을 가져오지 못했습니다.';
           const path = photo.subfolder ? photo.subfolder + '/' + photo.name : photo.name;
-          failures.push(path + ' · ' + message);
+          failures.push(path + ' / ' + message);
         }
       }
       if (failures.length) setError(failures.join('\n'));
@@ -208,8 +208,8 @@ export function NasPhotoImport({
                 {issues.map((issue) => (
                   <li key={issue.issue}>
                     <strong>{issue.issue}호</strong>{' '}
-                    {`새 원고 ${issue.articles}건 · 이번에 추가한 사진 ${issue.photos}장 · 기존 원고 ${issue.skipped_articles}건 · 미연결 사진 ${issue.unmatched_photos}장`}
-                    {!!issue.skipped_files && ` · 처리 보류 파일 ${issue.skipped_files}개`}
+                    {`새 원고 ${issue.articles}건 / 이번에 추가한 사진 ${issue.photos}장 / 기존 원고 ${issue.skipped_articles}건 / 미연결 사진 ${issue.unmatched_photos}장`}
+                    {!!issue.skipped_files && ` / 처리 보류 파일 ${issue.skipped_files}개`}
                     {issue.error && <p>{issue.error}</p>}
                     {issue.warnings.length > 0 && (
                       <details>
@@ -346,7 +346,7 @@ export function NasPhotoImport({
               <fieldset>
                 <legend>가져올 사진</legend>
                 {listing.page.names.length === 0 && listing.page.next_offset === null && (
-                  <p>이 위치에 직접 저장된 JPG·PNG 사진이 없습니다.</p>
+                  <p>이 위치에 직접 저장된 JPG / PNG 사진이 없습니다.</p>
                 )}
                 {listing.page.names.map((name) => {
                   const photo = selected.find(

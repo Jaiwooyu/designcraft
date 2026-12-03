@@ -77,28 +77,6 @@
   color: var(--ink);
 }
 
-.screen08-revision-options {
-  font-size: 11px;
-  line-height: 17px;
-  color: var(--label);
-}
-
-.screen08-revision-options > summary {
-  cursor: pointer;
-}
-
-.screen08-revision-options[open] > summary {
-  margin-bottom: 12px;
-}
-
-.screen08-revision-options .copilot-presets {
-  padding: 12px 0;
-}
-
-.screen08-revision-options .field {
-  margin-bottom: 0;
-}
-
 .screen08-review-dialog {
   width: min(680px, calc(100vw - 40px));
 }
@@ -135,8 +113,7 @@
 @media (max-width: 560px) {
   .screen08-revise-button,
   .screen08-accept-button,
-  .screen08-review-link,
-  .screen08-revision-options > summary {
+  .screen08-review-link {
     min-height: 44px;
   }
 

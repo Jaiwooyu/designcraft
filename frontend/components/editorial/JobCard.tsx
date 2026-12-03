@@ -33,9 +33,7 @@ export function JobCard({ job, open }: { job: Job; open: () => void }) {
       </div>
       <div className="job-card-foot">
         <span>작업 열기</span>
-        <span className="sr-only">
-          {identity.section} · {job.data.attempts.length}회 시도
-        </span>
+        <span className="sr-only">{identity.section} / AI 수정</span>
       </div>
     </button>
   );

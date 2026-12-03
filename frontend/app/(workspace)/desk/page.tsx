@@ -62,9 +62,8 @@ export default function DeskPage({
       </div>
 
       <div className="desk-main">
-        <section className="desk-jobs" aria-labelledby="jobs-title">
+        <section className="desk-jobs" aria-label="지면 편집 작업">
           <div className="section-heading">
-            <h2 id="jobs-title">지면 편집 작업</h2>
             <div className="segmented" aria-label="작업 상태 필터">
               {[
                 ['all', '전체'],
@@ -118,10 +117,10 @@ export default function DeskPage({
                 공통 폰트 등록
               </button>
               <button className="button" onClick={uploadSources}>
-                IDML·패키지 ZIP 등록
+                IDML / 패키지 ZIP 등록
               </button>
               <button className="button" onClick={goLibrary}>
-                자료·템플릿 열기
+                자료 / 템플릿 열기
               </button>
             </div>
           </details>

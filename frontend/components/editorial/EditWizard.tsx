@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Check, Image, FileText, CheckCircle2 } from 'lucide-react';
+import { Image, FileText, CheckCircle2 } from 'lucide-react';
 import { canonical } from '@/lib/api/client';
 import {
   type Article,
@@ -46,8 +46,6 @@ export function EditWizard({
   const [decisions, setDecisions] = useState<Record<string, Decision>>({});
   const [ads, setAds] = useState<Record<string, string>>({});
   const [confirmed, setConfirmed] = useState(false);
-  const [autoReview, setAutoReview] = useState(true);
-  const [maxAutoAttempts, setMaxAutoAttempts] = useState(3);
   const [error, setError] = useState('');
   const [shared, setShared] = useState<DefaultSource[]>([]);
   const [createdTemplate, setCreatedTemplate] = useState<Template | null>(null);
@@ -183,8 +181,8 @@ export function EditWizard({
           reason: decisions[a.id].reason,
         })),
         font_asset_ids: null,
-        auto_review: autoReview,
-        max_auto_attempts: maxAutoAttempts,
+        auto_review: true,
+        max_auto_attempts: 3,
       });
       saved(job);
       close();
@@ -203,59 +201,6 @@ export function EditWizard({
       wide
       dirty={!!templateId || selected.length > 0}
     >
-      <details className="wizard-context">
-        <summary>
-          {step + 1}/3 · {['지면·템플릿', '원고·사진', '광고·최종 확인'][step]}
-        </summary>
-        <div className="wizard-steps">
-          {['1. 지면·템플릿 슬롯', '2. 원고·사진 슬롯 배정', '3. 광고 슬롯·스냅샷 확정'].map(
-            (title, i) => (
-              <span key={title} className={i === step ? 'current' : i < step ? 'complete' : ''}>
-                <i>{i < step ? <Check size={14} /> : i + 1}</i>
-                {title}
-              </span>
-            ),
-          )}
-        </div>
-        <div className="assemble-slot-bar" aria-label="슬롯 구성 현황">
-          <span className={`slot-pill ${template ? 'filled' : ''}`}>
-            템플릿: <strong>{template ? template.data.name : '미선택'}</strong>
-          </span>
-          <span className={`slot-pill ${chosen.length > 0 ? 'filled' : ''}`}>
-            원고 슬롯: <strong>{chosen.length}건 배정</strong>
-          </span>
-          <span
-            className={`slot-pill ${
-              chosen.length > 0 &&
-              chosen.every((a) => {
-                const d = decisions[a.id];
-                return (
-                  d?.decision &&
-                  ((d.decision === 'use' && d.ids.length > 0) ||
-                    (d.decision === 'omit' && d.reason.trim().length > 0))
-                );
-              })
-                ? 'filled'
-                : ''
-            }`}
-          >
-            사진 슬롯:{' '}
-            <strong>
-              {chosen.reduce((n, a) => n + (decisions[a.id]?.ids.length || 0), 0)}장 연결
-            </strong>
-          </span>
-          <span className={`slot-pill ${confirmed ? 'filled' : ''}`}>
-            광고 슬롯:{' '}
-            <strong>
-              {Object.keys(template?.data.ad_slots || {}).length
-                ? `${Object.keys(ads).length}/${Object.keys(template?.data.ad_slots || {}).length} 결정`
-                : confirmed
-                  ? '전면 기사 확정'
-                  : '확인 대기'}
-            </strong>
-          </span>
-        </div>
-      </details>
       <form onSubmit={submit}>
         {step === 0 && (
           <>
@@ -292,10 +237,10 @@ export function EditWizard({
                   <option value={createdTemplate.id}>{createdTemplate.data.name}</option>
                 )}
                 {pageGroups(templates).map(([page, items]) => (
-                  <optgroup key={page} label={page ? `${page}면` : '면 번호 확인 필요 · 직접 등록'}>
+                  <optgroup key={page} label={page ? `${page}면` : '면 번호 확인 필요 / 직접 등록'}>
                     {items.map((t) => (
                       <option key={t.id} value={t.id}>
-                        {t.data.name} ·{' '}
+                        {t.data.name} /{' '}
                         {String(
                           (t.data.observations?.page_library as { source_name?: string })
                             ?.source_name || '직접 등록',
@@ -309,7 +254,7 @@ export function EditWizard({
 
             {!templates.length && !defaults.length && (
               <div className="info-box">
-                자료·템플릿에서 편집 시작용 템플릿을 먼저 등록해주세요.
+                자료 / 템플릿에서 편집 시작용 템플릿을 먼저 등록해주세요.
               </div>
             )}
             <div className="form-grid">
@@ -334,7 +279,6 @@ export function EditWizard({
                 </Field>
               ))}
             </div>
-
             <Field label="이번 작업의 편집 지시">
               <textarea
                 rows={3}
@@ -368,7 +312,7 @@ export function EditWizard({
                       <span>
                         {article.data.title}
                         <small>
-                          {article.data.body.length.toLocaleString()}자 · 사진{' '}
+                          {article.data.body.length.toLocaleString()}자 / 사진{' '}
                           {article.data.photos?.length || 0}장
                         </small>
                       </span>
@@ -451,11 +395,11 @@ export function EditWizard({
               <CheckCircle2 size={23} />
               <div>
                 <strong>
-                  {identity.issue}호 · {identity.printed_page}면 · {identity.section}
+                  {identity.issue}호 / {identity.printed_page}면 / {identity.section}
                 </strong>
                 <span>
-                  {chosen.length}개 기사 ·{' '}
-                  {chosen.reduce((n, a) => n + (decisions[a.id]?.ids.length || 0), 0)}장 사진 ·{' '}
+                  {chosen.length}개 기사 /{' '}
+                  {chosen.reduce((n, a) => n + (decisions[a.id]?.ids.length || 0), 0)}장 사진 /{' '}
                   {template?.data.name}
                 </span>
               </div>
@@ -473,42 +417,6 @@ export function EditWizard({
                 }
               />
             )}
-            <label className="check-line">
-              <input
-                type="checkbox"
-                checked={confirmed}
-                onChange={(e) => setConfirmed(e.target.checked)}
-              />
-              원본과 광고 자리를 직접 확인했습니다.
-            </label>
-
-            <label className="check-line">
-              <input
-                type="checkbox"
-                checked={autoReview}
-                onChange={(e) => setAutoReview(e.target.checked)}
-              />
-              AI가 출력 PDF를 보고 배치를 반복 수정합니다.
-            </label>
-            {autoReview && (
-              <Field label="최대 편집 시도">
-                <select
-                  value={maxAutoAttempts}
-                  onChange={(e) => setMaxAutoAttempts(Number(e.target.value))}
-                >
-                  {[1, 2, 3, 4, 5].map((value) => (
-                    <option key={value} value={value}>
-                      {value}회
-                    </option>
-                  ))}
-                </select>
-              </Field>
-            )}
-
-            <div className="info-box">
-              현재 원고·템플릿·사용자 정책은 작업 스냅샷으로 보존됩니다. 이후 원고를 고쳐도 이
-              작업의 원문은 바뀌지 않습니다.
-            </div>
           </>
         )}
         <FormError message={error} />

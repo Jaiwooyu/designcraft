@@ -226,6 +226,9 @@ h4 {
   font-size: 13px;
   line-height: 21px;
 }
+.model-status .connected-dot {
+  background: var(--accent);
+}
 .connection-link {
   padding: 8px 14px;
   min-height: 37px;
@@ -252,6 +255,8 @@ h4 {
   gap: 12px;
 }
 .avatar {
+  padding: 0;
+  border: 0;
   width: 32px;
   height: 30px;
   font-size: 12px;
@@ -695,18 +700,6 @@ input[type='radio'] {
   font-weight: 500;
   color: var(--ink);
 }
-.wizard-context {
-  margin-bottom: 20px;
-  color: var(--label);
-  font-size: 12px;
-}
-.wizard-context summary {
-  cursor: pointer;
-  padding: 4px 0;
-}
-.wizard-context .wizard-steps {
-  margin-top: 12px;
-}
 .modal::backdrop {
   background: var(--scrim);
   backdrop-filter: none;
@@ -966,9 +959,6 @@ small {
   }
   .topbar-actions {
     gap: 0;
-  }
-  .avatar {
-    display: none;
   }
   .icon-button,
   .project-switch .icon-button {

@@ -3,7 +3,6 @@ import { ChevronLeft, Download, LoaderCircle, Maximize2, Minus, Plus, Square } f
 import { type Capabilities, type Job, type Run } from '@/types/editorial';
 import { DownloadFiles } from '@/components/ui/DownloadFiles';
 import { Empty } from '@/components/ui/Empty';
-import { JsonViewer } from '@/components/ui/JsonViewer';
 import { useApi } from '@/hooks/useApi';
 import { useBlob } from '@/hooks/useBlob';
 import { PlanPanel, Questions } from '@/components/editorial/JobPreparationPanels';
@@ -31,12 +30,8 @@ export default function JobPage({
   connectModel: () => void;
 }) {
   const api = useApi();
-  const [number, setNumber] = useState(0);
-  const [compareNumber, setCompareNumber] = useState(0);
-  const [mode, setMode] = useState<'image' | 'compare' | 'pdf'>('image');
+  const [mode, setMode] = useState<'image' | 'pdf'>('image');
   const [zoom, setZoom] = useState(85);
-  const [page, setPage] = useState(0);
-  const [json, setJson] = useState<{ title: string; path: string } | null>(null);
   const [reviewDirty, setReviewDirty] = useState(false);
   const [injectedPrompt, setInjectedPrompt] = useState<{ text: string; seq: number } | null>(null);
   const revisionRef = useRef<HTMLFormElement | null>(null);
@@ -50,29 +45,13 @@ export default function JobPage({
     attempts.filter((attempt) => attempt.status === 'succeeded').at(-1)?.number ||
     attempts.at(-1)?.number ||
     0;
-  const selected = attempts.find((attempt) => attempt.number === (number || fallback));
-  const otherAttempts = attempts.filter((attempt) => attempt.number !== selected?.number);
-  const defaultCompare =
-    otherAttempts.filter((attempt) => attempt.status === 'succeeded').at(-1)?.number ||
-    otherAttempts.at(-1)?.number ||
-    0;
-  const compared = otherAttempts.find(
-    (attempt) => attempt.number === (compareNumber || defaultCompare),
-  );
+  const selected = attempts.find((attempt) => attempt.number === fallback);
   const pngs = (selected?.files || [])
     .filter((file) => /^pdf-page-.*\.png$/.test(file.name))
     .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
-  const image = pngs[page] || pngs[0] || selected?.files.find((file) => file.name === 'layout.png');
+  const image = pngs[0] || selected?.files.find((file) => file.name === 'layout.png');
   const pdf = selected?.files.find((file) => file.name === 'layout.pdf');
   const blob = useBlob(mode === 'pdf' ? pdf?.download_url : image?.download_url);
-  const comparePngs = (compared?.files || [])
-    .filter((file) => /^pdf-page-.*\.png$/.test(file.name))
-    .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
-  const compareImage =
-    comparePngs[page] ||
-    comparePngs[0] ||
-    compared?.files.find((file) => file.name === 'layout.png');
-  const compareBlob = useBlob(mode === 'compare' ? compareImage?.download_url : undefined);
   const hasPreview = !!image || !!pdf;
   const showEditor = !accepted && !active && !!selected && hasPreview;
   const paperStyle = { '--preview-scale': zoom / 85 } as CSSProperties;
@@ -82,18 +61,6 @@ export default function JobPage({
     onDirty(reviewDirty);
     return () => onDirty(false);
   }, [reviewDirty, onDirty]);
-
-  useEffect(() => {
-    setPage(0);
-  }, [selected?.number, job.id]);
-
-  const selectAttempt = (target: number) => {
-    if (target === selected?.number) return;
-    if (!reviewDirty || confirm('저장하지 않은 검수 내용이 있습니다. 다른 시도를 볼까요?')) {
-      setNumber(target);
-      setCompareNumber(0);
-    }
-  };
 
   const handleQuickFix = (text: string) => {
     setInjectedPrompt((previous) => ({ text, seq: (previous?.seq || 0) + 1 }));
@@ -161,21 +128,6 @@ export default function JobPage({
       <div className="review-layout workbench-3col binder-collapsed">
         <section className="preview-panel canvas-stage" aria-label="지면 미리보기">
           <div className="preview-toolbar">
-            <select
-              aria-label="검토할 시도"
-              value={selected?.number || ''}
-              disabled={!attempts.length}
-              onChange={(event) => selectAttempt(Number(event.target.value))}
-            >
-              {!attempts.length && <option value="">시도 선택</option>}
-              {attempts.map((attempt) => (
-                <option key={attempt.number} value={attempt.number}>
-                  {'시도 ' +
-                    attempt.number +
-                    (attempt.number === job.data.accepted_attempt ? ' / 채택' : '')}
-                </option>
-              ))}
-            </select>
             <div className="preview-modes" role="group" aria-label="미리보기 방식">
               <button
                 className={'toolbar-button ' + (mode === 'image' ? 'active' : '')}
@@ -183,14 +135,6 @@ export default function JobPage({
                 onClick={() => setMode('image')}
               >
                 이미지
-              </button>
-              <button
-                className={'toolbar-button ' + (mode === 'compare' ? 'active' : '')}
-                aria-pressed={mode === 'compare'}
-                disabled={attempts.length < 2}
-                onClick={() => setMode('compare')}
-              >
-                나란히 비교
               </button>
               <button
                 className={'toolbar-button ' + (mode === 'pdf' ? 'active' : '')}
@@ -203,80 +147,13 @@ export default function JobPage({
             </div>
           </div>
 
-          {mode === 'compare' && otherAttempts.length > 0 && (
-            <label className="compare-selector">
-              비교할 시도
-              <select
-                value={compared?.number || ''}
-                onChange={(event) => setCompareNumber(Number(event.target.value))}
-              >
-                {otherAttempts.map((attempt) => (
-                  <option key={attempt.number} value={attempt.number}>
-                    {'시도 ' + attempt.number}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-
-          <div className={'preview-canvas ' + (mode === 'compare' ? 'compare-mode' : '')}>
-            {mode === 'compare' && otherAttempts.length > 0 ? (
-              <div className="compare-stage-grid">
-                <div className="compare-pane">
-                  <div className="compare-pane-head">{'시도 ' + compared?.number}</div>
-                  <div className="compare-pane-body">
-                    {compareBlob.url ? (
-                      <div className="paper-wrap" style={paperStyle}>
-                        <img
-                          src={compareBlob.url}
-                          alt={'비교 기준 시도 ' + compared?.number + ' 지면'}
-                          className="paper"
-                        />
-                      </div>
-                    ) : (
-                      <Empty
-                        title={
-                          compareBlob.error
-                            ? '미리보기를 불러오지 못했습니다.'
-                            : '미리보기를 불러오는 중입니다.'
-                        }
-                      />
-                    )}
-                  </div>
-                </div>
-                <div className="compare-pane current">
-                  <div className="compare-pane-head">{'시도 ' + selected?.number}</div>
-                  <div className="compare-pane-body">
-                    {blob.url ? (
-                      <div className="paper-wrap" style={paperStyle}>
-                        <img
-                          src={blob.url}
-                          alt={'현재 시도 ' + selected?.number + ' 지면'}
-                          className="paper"
-                        />
-                      </div>
-                    ) : (
-                      <Empty
-                        title={
-                          blob.error
-                            ? '미리보기를 불러오지 못했습니다.'
-                            : '미리보기를 불러오는 중입니다.'
-                        }
-                      />
-                    )}
-                  </div>
-                </div>
-              </div>
-            ) : blob.url ? (
+          <div className="preview-canvas">
+            {blob.url ? (
               mode === 'pdf' ? (
                 <iframe src={blob.url + '#toolbar=1'} title="출력 PDF" className="pdf-frame" />
               ) : (
                 <div className="paper-wrap" style={paperStyle}>
-                  <img
-                    src={blob.url}
-                    alt={filename + ' 시도 ' + selected?.number + ' 지면'}
-                    className="paper"
-                  />
+                  <img src={blob.url} alt={filename + ' AI 수정 결과'} className="paper" />
                 </div>
               )
             ) : blob.error ? (
@@ -293,22 +170,7 @@ export default function JobPage({
           {hasPreview && (
             <>
               <div className="preview-footer">
-                {pngs.length > 1 ? (
-                  <select
-                    aria-label="PDF 페이지"
-                    value={page}
-                    onChange={(event) => setPage(Number(event.target.value))}
-                  >
-                    {pngs.map((file, index) => (
-                      <option key={file.name} value={index}>
-                        {index + 1 + ' / ' + pngs.length + ' 페이지'}
-                      </option>
-                    ))}
-                  </select>
-                ) : (
-                  <span>1 / 1 페이지</span>
-                )}
-                <div className="toolbar-group">
+                <div className="toolbar-group" role="group" aria-label="미리보기 배율">
                   <button
                     className="icon-button"
                     aria-label="축소"
@@ -317,7 +179,7 @@ export default function JobPage({
                   >
                     <Minus size={18} />
                   </button>
-                  <span>{zoom}%</span>
+                  <span className="preview-zoom-value">{zoom}%</span>
                   <button
                     className="icon-button"
                     aria-label="확대"
@@ -405,25 +267,10 @@ export default function JobPage({
         </section>
       )}
 
-      {selected && (
-        <details className="attempt-records">
-          <summary>{'시도 ' + selected.number + ' 실행 기록과 파일'}</summary>
-          {selected.error && <p className="error-text">{selected.error}</p>}
-          <DownloadFiles files={selected.files} run={run} />
-          {selected.files
-            .filter((file) =>
-              ['analysis.json', 'structure.json', 'execution.json'].includes(file.name),
-            )
-            .map((file) => (
-              <button
-                key={file.name}
-                className="text-button"
-                onClick={() => setJson({ title: file.name, path: file.download_url })}
-              >
-                {file.name + ' 살펴보기'}
-              </button>
-            ))}
-        </details>
+      {selected?.error && (
+        <p className="error-text" role="alert">
+          {selected.error}
+        </p>
       )}
       {!hasPreview && selected && !accepted && !active && job.data.status !== 'awaiting_plan' && (
         <div className="screen08-retry">
@@ -436,7 +283,6 @@ export default function JobPage({
           />
         </div>
       )}
-      {json && <JsonViewer {...json} close={() => setJson(null)} />}
     </div>
   );
 }

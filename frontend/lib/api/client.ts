@@ -27,7 +27,7 @@ function detail(value: unknown): string {
         if (v && typeof v === 'object' && 'msg' in v) return String(v.msg);
         return detail(v);
       })
-      .join(' · ');
+      .join(' / ');
   if (value && typeof value === 'object') return JSON.stringify(value);
   return '요청을 처리하지 못했습니다.';
 }
@@ -167,12 +167,12 @@ export class ApiClient {
 }
 
 export const assetTypes: Record<string, string> = {
-  source: '기존 신문 IDML · 패키지 ZIP',
-  template: '템플릿 IDML · 패키지 ZIP',
+  source: '기존 신문 IDML / 패키지 ZIP',
+  template: '템플릿 IDML / 패키지 ZIP',
   photo: '사진',
   reference: '참고 PDF',
   font: '프로젝트 공통 폰트',
-  'article-package': '기사·사진 ZIP 원본',
+  'article-package': '기사 / 사진 ZIP 원본',
 };
 export const statuses: Record<string, string> = {
   awaiting_plan: '배치 계획 대기',
@@ -189,7 +189,7 @@ export const reviewLabels: Record<string, string> = {
   identity: '면 정보와 고정 요소',
   article_flow: '기사 연결과 읽기 흐름',
   whitespace: '여백과 단 정렬',
-  photos: '사진·캡션·크롭',
+  photos: '사진 / 캡션 / 크롭',
   separators: '구분선과 간격',
   fonts: '폰트와 글자 표시',
   preflight: '기술 진단 확인',

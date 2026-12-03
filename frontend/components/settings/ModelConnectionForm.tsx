@@ -158,7 +158,7 @@ export function ModelConnectionForm({ changed }: { changed: () => Promise<void> 
       setEffort(state.providers.find((p) => p.id === provider)!.reasoning_effort || 'auto');
       setMessage(
         remove
-          ? '선택한 제공자의 키를 삭제했습니다.'
+          ? '선택한 AI 모델의 키를 삭제했습니다.'
           : '연결을 확인하고 저장했습니다. 자동 편집을 시작할 수 있습니다.',
       );
       await changed();
@@ -185,9 +185,6 @@ export function ModelConnectionForm({ changed }: { changed: () => Promise<void> 
             : '미연결'}
         </span>
       </div>
-      <p className="model-connection-copy">
-        API 키를 한 번 연결하면 모든 프로젝트에서 자동 편집을 사용할 수 있습니다.
-      </p>
       <FormError message={error || connection?.error || ''} />
       {!connection ? (
         error ? (
@@ -201,7 +198,7 @@ export function ModelConnectionForm({ changed }: { changed: () => Promise<void> 
         )
       ) : (
         <>
-          <Field label="제공자">
+          <Field label="AI 모델">
             <select
               value={provider}
               disabled={busy}
@@ -220,7 +217,7 @@ export function ModelConnectionForm({ changed }: { changed: () => Promise<void> 
               {connection.providers.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.name}
-                  {p.has_key ? ' · 키 저장됨' : ''}
+                  {p.has_key ? ' / 키 저장됨' : ''}
                 </option>
               ))}
             </select>
@@ -228,9 +225,7 @@ export function ModelConnectionForm({ changed }: { changed: () => Promise<void> 
           <Field
             label="API 키"
             hint={
-              selected?.has_key
-                ? '저장된 키가 있습니다. 비워두면 기존 키로 연결합니다.'
-                : '키는 서버에 저장되며 화면에 다시 표시되지 않습니다.'
+              selected?.has_key ? undefined : '키는 서버에 저장되며 화면에 다시 표시되지 않습니다.'
             }
           >
             <input
@@ -241,23 +236,14 @@ export function ModelConnectionForm({ changed }: { changed: () => Promise<void> 
               value={key}
               disabled={busy}
               required={!selected?.has_key}
-              placeholder={
-                selected?.has_key ? '새 키로 바꾸려면 입력하세요' : '제공자에게 발급받은 API 키'
-              }
+              placeholder={selected?.has_key ? '새 키로 바꾸려면 입력하세요' : 'AI 모델의 API 키'}
               onChange={(e) => {
                 setKey(e.target.value);
                 setMessage('');
               }}
             />
           </Field>
-          <Field
-            label="모델"
-            hint={
-              loadingModels
-                ? '사용 가능한 모델을 불러오는 중…'
-                : '이 API 키로 사용할 수 있는 편집 모델입니다.'
-            }
-          >
+          <Field label="모델" hint={loadingModels ? '사용 가능한 모델을 불러오는 중…' : undefined}>
             <select
               value={modelAvailable ? model : ''}
               disabled={busy || loadingModels || !models.length}
@@ -279,7 +265,7 @@ export function ModelConnectionForm({ changed }: { changed: () => Promise<void> 
                 </option>
               )}
               {modelAvailable && !selectedModel && (
-                <option value={model}>{modelName(model)} · 저장됨</option>
+                <option value={model}>{modelName(model)} / 저장됨</option>
               )}
               {models.map((item) => (
                 <option key={item.id} value={item.id}>
@@ -307,7 +293,7 @@ export function ModelConnectionForm({ changed }: { changed: () => Promise<void> 
                 ? '모델을 선택하면 사용할 수 있는 추론 강도가 표시됩니다.'
                 : effortOptions.length <= 1
                   ? '이 모델은 추론 강도 조절을 지원하지 않아 기본값을 사용합니다.'
-                  : '기사 배치와 PDF 수정에 함께 적용합니다. 강도가 높을수록 시간과 비용이 늘어날 수 있습니다.'
+                  : undefined
             }
           >
             <select
@@ -325,9 +311,6 @@ export function ModelConnectionForm({ changed }: { changed: () => Promise<void> 
               ))}
             </select>
           </Field>
-          <p className="model-connection-copy">
-            자동 편집을 요청하면 기사 원문과 편집 지침이 선택한 제공자에게 전송됩니다.
-          </p>
           {message && (
             <p className="model-connection-success" role="status">
               <CheckCircle2 size={16} />

@@ -61,7 +61,7 @@ export default function LibraryPage({
           </button>
           <button className="btn button primary" onClick={upload}>
             <Upload size={17} />
-            IDML · 패키지 ZIP 등록
+            IDML / 패키지 ZIP 등록
           </button>
         </div>
       </div>
@@ -94,7 +94,7 @@ export default function LibraryPage({
             <div className="heading-actions">
               <button className="btn button" onClick={analyze}>
                 <WandSparkles size={16} />
-                분석·템플릿 생성
+                분석 / 템플릿 생성
               </button>
             </div>
           </div>
@@ -115,7 +115,7 @@ export default function LibraryPage({
                   <div className="asset-info">
                     <h3 title={a.data.original_name}>{a.data.original_name}</h3>
                     <p>
-                      {assetTypes[a.data.type]} · {bytes(a.data.size)}
+                      {assetTypes[a.data.type]} / {bytes(a.data.size)}
                     </p>
                     <div>
                       <button
@@ -161,12 +161,12 @@ export default function LibraryPage({
           <div className="list-toolbar">
             <button className="btn button" onClick={newTemplate}>
               <Plus size={16} />
-              분석·템플릿 생성
+              분석 / 템플릿 생성
             </button>
           </div>
           <Field label="면 번호별 템플릿">
             <select value={pageFilter} onChange={(e) => setPageFilter(e.target.value)}>
-              <option value="all">모든 면 · 호수 구분 없음</option>
+              <option value="all">모든 면 / 호수 구분 없음</option>
               {pageGroups(templates.items).map(([page]) => (
                 <option key={page} value={page}>
                   {page ? `${page}면` : '면 번호 확인 필요'}
@@ -189,7 +189,7 @@ export default function LibraryPage({
                     <div>
                       <h3>{t.data.name}</h3>
                       <p>
-                        내부 페이지 {t.data.page_index || 0} · 광고 자리{' '}
+                        내부 페이지 {t.data.page_index || 0} / 광고 자리{' '}
                         {Object.keys(t.data.ad_slots || {}).length}곳
                       </p>
                       <p>
@@ -246,7 +246,7 @@ export default function LibraryPage({
               action={
                 <button className="btn button" onClick={newTemplate}>
                   <Plus size={15} />
-                  분석·템플릿 생성
+                  분석 / 템플릿 생성
                 </button>
               }
             >
@@ -274,13 +274,13 @@ export default function LibraryPage({
                       <div>
                         <h3>
                           {prepared
-                            ? '지면 분석·면별 템플릿 생성'
+                            ? '지면 분석 / 면별 템플릿 생성'
                             : extract
                               ? '이전 템플릿 추출 작업'
                               : '이전 원본 분석 작업'}
                         </h3>
                         <p>
-                          {dateLabel(a.created_at)} · {a.id.slice(0, 8)}
+                          {dateLabel(a.created_at)} / {a.id.slice(0, 8)}
                         </p>
                       </div>
                       <Badge
@@ -319,7 +319,7 @@ export default function LibraryPage({
                             key={f.name}
                             onClick={() =>
                               setJson({
-                                title: '기사 연결·클리핑·구분선 관찰',
+                                title: '기사 연결 / 클리핑 / 구분선 관찰',
                                 path: f.download_url,
                               })
                             }
@@ -341,7 +341,7 @@ export default function LibraryPage({
               })}
             </div>
           ) : (
-            <Empty title="분석·추출 작업이 없습니다.">
+            <Empty title="분석 / 추출 작업이 없습니다.">
               지면을 업로드하면 분석과 면별 템플릿 생성을 함께 시작합니다.
             </Empty>
           )}

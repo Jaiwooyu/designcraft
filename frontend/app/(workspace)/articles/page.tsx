@@ -167,7 +167,7 @@ export default function ArticlesPage({
                 </span>
               </div>
               <button className="article-edit" onClick={() => edit(a)}>
-                원고 확인·수정
+                원고 확인 / 수정
               </button>
             </article>
           ))}
@@ -177,7 +177,7 @@ export default function ArticlesPage({
           <Empty title={filtered ? '조건에 맞는 원고가 없습니다.' : '아직 등록된 원고가 없습니다.'}>
             {filtered
               ? '검색어나 호수 필터를 바꿔보세요.'
-              : '기사·사진 폴더를 ZIP으로 올리거나 원고를 직접 입력하세요.'}
+              : '기사 / 사진 폴더를 ZIP으로 올리거나 원고를 직접 입력하세요.'}
           </Empty>
         )
       )}

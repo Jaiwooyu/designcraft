@@ -137,8 +137,8 @@ export function WebArticlePreview({ job, disabled }: { job: Job; disabled: boole
                           />
                           <span>
                             {label}
-                            {printPhotos.has(id) && ' · 지면용'}
-                            {caption && ` · ${caption}`}
+                            {printPhotos.has(id) && ' / 지면용'}
+                            {caption && ` / ${caption}`}
                           </span>
                         </label>
                         <button

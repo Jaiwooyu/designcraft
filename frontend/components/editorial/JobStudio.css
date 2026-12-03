@@ -70,6 +70,13 @@
   gap: 8px;
 }
 
+.screen08 .heading-actions > .badge.status-awaiting_plan {
+  min-height: 44px;
+  padding: 10px 16px;
+  font-size: 15px;
+  line-height: 24px;
+}
+
 .screen08 .review-layout.workbench-3col,
 .screen08 .review-layout.workbench-3col.binder-collapsed {
   display: grid;
@@ -109,16 +116,6 @@
   min-width: 0;
   padding: 0;
   border: 0;
-}
-
-.screen08 .preview-toolbar > select,
-.screen08 .preview-toolbar .toolbar-group > select {
-  width: 160px;
-  max-width: 160px;
-  min-height: 42px;
-  padding: 10px 30px 10px 12px;
-  font-size: 13px;
-  line-height: 21px;
 }
 
 .screen08 .preview-modes {
@@ -194,82 +191,10 @@
   background: var(--paper);
 }
 
-.screen08 .preview-canvas.compare-mode {
-  padding: 0;
-  background: transparent;
-}
-
-.screen08 .compare-subbar {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 12px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-}
-
-.screen08 .compare-selector {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 6px;
-  font-size: 12px;
-  line-height: 18px;
-}
-
-.screen08 .compare-selector select {
-  width: 100%;
-  max-width: none;
-  min-height: 42px;
-  padding: 10px 30px 10px 12px;
-  font-size: 13px;
-  line-height: 21px;
-}
-
-.screen08 .compare-delta-badges {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-
-.screen08 .compare-stage-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: start;
-  gap: 16px;
-}
-
-.screen08 .compare-pane,
-.screen08 .compare-pane:last-child {
-  min-width: 0;
-  border: 0;
-}
-
-.screen08 .compare-pane-head {
-  position: static;
-  padding: 0 0 12px;
-  border: 0;
-  background: transparent;
-  font-size: 12px;
-  font-weight: 400;
-  line-height: 18px;
-}
-
-.screen08 .compare-pane-body {
-  min-width: 0;
-  padding: 0;
-}
-
-.screen08 .compare-pane .paper-wrap {
-  width: calc(min(216px, 100%) * var(--preview-scale, 1));
-  margin: 0;
-}
-
 .screen08 .preview-footer {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   flex-wrap: wrap;
   gap: 8px 16px;
   padding: 0;
@@ -280,9 +205,15 @@
 }
 
 .screen08 .preview-footer .toolbar-group {
-  flex: 1;
-  justify-content: space-between;
-  gap: 12px;
+  flex: 0 0 auto;
+  justify-content: flex-start;
+  gap: 8px;
+}
+
+.screen08 .preview-zoom-value {
+  min-width: 4ch;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
 }
 
 .screen08 .preview-footer .icon-button {
@@ -290,11 +221,6 @@
   min-height: 32px;
   width: 32px;
   height: 32px;
-}
-
-.screen08 .preview-footer select {
-  max-width: 155px;
-  min-height: 32px;
 }
 
 .screen08 .preview-download {
@@ -327,8 +253,7 @@
 }
 
 .screen08 .studio-details,
-.screen08 .screen08-details,
-.screen08 .attempt-records {
+.screen08 .screen08-details {
   width: 100%;
   min-width: 0;
   margin: 0;
@@ -337,8 +262,7 @@
 }
 
 .screen08 .studio-details > summary,
-.screen08 .screen08-details > summary,
-.screen08 .attempt-records > summary {
+.screen08 .screen08-details > summary {
   padding: 10px 0;
   color: var(--label);
   font-size: 12px;
@@ -347,8 +271,7 @@
 }
 
 .screen08 .studio-details > :not(summary),
-.screen08 .screen08-details > :not(summary),
-.screen08 .attempt-records > :not(summary) {
+.screen08 .screen08-details > :not(summary) {
   margin-top: 12px;
 }
 
@@ -439,16 +362,6 @@
     gap: 12px;
   }
 
-  .screen08 .preview-toolbar > select,
-  .screen08 .preview-toolbar .toolbar-group > select {
-    width: 100%;
-    max-width: none;
-  }
-
-  .screen08 .preview-toolbar > .toolbar-group {
-    width: 100%;
-  }
-
   .screen08 .preview-modes {
     width: 100%;
   }
@@ -462,20 +375,6 @@
 
   .screen08 .preview-canvas {
     padding: 12px;
-  }
-
-  .screen08 .compare-stage-grid {
-    gap: 12px;
-  }
-
-  .screen08 .compare-pane-head {
-    flex-wrap: wrap;
-    gap: 4px;
-    padding-bottom: 8px;
-  }
-
-  .screen08 .preview-footer > .toolbar-group {
-    flex-basis: 100%;
   }
 
   .screen08 .preview-footer .icon-button {

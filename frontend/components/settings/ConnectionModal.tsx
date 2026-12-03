@@ -13,7 +13,7 @@ export function ConnectionModal({
   retry: () => void;
 }) {
   return (
-    <Modal title="연결 설정" description="자동 편집에 사용할 모델을 연결합니다." close={close}>
+    <Modal title="연결 설정" close={close}>
       {connected ? (
         <ModelConnectionForm changed={modelChanged} />
       ) : (

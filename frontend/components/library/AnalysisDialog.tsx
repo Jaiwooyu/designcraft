@@ -21,7 +21,7 @@ export function AnalysisDialog({
   const options = assets.filter((a) => ['source', 'template'].includes(a.data.type));
   return (
     <Modal
-      title="지면 분석·템플릿 생성"
+      title="지면 분석 / 템플릿 생성"
       description="호수 입력 없이 모든 면을 분석하고 면별 템플릿과 광고 자리를 함께 등록합니다."
       close={close}
     >
@@ -74,7 +74,6 @@ export function AnalysisDialog({
             />
           </Field>
         </details>
-
         <FormError message={error} />
         {!options.length && (
           <p className="info-box">원본 IDML 또는 패키지 ZIP을 업로드하면 자동으로 시작합니다.</p>
@@ -84,7 +83,7 @@ export function AnalysisDialog({
             취소
           </button>
           <button className="btn button primary" disabled={busy || !source}>
-            분석·템플릿 생성
+            분석 / 템플릿 생성
           </button>
         </div>
       </form>

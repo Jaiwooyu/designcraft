@@ -128,7 +128,7 @@ test('review saves and unsaved edits still guard final acceptance', async ({ pag
   await page.goto(`/#/jobs/${jobId}`);
   const accept = page.getByRole('button', { name: '편집본 채택', exact: true });
   await expect(accept).toBeEnabled();
-  await page.getByText('기술 검사 · PDF 검수 기록', { exact: true }).click();
+  await page.getByText('기술 검사 / PDF 검수 기록', { exact: true }).click();
   await expect(page.getByRole('textbox', { name: '검수 메모', exact: true })).toBeVisible();
   await page.getByRole('textbox', { name: '검수 메모', exact: true }).fill('저장 전 검수 내용');
   await expect(accept).toBeDisabled();
@@ -176,7 +176,7 @@ test('empty and disconnected states render in both themes', async ({ page }, inf
   await page.unroute('**://*/api/**');
   await mockWorkspace(page, { offline: true });
   await page.reload();
-  await expect(page.getByRole('button', { name: '서버 미연결 · 다시 확인' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '서버 미연결 / 다시 확인' })).toBeVisible();
   await page.getByRole('button', { name: '모델 연결 설정' }).click();
   await expect(page.getByRole('dialog')).toBeVisible();
 });
@@ -187,7 +187,7 @@ test('registration dialogs and the three-step page workflow remain connected', a
   await mockWorkspace(page);
   await page.goto('/#/library');
   await expect(page.getByRole('button', { name: '템플릿 1', exact: true })).toBeVisible();
-  for (const action of ['공통 폰트 등록', 'IDML · 패키지 ZIP 등록']) {
+  for (const action of ['공통 폰트 등록', 'IDML / 패키지 ZIP 등록']) {
     await page.getByRole('button', { name: action, exact: true }).click();
     await expect(page.getByRole('dialog')).toBeVisible();
     await noOverflow(page);
