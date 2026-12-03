@@ -91,6 +91,27 @@ test('automatic planning allows time for one corrective model request', async ()
   }
 });
 
+test('NAS article import posts to the private project with time for all three issues', async () => {
+  const timeout = AbortSignal.timeout;
+  const deadlines: number[] = [];
+  AbortSignal.timeout = (milliseconds) => {
+    deadlines.push(milliseconds);
+    return timeout(milliseconds);
+  };
+  try {
+    globalThis.fetch = async (path, init) => {
+      expect(path).toBe('/api/projects/project/imports/nas/articles');
+      expect(init?.method).toBe('POST');
+      expect(init?.body).toBeUndefined();
+      return Response.json({ issues: [] });
+    };
+    await expect(new ApiClient().importNasArticles('project')).resolves.toEqual({ issues: [] });
+    expect(deadlines).toEqual([360_000]);
+  } finally {
+    AbortSignal.timeout = timeout;
+  }
+});
+
 test('large upload limits display in gigabytes', () => {
   expect(bytes(2 * 1024 ** 3)).toBe('2.0 GB');
   expect(bytes(128 * 1024 ** 2)).toBe('128.0 MB');

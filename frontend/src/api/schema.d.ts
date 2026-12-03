@@ -455,11 +455,29 @@ export interface paths {
         };
         /** Nas Session */
         get: operations["nas_session_api_nas_session_get"];
-        put?: never;
+        /** Renew Nas */
+        put: operations["renew_nas_api_nas_session_put"];
         /** Connect Nas */
         post: operations["connect_nas_api_nas_session_post"];
         /** Disconnect Nas */
         delete: operations["disconnect_nas_api_nas_session_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{project_id}/imports/nas/articles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Import Nas Articles */
+        post: operations["import_nas_articles_api_projects__project_id__imports_nas_articles_post"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -507,7 +525,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** List Articles */
+        get: operations["list_articles_api_projects__project_id__articles_get"];
         put?: never;
         /** Create Article */
         post: operations["create_article_api_projects__project_id__articles_post"];
@@ -946,6 +965,8 @@ export interface components {
         };
         /** ArticleInput */
         ArticleInput: {
+            /** Nas Issue */
+            nas_issue?: number | null;
             /** Title */
             title: string;
             /**
@@ -970,8 +991,25 @@ export interface components {
              */
             instructions: string;
         };
+        /** ArticleList */
+        ArticleList: {
+            /** Items */
+            items: components["schemas"]["Resource_ArticleInput_"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Issues */
+            issues: number[];
+            /** Has Unassigned */
+            has_unassigned: boolean;
+        };
         /** ArticleUpdate */
         ArticleUpdate: {
+            /** Nas Issue */
+            nas_issue?: number | null;
             /** Title */
             title: string;
             /**
@@ -1331,6 +1369,45 @@ export interface components {
             reasoning_effort: "auto" | "none" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max";
             /** Reasoning Options */
             reasoning_options?: ("auto" | "none" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max")[];
+        };
+        /** NasImportResult */
+        NasImportResult: {
+            /** Issues */
+            issues: components["schemas"]["NasIssueResult"][];
+        };
+        /** NasIssueResult */
+        NasIssueResult: {
+            /** Issue */
+            issue: number;
+            /**
+             * Articles
+             * @default 0
+             */
+            articles: number;
+            /**
+             * Photos
+             * @default 0
+             */
+            photos: number;
+            /**
+             * Skipped Articles
+             * @default 0
+             */
+            skipped_articles: number;
+            /**
+             * Unmatched Photos
+             * @default 0
+             */
+            unmatched_photos: number;
+            /**
+             * Skipped Files
+             * @default 0
+             */
+            skipped_files: number;
+            /** Warnings */
+            warnings: string[];
+            /** Error */
+            error?: string | null;
         };
         /** NasLogin */
         NasLogin: {
@@ -2988,6 +3065,26 @@ export interface operations {
             };
         };
     };
+    renew_nas_api_nas_session_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NasSessionState"];
+                };
+            };
+        };
+    };
     connect_nas_api_nas_session_post: {
         parameters: {
             query?: never;
@@ -3037,6 +3134,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NasSessionState"];
+                };
+            };
+        };
+    };
+    import_nas_articles_api_projects__project_id__imports_nas_articles_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NasImportResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -3128,6 +3256,43 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_articles_api_projects__project_id__articles_get: {
+        parameters: {
+            query?: {
+                q?: string;
+                issue?: string | null;
+                sort?: "registered" | "issue-desc" | "issue-asc";
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArticleList"];
+                };
             };
             /** @description Validation Error */
             422: {

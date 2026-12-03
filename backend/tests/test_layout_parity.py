@@ -100,6 +100,8 @@ def test_native_backend_preserves_named_styles_and_column_geometry(native):  # n
 
 def test_model_context_uses_job_fonts_and_selected_revision_feedback(tmp_path, monkeypatch):
     used_fonts = []
+    photo = tmp_path / "photo.png"
+    photo.write_bytes(b"\x89PNG\r\n\x1a\n\x00\x00\x00\x0dIHDR\x00\x00\x03\x20\x00\x00\x01\x90")
     monkeypatch.setattr(
         NativeEngine, "with_fonts", lambda self, fonts, *args: used_fonts.extend(fonts) or self
     )
@@ -134,7 +136,7 @@ def test_model_context_uses_job_fonts_and_selected_revision_feedback(tmp_path, m
         settings=Settings(renderer=Path("unused"), data_dir=tmp_path),
         store=SimpleNamespace(path=lambda *parts: tmp_path.joinpath(*parts)),
         work_path=lambda *args: tmp_path / "attempt-001",
-        asset_path=lambda *args: tmp_path / "source.idml",
+        asset_path=lambda asset: photo if asset.get("id") == "photo1" else tmp_path / "source.idml",
     )
     resource = {
         "id": "job",
@@ -156,7 +158,8 @@ def test_model_context_uses_job_fonts_and_selected_revision_feedback(tmp_path, m
                     }
                 },
                 "template_asset": {},
-                "request": {"ads": {}},
+                "request": {"ads": {}, "photos": [{"asset_ids": ["photo1"]}]},
+                "assets": {"photo1": {"id": "photo1"}},
                 "articles": [],
                 "fonts": [{"id": "selected-font"}],
                 "policy": {},
@@ -173,6 +176,7 @@ def test_model_context_uses_job_fonts_and_selected_revision_feedback(tmp_path, m
     assert context["previous_plan"]["rationale"] == "selected base"
     assert context["render_feedback"]["overset_stories"] == [7]
     assert context["geometry"]["objects"][1]["textFrame"]["columns"] == 2
+    assert context["geometry"]["photo_assets"][0]["aspect_ratio"] == 2
     assert context["geometry"]["objects"][2] == {
         "bounds": [110, 20, 150, 30],
         "kind": "fixed_parent_text",

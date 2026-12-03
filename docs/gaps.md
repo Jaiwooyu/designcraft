@@ -1,5 +1,34 @@
 # Known gaps
 
+- A clean AI visual review does not resolve missing links, fonts or other preflight errors;
+  those stop automatic completion and require template or asset correction.
+
+- The `designcraft:identity-format:ko-front` marker reserves front-page identity for date and
+  issue only; a different front-page convention requires its own template configuration.
+
+- The `designcraft:identity-format:ko-newspaper` marker formats ISO dates in Korean and appends
+  호 to the issue. Templates without the marker retain their existing raw identity strings.
+
+- Fixed artwork is protected only where a curated `designcraft:fixed-region:` rectangle exists;
+  arbitrary parent graphics are not yet detected automatically. Placement checks use axis-aligned
+  frame bounds and do not establish that a photo crop preserves its subjects.
+
+- Unstructured manuscript splitting requires a title, hyphenated leads and one explicit email
+  byline. A trailing photo caption is assigned only when exactly one photo is associated; other
+  forms stay unsplit for review. Inferred leads drop their leading hyphen as an editorial marker;
+  the uploaded source is retained for verification. Tables and embedded artwork are not reconstructed.
+
+- Restarting during automatic review preserves a completed attempt but does not automatically
+  retry the interrupted provider request. A render still in progress is marked failed on restart.
+
+- Curated `designcraft:title-style:` and `designcraft:article-top:` markers select an existing
+  title paragraph style and a page-local article-top offset. Header identity remains separately
+  placed; only explicitly marked templates enforce these controls.
+
+- The planner receives photo dimensions when PNG or JPEG headers are readable within 1 MiB.
+  JPEG EXIF orientation is recognized when it appears before the frame header; malformed or
+  unsupported metadata remains unmeasured. Dimensions do not guarantee a suitable subject crop.
+
 - The Figma v2.1 frontend supports Light/Dark themes and responsive layouts; UI browser checks use
   synthetic API responses, not live provider calls or proprietary newspaper files. Noto Sans KR
   uses locally available system fonts, with fallback when absent. Native rendering is unchanged.

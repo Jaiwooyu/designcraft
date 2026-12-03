@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ApiError, type Asset, type Run } from './api/client';
+import { ApiError, type Asset, type NasImportResult, type Run } from './api/client';
 import { Field, FormError, useApi } from './components';
 
 type PhotoPage = { names: string[]; folders: string[]; next_offset: number | null };
@@ -14,14 +14,16 @@ export function NasPhotoImport({
   openWorkspace,
   leaveWorkspace,
   canLeaveWorkspace,
+  automatic = false,
 }: {
   project: string;
   busy: boolean;
   run: Run;
-  attach: (asset: Asset) => void;
+  attach?: (asset: Asset) => void;
   openWorkspace?: (projectId: string) => void;
   leaveWorkspace: () => void;
   canLeaveWorkspace: () => boolean;
+  automatic?: boolean;
 }) {
   const api = useApi();
   const nas = '/api/projects/' + project + '/imports/nas';
@@ -37,6 +39,8 @@ export function NasPhotoImport({
   const [selected, setSelected] = useState<SelectedPhoto[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [syncing, setSyncing] = useState(false);
+  const [result, setResult] = useState<{ project: string; value: NasImportResult }>();
 
   useEffect(() => {
     const controller = new AbortController();
@@ -50,10 +54,11 @@ export function NasPhotoImport({
         if (!controller.signal.aborted) setChecking(false);
       });
     return () => controller.abort();
-  }, [api, session]);
+  }, [api, project, session]);
 
   function resetConnection() {
     setWorkspace(null);
+    setResult(undefined);
     setListing(undefined);
     setSelected([]);
   }
@@ -130,7 +135,7 @@ export function NasPhotoImport({
         const params = new URLSearchParams({ folder: folder.trim(), ...photo });
         try {
           const asset = await api.send<Asset>(endpoint + '?' + params);
-          attach(asset);
+          attach?.(asset);
           setSelected((current) => current.filter((item) => item !== photo));
         } catch (cause) {
           if (cause instanceof ApiError && cause.status === 403) {
@@ -147,12 +152,86 @@ export function NasPhotoImport({
     });
   }
 
+  async function importRecentIssues() {
+    setError('');
+    setResult(undefined);
+    setSyncing(true);
+    try {
+      await run(async () => {
+        try {
+          const value = await api.importNasArticles(project);
+          setResult({ project, value });
+        } catch (cause) {
+          if (cause instanceof ApiError && cause.status === 403) resetConnection();
+          setError(cause instanceof Error ? cause.message : 'NAS 자동 연동에 실패했습니다.');
+        }
+      });
+    } finally {
+      setSyncing(false);
+    }
+  }
+
   const parts = listing?.subfolder ? listing.subfolder.split('/') : [];
   const disabled = busy || loading || checking;
 
+  if (automatic && connected) {
+    const issues = result?.project === project ? result.value.issues : undefined;
+    return (
+      <section className="info-box" aria-label="옥천신문 NAS">
+        <button
+          type="button"
+          className="btn button"
+          disabled={disabled || syncing}
+          onClick={() => void importRecentIssues()}
+        >
+          {syncing ? 'NAS에서 최근 호수를 가져오는 중…' : 'NAS 자동 연동'}
+        </button>{' '}
+        <button
+          type="button"
+          className="btn button small"
+          disabled={disabled || syncing}
+          onClick={() => void disconnect()}
+        >
+          NAS 연결 끊기
+        </button>
+        <p className="hint">최근 3개 호수의 기사와 사진을 내 NAS 작업공간에 가져옵니다.</p>
+        <p className="hint">8시간 동안 사용하지 않으면 NAS 연결이 만료됩니다.</p>
+        {issues && (
+          <div role="status">
+            {issues.length === 0 ? (
+              <p>기사집배신에서 호수 폴더를 찾지 못했습니다.</p>
+            ) : (
+              <ul>
+                {issues.map((issue) => (
+                  <li key={issue.issue}>
+                    <strong>{issue.issue}호</strong>{' '}
+                    {`새 원고 ${issue.articles}건 · 이번에 추가한 사진 ${issue.photos}장 · 기존 원고 ${issue.skipped_articles}건 · 미연결 사진 ${issue.unmatched_photos}장`}
+                    {!!issue.skipped_files && ` · 처리 보류 파일 ${issue.skipped_files}개`}
+                    {issue.error && <p>{issue.error}</p>}
+                    {issue.warnings.length > 0 && (
+                      <details>
+                        <summary>확인할 내용</summary>
+                        <ul>
+                          {issue.warnings.map((warning, index) => (
+                            <li key={index}>{warning}</li>
+                          ))}
+                        </ul>
+                      </details>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+        <FormError message={error} />
+      </section>
+    );
+  }
+
   return (
     <details className="info-box">
-      <summary>옥천신문 NAS에서 사진 가져오기</summary>
+      <summary>{automatic ? 'NAS 자동 연동' : '옥천신문 NAS에서 사진 가져오기'}</summary>
       {checking ? (
         <p className="hint">NAS 연결을 확인하는 중…</p>
       ) : workspace && !connected ? (
@@ -197,7 +276,7 @@ export function NasPhotoImport({
         </fieldset>
       ) : (
         <>
-          <p className="hint">NAS 연결은 15분 뒤 만료됩니다.</p>
+          <p className="hint">8시간 동안 사용하지 않으면 NAS 연결이 만료됩니다.</p>
           <button
             type="button"
             className="btn button small"

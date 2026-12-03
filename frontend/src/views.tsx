@@ -1,5 +1,5 @@
 import { AdSlotSwitches, adDefaults, pageGroups } from './AdSlotSwitches';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import './PolicyEditor.css';
 import {
   ArrowUpRight,
@@ -23,6 +23,8 @@ import {
   isActive,
   type Analysis,
   type Article,
+  type ArticleList,
+  type ArticleSort,
   type Asset,
   type Collection,
   type Job,
@@ -81,25 +83,55 @@ export function JobCard({ job, open }: { job: Job; open: () => void }) {
 }
 
 export function ArticlesView({
+  project,
   articles,
   create,
   importArticles,
+  nasImport,
   edit,
   run,
-  more,
 }: {
+  project: string;
   articles: Collection<Article>;
   create: () => void;
   importArticles: () => void;
+  nasImport?: ReactNode;
   edit: (article: Article) => void;
   run: Run;
-  more: () => void;
 }) {
   const api = useApi();
   const [query, setQuery] = useState('');
-  const shown = articles.items.filter((a) =>
-    `${a.data.title} ${a.data.reporter || ''}`.includes(query),
-  );
+  const [issue, setIssue] = useState('');
+  const [sort, setSort] = useState<ArticleSort>('registered');
+  const [limit, setLimit] = useState(20);
+  const [result, setResult] = useState<{ key: string; page: ArticleList }>();
+  const [error, setError] = useState<{ key: string; message: string }>();
+  const key = JSON.stringify([project, query, issue, sort]);
+  const page = result?.key === key ? result.page : undefined;
+  const message = error?.key === key ? error.message : '';
+  const options = result?.page;
+  const filtered = !!(query.trim() || issue);
+
+  useEffect(() => {
+    if (!project) return;
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      api.listArticles(project, { query, issue, sort }, limit, controller.signal).then(
+        (page) => {
+          if (controller.signal.aborted) return;
+          setResult({ key, page });
+          setError(undefined);
+        },
+        (cause) => {
+          if (!controller.signal.aborted) setError({ key, message: (cause as Error).message });
+        },
+      );
+    }, 180);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [api, project, query, issue, sort, limit, key, articles]);
   return (
     <>
       <div className="page-heading">
@@ -116,21 +148,63 @@ export function ArticlesView({
           </button>
         </div>
       </div>
+      {nasImport}
       <div className="list-toolbar">
-        <strong>전체 원고</strong>
-        <label className="search">
-          <Search size={17} />
-          <input
-            aria-label="원고 검색"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="원고 검색"
-          />
-        </label>
+        <strong>{filtered ? '검색 결과' : '전체 원고'}</strong>
+        <div className="article-list-controls">
+          <label className="search">
+            <Search size={17} />
+            <input
+              aria-label="원고 검색"
+              value={query}
+              maxLength={256}
+              onChange={(event) => {
+                setQuery(event.target.value);
+                setLimit(20);
+              }}
+              placeholder="원고 검색"
+            />
+          </label>
+          <select
+            aria-label="호수 필터"
+            value={issue}
+            onChange={(event) => {
+              setIssue(event.target.value);
+              setLimit(20);
+            }}
+          >
+            <option value="">전체 호수</option>
+            {options?.issues.map((number) => (
+              <option key={number} value={number}>
+                {number}호
+              </option>
+            ))}
+            {(options?.has_unassigned || issue === 'unassigned') && (
+              <option value="unassigned">호수 미지정</option>
+            )}
+          </select>
+          <select
+            aria-label="원고 정렬"
+            value={sort}
+            onChange={(event) => {
+              setSort(event.target.value as ArticleSort);
+              setLimit(20);
+            }}
+          >
+            <option value="registered">등록 최신순</option>
+            <option value="issue-desc">최신호 순</option>
+            <option value="issue-asc">오래된호 순</option>
+          </select>
+        </div>
       </div>
-      {shown.length ? (
+      <FormError message={message} />
+      {project && !page && !message ? (
+        <p className="hint" role="status">
+          원고 목록을 불러오는 중…
+        </p>
+      ) : page?.items.length ? (
         <div className="article-grid">
-          {shown.map((a) => (
+          {page.items.map((a) => (
             <article className="article-card" key={a.id}>
               <div className="article-topline">
                 <span className="tag">
@@ -159,6 +233,7 @@ export function ArticlesView({
                 <p>{a.data.body.slice(0, 220)}</p>
               </button>
               <div className="article-meta">
+                {a.data.nas_issue && <span>{a.data.nas_issue}호</span>}
                 <span>{a.data.reporter || '기자명 미입력'}</span>
                 <span>{a.data.body.length.toLocaleString()}자</span>
                 <span>
@@ -173,15 +248,21 @@ export function ArticlesView({
           ))}
         </div>
       ) : (
-        <Empty title={query ? '검색 결과가 없습니다.' : '아직 등록된 원고가 없습니다.'}>
-          {query
-            ? '다른 검색어를 입력하거나 원고를 더 불러오세요.'
-            : '기사·사진 폴더를 ZIP으로 올리거나 원고를 직접 입력하세요.'}
-        </Empty>
+        !message && (
+          <Empty title={filtered ? '조건에 맞는 원고가 없습니다.' : '아직 등록된 원고가 없습니다.'}>
+            {filtered
+              ? '검색어나 호수 필터를 바꿔보세요.'
+              : '기사·사진 폴더를 ZIP으로 올리거나 원고를 직접 입력하세요.'}
+          </Empty>
+        )
       )}
-      {articles.items.length < articles.total && (
-        <button className="load-more" onClick={more}>
-          원고 더 불러오기 ({articles.items.length}/{articles.total})
+      {page && page.items.length < page.total && (
+        <button
+          className="load-more"
+          disabled={!message && page.limit < limit}
+          onClick={() => setLimit((current) => current + 20)}
+        >
+          원고 더 불러오기 ({page.items.length}/{page.total})
         </button>
       )}
     </>

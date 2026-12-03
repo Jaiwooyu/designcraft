@@ -7,7 +7,7 @@ import threading
 from test_editorial import native, png, result, wait  # noqa: F401, F811
 
 from render_api import editorial_service
-from render_api.editorial_engine import placement_style
+from render_api.editorial_engine import identity_display, placement_style
 from render_api.editorial_models import Style
 from render_api.page_preparation import ad_slots
 
@@ -133,13 +133,119 @@ def test_ad_rectangles_keep_page_offset_and_collapse_nested_candidates():
 def test_curated_body_style_overrides_model_font_choices_only_for_body():
     from types import SimpleNamespace
 
-    source = Style(font_family="Other", size=9, character_style="Other")
+    source = Style(font_family="Other", size=9, character_style="Other", korean_char_breaks=False)
     template = {"observations": {"source_analysis": {"body_paragraph_style": "신문 본문"}}}
     actual = placement_style(SimpleNamespace(field="body", style=source), template)
     assert actual.paragraph_style == "신문 본문"
     assert actual.font_family is actual.size is actual.character_style is None
+    assert actual.korean_char_breaks is None
     assert placement_style(SimpleNamespace(field="title", style=source), template) is source
     assert placement_style(SimpleNamespace(field="body", style=source), {}) is source
+    template["observations"]["source_analysis"]["title_paragraph_style"] = "신문 제목"
+    assert (
+        placement_style(SimpleNamespace(field="title", style=source), template).paragraph_style
+        == "신문 제목"
+    )
+
+
+def test_curated_publication_identity_formats_real_date_and_issue():
+    snapshot = {
+        "request": {
+            "issue": 1869,
+            "printed_page": 14,
+            "section": "종합",
+            "publication_date": "2026-11-27",
+        },
+        "template": {
+            "data": {"observations": {"source_analysis": {"identity_format": "ko-newspaper"}}}
+        },
+    }
+    assert identity_display(snapshot) == {
+        "issue": "1869호",
+        "printed_page": "14",
+        "section": "종합",
+        "publication_date": "2026년 11월 27일 금요일",
+    }
+    snapshot["request"]["publication_date"] = "unknown"
+    assert identity_display(snapshot)["publication_date"] == "unknown"
+    snapshot["template"]["data"]["observations"]["source_analysis"]["identity_format"] = "ko-front"
+    assert identity_display(snapshot)["issue"] == "제1869호"
+
+
+def test_review_detects_unresolved_preflight_errors_separately_from_overset():
+    from render_api.iterative_editing import unresolved_preflight_errors
+
+    qa = {
+        "preflight": {
+            "issues": [
+                {"kind": "overset", "severity": "error"},
+                {"kind": "missingFontStyle", "severity": "error"},
+                {"kind": "rgbColor", "severity": "warning"},
+            ]
+        }
+    }
+    assert unresolved_preflight_errors(qa) == [{"kind": "missingFontStyle", "severity": "error"}]
+    assert unresolved_preflight_errors({}) == []
+
+
+def test_curated_article_top_rejects_content_in_header():
+    import pytest
+    from fastapi import HTTPException
+
+    from render_api.editorial_models import Plan
+    from render_api.editorial_service import EditorialService
+
+    article = "12345678123456781234567812345678"
+    snapshot = {
+        "template": {
+            "data": {
+                "observations": {
+                    "source_analysis": {
+                        "article_top_pt": 130,
+                        "fixed_regions": [[500, 20, 550, 40]],
+                    }
+                }
+            }
+        },
+        "articles": [{"id": article, "data": {"title": "제목", "body": "본문", "photos": []}}],
+        "request": {"photos": [{"article_id": article, "asset_ids": []}]},
+    }
+    plan = Plan.model_validate(
+        {
+            "expected_version": 1,
+            "text": [
+                {
+                    "article_id": article,
+                    "field": "title",
+                    "frames": [{"x": 10, "y": 85, "width": 100, "height": 40}],
+                },
+                {
+                    "article_id": article,
+                    "field": "body",
+                    "frames": [{"x": 10, "y": 150, "width": 100, "height": 100}],
+                },
+            ],
+        }
+    )
+    with pytest.raises(HTTPException, match="머리말 아래"):
+        EditorialService.validate_plan(None, {"snapshot": snapshot}, plan)
+    plan.text[0].frames[0].y = 130
+    EditorialService.validate_plan(None, {"snapshot": snapshot}, plan)
+    data = plan.model_dump()
+    data["identity"] = [{"field": "issue", "rect": {"x": 510, "y": 20, "width": 20, "height": 10}}]
+    plan = Plan.model_validate(data)
+    with pytest.raises(HTTPException, match="고정 영역"):
+        EditorialService.validate_plan(None, {"snapshot": snapshot}, plan)
+    plan.identity[0].rect.x = 450
+    EditorialService.validate_plan(None, {"snapshot": snapshot}, plan)
+    snapshot["template"]["data"]["observations"]["source_analysis"]["identity_format"] = (
+        "ko-newspaper"
+    )
+    with pytest.raises(HTTPException, match="발행일"):
+        EditorialService.validate_plan(None, {"snapshot": snapshot}, plan)
+    snapshot["template"]["data"]["observations"]["source_analysis"]["identity_format"] = "ko-front"
+    with pytest.raises(HTTPException, match="발행일과 호수만"):
+        EditorialService.validate_plan(None, {"snapshot": snapshot}, plan)
 
 
 def test_preparation_retains_explicit_fixed_ad_graphic(native):  # noqa: F811
@@ -177,6 +283,52 @@ def test_preparation_retains_explicit_fixed_ad_graphic(native):  # noqa: F811
                         },
                     },
                     {"command": "object.opacity", "params": {"ids": ["$3.id"], "opacity": 0}},
+                    {
+                        "command": "frame.create",
+                        "params": {"spread": 0, "rect": [2, 2, 3, 3], "content": "unassigned"},
+                    },
+                    {
+                        "command": "object.rename",
+                        "params": {
+                            "id": "$6.id",
+                            "name": "designcraft:title-style:[Basic Paragraph]",
+                        },
+                    },
+                    {"command": "object.opacity", "params": {"ids": ["$6.id"], "opacity": 0}},
+                    {
+                        "command": "frame.create",
+                        "params": {"spread": 0, "rect": [3, 3, 4, 4], "content": "unassigned"},
+                    },
+                    {
+                        "command": "object.rename",
+                        "params": {"id": "$9.id", "name": "designcraft:article-top:130"},
+                    },
+                    {"command": "object.opacity", "params": {"ids": ["$9.id"], "opacity": 0}},
+                    {
+                        "command": "frame.create",
+                        "params": {
+                            "spread": 0,
+                            "rect": [500, 20, 550, 40],
+                            "content": "unassigned",
+                        },
+                    },
+                    {
+                        "command": "object.rename",
+                        "params": {"id": "$12.id", "name": "designcraft:fixed-region:logo"},
+                    },
+                    {"command": "object.opacity", "params": {"ids": ["$12.id"], "opacity": 0}},
+                    {
+                        "command": "frame.create",
+                        "params": {"spread": 0, "rect": [4, 4, 5, 5], "content": "unassigned"},
+                    },
+                    {
+                        "command": "object.rename",
+                        "params": {
+                            "id": "$15.id",
+                            "name": "designcraft:identity-format:ko-newspaper",
+                        },
+                    },
+                    {"command": "object.opacity", "params": {"ids": ["$15.id"], "opacity": 0}},
                 ]
             )
         )
@@ -203,6 +355,17 @@ def test_preparation_retains_explicit_fixed_ad_graphic(native):  # noqa: F811
             template["data"]["observations"]["source_analysis"]["body_paragraph_style"]
             == "[Basic Paragraph]"
         )
+        assert (
+            template["data"]["observations"]["source_analysis"]["title_paragraph_style"]
+            == "[Basic Paragraph]"
+        )
+        assert template["data"]["observations"]["source_analysis"]["article_top_pt"] == 130
+        assert (
+            template["data"]["observations"]["source_analysis"]["identity_format"] == "ko-newspaper"
+        )
+        assert template["data"]["observations"]["source_analysis"]["fixed_regions"] == [
+            [500, 20, 550, 40]
+        ]
         fixed = template["data"]["observations"]["source_analysis"]["fixed_ad_slots"]
         assert fixed
         switches = {key: key not in fixed for key in template["data"]["ad_slots"]}

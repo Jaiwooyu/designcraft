@@ -48,6 +48,7 @@ import {
   UploadModal,
 } from './forms';
 import { JobView } from './JobView';
+import { NasPhotoImport } from './NasPhotoImport';
 import { Dashboard } from './Dashboard';
 import { ArticlesView, JobCard, LibraryView, PolicyView } from './views';
 import { useTheme } from './theme';
@@ -117,6 +118,7 @@ export default function App() {
   const [mobile, setMobile] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const busyRef = useRef(false);
+  const lastNasActivity = useRef(0);
   const projectRef = useRef(project);
   projectRef.current = project;
   const connectedRef = useRef(connected);
@@ -156,6 +158,25 @@ export default function App() {
       window.removeEventListener('beforeunload', unload);
     };
   }, []);
+  useEffect(() => {
+    if (!connected || !project || !caps?.okinews_nas_configured) return;
+    const renewNas = (event: Event) => {
+      if (!event.isTrusted || document.hidden) return;
+      const time = Date.now();
+      if (time - lastNasActivity.current < 60_000) return;
+      lastNasActivity.current = time;
+      void api.send('/api/nas/session', undefined, 'PUT').catch(() => {
+        if (lastNasActivity.current === time) lastNasActivity.current = 0;
+      });
+    };
+    document.addEventListener('pointerdown', renewNas, true);
+    document.addEventListener('keydown', renewNas, true);
+    return () => {
+      document.removeEventListener('pointerdown', renewNas, true);
+      document.removeEventListener('keydown', renewNas, true);
+    };
+  }, [api, caps?.okinews_nas_configured, connected, project]);
+
   const navigate = (view: View, id?: string) => {
     window.location.hash = view === 'job' ? `/jobs/${id}` : `/${view}`;
     setMobile(false);
@@ -548,12 +569,32 @@ export default function App() {
                 )
               ) : route.view === 'articles' ? (
                 <ArticlesView
+                  key={project}
+                  project={connected ? project : ''}
                   articles={data.article}
                   create={() => open('article')}
                   importArticles={() => open('article-package')}
+                  nasImport={
+                    caps?.okinews_nas_configured && (
+                      <NasPhotoImport
+                        automatic
+                        project={project}
+                        busy={busy}
+                        run={run}
+                        openWorkspace={(id) => switchProject(id, 'articles')}
+                        leaveWorkspace={() => {
+                          switchProject(
+                            projects.find((item) => item.id !== project)?.id || '',
+                            'articles',
+                          );
+                          setRetry((value) => value + 1);
+                        }}
+                        canLeaveWorkspace={() => true}
+                      />
+                    )
+                  }
                   edit={(article) => setModal({ type: 'article', article })}
                   run={run}
-                  more={() => more('article')}
                 />
               ) : route.view === 'library' ? (
                 <LibraryView

@@ -11,6 +11,7 @@ import threading
 import time
 from collections import Counter
 from dataclasses import replace
+from datetime import date
 from pathlib import Path
 
 from .config import ROOT
@@ -27,21 +28,44 @@ def digest(path):
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
+def identity_display(snapshot):
+    request = snapshot["request"]
+    result = {
+        key: str(request.get(key, ""))
+        for key in ("issue", "printed_page", "section", "publication_date")
+    }
+    observations = snapshot["template"]["data"].get("observations", {}).get("source_analysis", {})
+    identity_format = observations.get("identity_format")
+    if identity_format in {"ko-newspaper", "ko-front"}:
+        try:
+            day = date.fromisoformat(result["publication_date"])
+        except ValueError:
+            pass
+        else:
+            weekday = "월화수목금토일"[day.weekday()]
+            result["publication_date"] = f"{day.year}년 {day.month}월 {day.day}일 {weekday}요일"
+        result["issue"] = ("제" if identity_format == "ko-front" else "") + result["issue"] + "호"
+    return result
+
+
 def placement_style(placement, template):
-    """Apply an explicitly curated template body style consistently across body frames."""
-    name = template.get("observations", {}).get("source_analysis", {}).get("body_paragraph_style")
-    if placement.field != "body" or not name:
+    """Apply explicitly curated template styles to their respective article fields."""
+    key = {"body": "body_paragraph_style", "title": "title_paragraph_style"}.get(placement.field)
+    name = template.get("observations", {}).get("source_analysis", {}).get(key) if key else None
+    if not name:
         return placement.style
-    return placement.style.model_copy(
-        update={
-            "paragraph_style": name,
-            "character_style": None,
-            "font_family": None,
-            "font_style": None,
-            "size": None,
-            "leading": None,
-        }
-    )
+    overrides = {
+        "paragraph_style": name,
+        "character_style": None,
+        "font_family": None,
+        "font_style": None,
+        "size": None,
+        "leading": None,
+        "korean_char_breaks": None,
+    }
+    if placement.field == "title":
+        overrides.update(tracking=None, alignment=None)
+    return placement.style.model_copy(update=overrides)
 
 
 def overset_details(reopened, stories, articles, managed):
@@ -505,9 +529,10 @@ class NativeEngine:
                 embed=True,
             )
             emit("object.fit", ids=[ref], mode=photo.fitting)
+        identity_values = identity_display(snapshot)
         for identity in plan.identity:
             text_frames(
-                str(snapshot["request"][identity.field]),
+                identity_values[identity.field],
                 [identity.rect],
                 identity.style,
                 identity.frame_options,

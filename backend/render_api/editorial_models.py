@@ -67,6 +67,7 @@ class Photo(Input):
 
 
 class ArticleInput(Input):
+    nas_issue: int | None = Field(default=None, ge=1, le=99999)
     title: str = Field(min_length=1, max_length=4096)
     subtitle: Text = ""
     body: str = Field(min_length=1, max_length=200_000)
@@ -355,6 +356,12 @@ class ResourceList(BaseModel):
     total: int
     limit: int
     offset: int
+
+
+class ArticleList(ResourceList):
+    items: list[Resource[ArticleInput]]
+    issues: list[int]
+    has_unassigned: bool
 
 
 class Event(BaseModel):

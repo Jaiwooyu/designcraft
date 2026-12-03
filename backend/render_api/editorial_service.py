@@ -3,6 +3,7 @@
 import hashlib
 import json
 import logging
+import math
 import mimetypes
 import shutil
 import threading
@@ -74,6 +75,25 @@ class EditorialService:
                 resource = self.store.decode(row)
                 data = resource["data"]
                 if data["status"] not in {"running", "cancelling"}:
+                    continue
+                attempts = data.get("attempts", [])
+                if (
+                    resource["kind"] == "edit-job"
+                    and data["status"] == "running"
+                    and attempts
+                    and attempts[-1].get("status") == "succeeded"
+                ):
+                    # The PDF already exists: only its automatic review/revision was interrupted.
+                    # Keep the completed attempt usable instead of relabelling it as a failure.
+                    data["status"] = "succeeded"
+                    data["error"] = None
+                    data["auto_review"] = {
+                        "status": "failed",
+                        "attempt": attempts[-1]["number"],
+                        "error": "서버 재시작으로 자동 검토가 중단됐습니다. "
+                        "생성된 PDF를 확인하거나 다시 수정해주세요.",
+                    }
+                    self.store.update(db, resource, data, event="automatic_review_interrupted")
                     continue
                 data["status"] = "failed"
                 data["error"] = "API restarted during execution; submit a new attempt explicitly"
@@ -237,6 +257,59 @@ class EditorialService:
             )
         if len({p.field for p in plan.identity}) != len(plan.identity):
             raise HTTPException(422, "Duplicate publication identity placement")
+        observations = (
+            snapshot["template"]["data"].get("observations", {}).get("source_analysis", {})
+        )
+        identity_format = observations.get("identity_format")
+        fields = {p.field for p in plan.identity}
+        if identity_format == "ko-newspaper" and fields != {
+            "issue",
+            "printed_page",
+            "section",
+            "publication_date",
+        }:
+            raise HTTPException(422, "발행일, 호수, 면수와 면명을 모두 배치해주세요.")
+        if identity_format == "ko-front" and fields != {"issue", "publication_date"}:
+            raise HTTPException(422, "1면 머리말에는 발행일과 호수만 배치해주세요.")
+        top = observations.get("article_top_pt")
+        if (
+            isinstance(top, (int, float))
+            and not isinstance(top, bool)
+            and (
+                any(frame.y < top for placement in plan.text for frame in placement.frames)
+                or any(photo.rect.y < top for photo in plan.photos)
+            )
+        ):
+            raise HTTPException(422, f"기사와 사진은 머리말 아래 y={top:g}pt부터 배치해주세요.")
+        regions = observations.get("fixed_regions", [])
+        if not isinstance(regions, list) or len(regions) > 32:
+            raise HTTPException(422, "템플릿의 고정 영역 정보가 올바르지 않습니다.")
+        rectangles = (
+            [frame.bounds() for placement in plan.text for frame in placement.frames]
+            + [photo.rect.bounds() for photo in plan.photos]
+            + [identity.rect.bounds() for identity in plan.identity]
+            + [separator.rect.bounds() for separator in plan.separators]
+        )
+        for region in regions:
+            if (
+                not isinstance(region, list)
+                or len(region) != 4
+                or any(
+                    not isinstance(value, (int, float))
+                    or isinstance(value, bool)
+                    or not math.isfinite(value)
+                    for value in region
+                )
+            ):
+                raise HTTPException(422, "템플릿의 고정 영역 정보가 올바르지 않습니다.")
+            if any(
+                min(bounds[2], region[2]) > max(bounds[0], region[0])
+                and min(bounds[3], region[3]) > max(bounds[1], region[1])
+                for bounds in rectangles
+            ):
+                raise HTTPException(
+                    422, "배치가 템플릿의 고정 영역과 겹칩니다. 해당 공간을 비워주세요."
+                )
 
     def submit_plan(self, db, resource, plan, *, origin="manual"):
         data = resource["data"]

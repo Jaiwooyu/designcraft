@@ -4,9 +4,10 @@ import threading
 from dataclasses import replace
 from uuid import uuid4
 
-from .editorial_engine import NativeEngine
+from .editorial_engine import NativeEngine, identity_display
 from .editorial_models import Plan
 from .model_provider import ProviderError
+from .photo_geometry import photo_geometry
 
 
 def provider_context(service, resource, *, attempt=None):
@@ -80,9 +81,27 @@ def provider_context(service, resource, *, attempt=None):
             )
     previous = data["attempts"][base - 1] if base else None
     qa = (previous or {}).get("qa") or {}
+    photos = []
+    assets = snapshot.get("assets", {})
+    measured = 0
+    for decision in snapshot["request"].get("photos", []):
+        for asset_id in decision.get("asset_ids", []):
+            if measured >= 128:
+                break
+            measured += 1
+            asset = assets.get(asset_id)
+            if not asset:
+                continue
+            try:
+                dimensions = photo_geometry(service.asset_path(asset))
+            except (OSError, ValueError, RuntimeError) as error:
+                raise ProviderError("선택한 사진의 파일을 읽지 못했습니다.") from error
+            if dimensions:
+                photos.append({"asset_id": asset_id, **dimensions})
     return {
         "job": {"id": resource["id"], "version": resource["version"]},
         "request": snapshot["request"],
+        "identity_display": identity_display(snapshot),
         "articles": [{"id": article["id"], **article["data"]} for article in snapshot["articles"]],
         "template": {
             key: template[key] for key in ("page_index", "guide", "observations", "ad_slots")
@@ -95,6 +114,7 @@ def provider_context(service, resource, *, attempt=None):
                 if key in page
             },
             "objects": items,
+            "photo_assets": photos,
             "bounds_format": "[left, top, right, bottom] in spread points",
         },
         "typography": typography,

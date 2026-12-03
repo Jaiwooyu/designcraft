@@ -1,5 +1,31 @@
 # IDML renderer roadmap
 
+- 2026-12-02: automatic visual review no longer reports completion while non-overflow
+  preflight errors remain; the PDF is retained with a technical-review message.
+
+- 2026-12-02: curated front-page headers can use date and issue without adding an inner-page
+  section label or page number; masthead and article-area constraints remain independently set.
+
+- 2026-12-02: curated templates can request Korean newspaper date and issue formatting; the
+  planner receives the actual display strings before placing publication identity.
+
+- 2026-12-02: curated fixed-region markers protect existing artwork, including masthead logos,
+  against identity and article placement collisions. Template body styles also retain their
+  Korean line-breaking setting during AI-generated placement.
+
+- 2026-12-02: unstructured article imports recognize a strongly signalled title, hyphenated leads,
+  byline and unambiguous single-photo caption; ambiguous manuscripts retain the original text.
+  The import worker tolerates unsupported OS resource limits while retaining portable bounds.
+
+- 2026-12-02: a restart during automatic review preserves a completed PDF attempt and reports
+  the interrupted review separately; attempts still rendering continue to be marked interrupted.
+
+- 2026-12-02: curated templates may select a title style and protect the header by defining the
+  article area's top edge. Invalid article/photo placements are rejected with actionable feedback.
+
+- 2026-12-02: expose bounded JPEG/PNG photo dimensions and aspect ratios to the layout planner,
+  including standard JPEG EXIF orientation, so proportional fitting can use the frame effectively.
+
 - 2026-12-02: reconciled the React frontend with Figma v2.1: compact workspace, shared controls,
   responsive dialogs and preview/review panels, and Toss-referenced Light/Dark color tokens.
   Theme selection persists without resetting forms; existing API and acceptance checks remain.

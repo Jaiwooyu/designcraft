@@ -195,6 +195,10 @@ photo_placement_issues, repair the listed article_id and asset_id pairs and chec
 Keep each article's headline, body, selected photos and captions together as a readable unit.
 Do not place a photo or caption in a different article's region or across a separator from its
 own headline and body. Distribute whole articles across the available page before filling frames.
+Use geometry.photo_assets for each selected photo's measured orientation and aspect ratio.
+When using fitProportionally, choose a frame ratio close to the photo ratio to avoid leaving
+most of the frame empty; allow extra height for a useful image size. If dimensions are missing,
+do not assume an aspect ratio. Avoid cropping important subjects when filling a frame.
 All frames of one field belong in a single placement, ordered for reading. If validation_feedback
 is present, correct the reported errors and return a complete plan, not just the changed fields.
 Respect page bounds, locked/fixed objects, explicitly reserved ad rectangles, and source typography.
@@ -206,6 +210,15 @@ style, null size/leading retain the legacy 11/14-point defaults. Do not invent s
 When template.observations.source_analysis.body_paragraph_style is present, every body must
 use that paragraph style with no character style or font, size or leading overrides. The
 renderer enforces this curated template setting; calculate body capacity accordingly.
+Apply the same rule to titles when title_paragraph_style is present. When article_top_pt is
+present, place every article text frame and photo at or below that y coordinate; publication
+identity fields may occupy the header above it.
+No text, photo, identity or separator may overlap the fixed_regions listed in the template's
+source_analysis observations.
+Size publication-identity frames for the exact strings in identity_display; the renderer uses
+those strings, which can be longer than the raw request's date or issue number.
+For identity_format ko-front place only issue and publication_date; for ko-newspaper place
+issue, printed_page, section and publication_date.
 Use frame_options for native columns, gutter, inset, first baseline and column balancing.
 Separate threaded frames and multiple columns within a frame are both supported. Choose from
 the current template's measured column geometry and the article's complete length, not equal
@@ -217,6 +230,9 @@ When overset_details names source fields and frame bounds, use them to repair th
 article fields; empty or multiple source matches mean the mapping is uncertain. A
 fixed_or_unmanaged story is not an editable article frame: do not move unrelated articles
 to address it, and ask for template review when the fixed content itself needs repair.
+Budget the full page together: if one article needs more room, verify that neighbouring
+articles retain enough body capacity rather than moving overflow from one story to another.
+Reconsider photo size and local spacing before sacrificing the required typeface or source text.
 When visual_review is present, use its image-backed findings and revision_instructions to repair
 the complete current plan. Retain the article/photo checklist, user policy and publication identity.
 Never shorten source copy or invent global rules to make a page fit. A review does not authorize

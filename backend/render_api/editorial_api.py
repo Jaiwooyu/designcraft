@@ -7,6 +7,7 @@ import shutil
 import stat
 from pathlib import Path
 from tempfile import TemporaryFile
+from threading import Lock
 from typing import Annotated, Literal
 from uuid import UUID, uuid4
 
@@ -35,6 +36,7 @@ from .editorial_models import (
     AnalysisInput,
     Answers,
     ArticleInput,
+    ArticleList,
     ArticleUpdate,
     AssetData,
     ClarificationRequest,
@@ -60,6 +62,7 @@ from .editorial_models import (
 from .editorial_service import ACTIVE, EditorialService, payload, photo_placement_issues
 from .editorial_store import request_nas_project
 from .model_provider import ProviderError, ProviderOutputError, ProviderPlanner
+from .nas_article_import import NasImportResult, import_recent_issues
 from .page_preparation import enqueue
 from .photo_nas import (
     MAX_SUBFOLDER_LENGTH,
@@ -96,6 +99,7 @@ class SharedSource(BaseModel):
 def editorial_router(service: EditorialService, site_access):
     store = service.store
     nas_sessions = NasSessions()
+    nas_import = Lock()
 
     async def scope_workspace(request: Request):
         project = nas_sessions.project(request.cookies.get(NAS_COOKIE))
@@ -117,17 +121,18 @@ def editorial_router(service: EditorialService, site_access):
     router = APIRouter(prefix="/api", tags=["editorial"], dependencies=[Depends(scope_workspace)])
     register_article_import(router, service)
 
-    def project_nas(project_id, request, folder, subfolder):
+    def project_nas(project_id, request, folder=None, subfolder="", *, timeout=45):
         connection = nas_sessions.get(project_id.hex, request.cookies.get(NAS_COOKIE))
         if connection is None or request_nas_project.get() != project_id.hex:
             raise HTTPException(403, "내 NAS 작업공간에 연결하거나 다시 로그인해주세요.")
         with store.transaction() as db:
             store.get(db, project_id, "project")
         try:
-            issue_path(folder, subfolder)
+            if folder is not None:
+                issue_path(folder, subfolder)
         except NasError as error:
             raise HTTPException(422, str(error)) from None
-        return PhotoNas(connection=connection)
+        return PhotoNas(connection=connection, timeout=timeout)
 
     @router.get("/model-connection", response_model=ModelConnectionState)
     def model_connection(response: Response):
@@ -451,6 +456,18 @@ def editorial_router(service: EditorialService, site_access):
         finally:
             source.close()
 
+    def set_nas_cookie(response, token):
+        response.set_cookie(
+            NAS_COOKIE,
+            token,
+            max_age=NAS_SESSION_SECONDS,
+            path="/api",
+            secure=True,
+            httponly=True,
+            samesite="strict",
+        )
+        response.headers["Cache-Control"] = "no-store"
+
     @router.get("/nas/session", response_model=NasSessionState)
     def nas_session(response: Response):
         response.headers["Cache-Control"] = "no-store"
@@ -485,17 +502,18 @@ def editorial_router(service: EditorialService, site_access):
             raise
         if previous is not None and previous.sid != connection.sid:
             nas.logout(previous)
-        response.set_cookie(
-            NAS_COOKIE,
-            token,
-            max_age=NAS_SESSION_SECONDS,
-            path="/api",
-            secure=True,
-            httponly=True,
-            samesite="strict",
-        )
-        response.headers["Cache-Control"] = "no-store"
+        set_nas_cookie(response, token)
         return {"project_id": project_id}
+
+    @router.put("/nas/session", response_model=NasSessionState)
+    def renew_nas(request: Request, response: Response):
+        project = request_nas_project.get()
+        token = request.cookies.get(NAS_COOKIE)
+        if project is not None and nas_sessions.renew(project, token):
+            set_nas_cookie(response, token)
+            return {"project_id": project}
+        response.headers["Cache-Control"] = "no-store"
+        return {"project_id": None}
 
     @router.delete("/nas/session", response_model=NasSessionState)
     def disconnect_nas(request: Request, response: Response):
@@ -505,6 +523,18 @@ def editorial_router(service: EditorialService, site_access):
         response.delete_cookie(NAS_COOKIE, path="/api", secure=True)
         response.headers["Cache-Control"] = "no-store"
         return {"project_id": None}
+
+    @router.post("/projects/{project_id}/imports/nas/articles", response_model=NasImportResult)
+    def import_nas_articles(project_id: UUID, request: Request):
+        nas = project_nas(project_id, request, timeout=240)
+        if not nas_import.acquire(blocking=False):
+            raise HTTPException(409, "NAS 자동 연동이 진행 중입니다. 잠시 후 다시 시도해주세요.")
+        try:
+            return import_recent_issues(service, project_id, nas)
+        except NasError as error:
+            raise HTTPException(502, str(error)) from None
+        finally:
+            nas_import.release()
 
     @router.get("/projects/{project_id}/imports/nas/photos")
     def nas_photos(
@@ -562,6 +592,19 @@ def editorial_router(service: EditorialService, site_access):
         if not path.is_file() or digest(path) != data.get("download_sha256", data["sha256"]):
             raise HTTPException(409, "Original uploaded asset is missing or changed")
         return FileResponse(path, filename=data["original_name"])
+
+    @router.get("/projects/{project_id}/articles", response_model=ArticleList)
+    def list_articles(
+        project_id: UUID,
+        q: Annotated[str, Query(max_length=256)] = "",
+        issue: Annotated[str | None, Query(pattern=r"^(?:[1-9][0-9]{0,4}|unassigned)$")] = None,
+        sort: Literal["registered", "issue-desc", "issue-asc"] = "registered",
+        limit: Annotated[int, Query(ge=1, le=100)] = 20,
+        offset: Annotated[int, Query(ge=0, le=10000)] = 0,
+    ):
+        with store.transaction() as db:
+            store.get(db, project_id, "project")
+            return store.list_articles(db, project_id, q.strip(), issue, sort, limit, offset)
 
     @router.post(
         "/projects/{project_id}/articles", response_model=Resource[ArticleInput], status_code=201
@@ -1140,6 +1183,9 @@ def editorial_router(service: EditorialService, site_access):
             ):
                 raise HTTPException(409, "Resource is referenced by another resource or snapshot")
             db.execute("DELETE FROM resources WHERE id=?", (resource["id"],))
+            if resource["kind"] == "article":
+                db.execute("DELETE FROM nas_article_sources WHERE article=?", (resource["id"],))
+                db.execute("DELETE FROM nas_article_photos WHERE article=?", (resource["id"],))
             if resource["kind"] == "project":
                 db.execute("DELETE FROM nas_projects WHERE project=?", (resource["id"],))
             if resource["kind"] == "asset":
