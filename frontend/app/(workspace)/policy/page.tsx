@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Plus, ShieldCheck, Trash2 } from 'lucide-react';
+import { Plus, Trash2 } from 'lucide-react';
 import { type Policy, type Run } from '@/types/editorial';
 import { Field } from '@/components/ui/Field';
 import { FormError } from '@/components/ui/FormError';
@@ -53,14 +53,6 @@ export default function PolicyPage({
         <div>
           <h1>편집 규칙</h1>
         </div>
-        <span className="policy-origin">
-          <ShieldCheck size={16} />
-          {policy.data.origin === 'user_authored_file'
-            ? '사용자 규칙 파일'
-            : policy.version
-              ? `프로젝트 정책 v${policy.version}`
-              : '정책 미등록'}
-        </span>
       </div>
       <form
         className="policy-layout"
@@ -132,7 +124,7 @@ export default function PolicyPage({
               </Field>
               <Field label="승인한 예외">
                 <textarea
-                  rows={3}
+                  rows={1}
                   value={p.text}
                   onChange={(e) =>
                     setExceptions((prev) =>

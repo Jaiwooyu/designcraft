@@ -160,9 +160,7 @@ export function ArticleEditor({
         />
         <p className="character-count">{value.body.length.toLocaleString()}자</p>
         <div className="field-heading">
-          <span>
-            관련 사진 <small>{selected.length}개 연결</small>
-          </span>
+          <span>관련 사진</span>
           <label className="text-upload">
             <Plus size={14} />
             사진 업로드
@@ -211,10 +209,10 @@ export function ArticleEditor({
           />
         ) : null}
 
-        {!photos.length && (
+        {!selected.length && (
           <div className="photo-empty">
             <FileText size={28} strokeWidth={1.4} />
-            <p>연결된 사진이 없습니다.</p>
+            <p>이 원고에 연결된 사진이 없습니다.</p>
           </div>
         )}
         <div className="photo-picker">

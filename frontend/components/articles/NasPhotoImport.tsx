@@ -4,6 +4,7 @@ import { type Asset, type NasImportResult, type Run } from '@/types/editorial';
 import { Field } from '@/components/ui/Field';
 import { FormError } from '@/components/ui/FormError';
 import { useApi } from '@/hooks/useApi';
+import './NasPhotoImport.css';
 
 type PhotoPage = { names: string[]; folders: string[]; next_offset: number | null };
 
@@ -179,26 +180,71 @@ export function NasPhotoImport({
   const parts = listing?.subfolder ? listing.subfolder.split('/') : [];
   const disabled = busy || loading || checking;
 
-  if (automatic && connected) {
+  if (automatic) {
     const issues = result?.project === project ? result.value.issues : undefined;
     return (
-      <section className="info-box" aria-label="옥천신문 NAS">
-        <button
-          type="button"
-          className="btn button"
-          disabled={disabled || syncing}
-          onClick={() => void importRecentIssues()}
-        >
-          {syncing ? 'NAS에서 최근 호수를 가져오는 중…' : 'NAS 자동 연동'}
-        </button>{' '}
-        <button
-          type="button"
-          className="btn button small"
-          disabled={disabled || syncing}
-          onClick={() => void disconnect()}
-        >
-          NAS 연결 끊기
-        </button>
+      <section className="nas-settings" aria-labelledby="nas-settings-title">
+        <div className="nas-settings-heading">
+          <h2 id="nas-settings-title">NAS 자동 연동</h2>
+          <span className={connected ? 'nas-settings-connected' : ''} role="status">
+            {checking ? '확인 중…' : connected ? '연결됨' : '미연결'}
+          </span>
+        </div>
+        {!checking &&
+          !connected &&
+          (workspace ? (
+            <button
+              type="button"
+              className="button primary"
+              disabled={disabled}
+              onClick={() => openWorkspace?.(workspace)}
+            >
+              내 NAS 작업공간 열기
+            </button>
+          ) : (
+            <fieldset className="nas-settings-credentials" disabled={disabled}>
+              <Field label="NAS 아이디">
+                <input ref={account} maxLength={255} autoComplete="off" />
+              </Field>
+              <Field label="NAS 비밀번호">
+                <input
+                  ref={password}
+                  type="password"
+                  maxLength={1024}
+                  autoComplete="off"
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+                      event.preventDefault();
+                      if (!disabled) void connect();
+                    }
+                  }}
+                />
+              </Field>
+              <button type="button" className="button primary" onClick={() => void connect()}>
+                {loading ? '연결 중…' : 'NAS 연결'}
+              </button>
+            </fieldset>
+          ))}
+        {connected && (
+          <div className="nas-settings-actions">
+            <button
+              type="button"
+              className="button primary"
+              disabled={disabled || syncing}
+              onClick={() => void importRecentIssues()}
+            >
+              {syncing ? 'NAS에서 최근 호수를 가져오는 중…' : 'NAS 자동 연동'}
+            </button>
+            <button
+              type="button"
+              className="button"
+              disabled={disabled || syncing}
+              onClick={() => void disconnect()}
+            >
+              NAS 연결 끊기
+            </button>
+          </div>
+        )}
         {issues && (
           <div role="status">
             {issues.length === 0 ? (
@@ -229,6 +275,18 @@ export function NasPhotoImport({
         )}
         <FormError message={error} />
       </section>
+    );
+  }
+
+  if (!checking && !workspace) {
+    return (
+      <div className="nas-connection-notice">
+        {error ? (
+          <FormError message={error} />
+        ) : (
+          <p>NAS가 연결되지 않았습니다. 프로필에서 연결해 주세요.</p>
+        )}
+      </div>
     );
   }
 

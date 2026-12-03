@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Image, Plus, Search, Trash2, Upload } from 'lucide-react';
+import { Plus, Search, Trash2, Upload } from 'lucide-react';
 import {
   type Article,
   type ArticleList,
@@ -160,14 +160,9 @@ export default function ArticlesPage({
               <div className="article-meta">
                 {a.data.nas_issue && <span>{a.data.nas_issue}호</span>}
                 <span>{a.data.reporter || '기자명 미입력'}</span>
-                <span>{a.data.body.length.toLocaleString()}자</span>
-                <span>
-                  <Image size={14} />
-                  {a.data.photos?.length || 0}
-                </span>
               </div>
               <button className="article-edit" onClick={() => edit(a)}>
-                원고 확인 / 수정
+                더보기
               </button>
             </article>
           ))}

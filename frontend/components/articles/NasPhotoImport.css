@@ -1,0 +1,95 @@
+.nas-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  width: 100%;
+  max-width: 680px;
+  padding: 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.nas-settings-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.nas-settings-heading h2 {
+  margin: 0;
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+}
+
+.nas-settings-heading > span {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.nas-settings-heading > .nas-settings-connected {
+  color: var(--accent-light);
+}
+
+.nas-settings-credentials {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.nas-settings-credentials .field {
+  min-width: 0;
+  margin: 0;
+}
+
+.nas-settings-credentials > .button {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+
+.nas-settings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.nas-settings > .button {
+  align-self: flex-start;
+}
+
+.nas-settings [role='status'] ul {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.nas-connection-notice {
+  margin: 16px 0;
+  color: var(--label);
+  font-size: 12px;
+  line-height: 20px;
+}
+
+.nas-connection-notice p {
+  margin: 0;
+}
+
+@media (max-width: 640px) {
+  .nas-settings {
+    padding: 20px;
+  }
+
+  .nas-settings-credentials {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .nas-settings-credentials > .button,
+  .nas-settings-actions > .button {
+    width: 100%;
+  }
+}

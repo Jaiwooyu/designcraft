@@ -21,8 +21,10 @@
   margin-bottom: 0;
 }
 
-.policy-layout .exception-row > .field > input {
-  height: 100%;
+.policy-layout .exception-row > .field > input,
+.policy-layout .exception-row > .field > textarea {
+  height: 42px;
+  min-height: 42px;
 }
 
 .policy-layout .exception-row > .icon-button {

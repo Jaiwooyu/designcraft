@@ -18,7 +18,7 @@ for (const width of [1440, 390]) {
     await page.getByRole('button', { name: '프로필', exact: true }).click();
     await expect(page).toHaveURL(/#\/profile$/);
     await expect(page.getByRole('heading', { name: '프로필', exact: true })).toBeVisible();
-    await page.locator('summary').filter({ hasText: 'NAS 자동 연동' }).click();
+    await expect(page.getByRole('heading', { name: 'NAS 자동 연동', exact: true })).toBeVisible();
     await page.getByLabel('NAS 아이디', { exact: true }).fill('synthetic-user');
     await page.getByLabel('NAS 비밀번호', { exact: true }).fill('synthetic-password');
     await page.getByRole('button', { name: 'NAS 연결', exact: true }).click();
@@ -38,7 +38,7 @@ for (const width of [1440, 390]) {
     await page.getByRole('button', { name: 'NAS 연결 끊기', exact: true }).click();
     await expect(page).toHaveURL(/#\/profile$/);
     await expect(page.getByRole('heading', { name: '프로필', exact: true })).toBeVisible();
-    await expect(page.locator('summary').filter({ hasText: 'NAS 자동 연동' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'NAS 연결', exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'NAS 연결 끊기', exact: true })).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,
