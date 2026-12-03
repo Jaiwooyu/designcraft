@@ -159,7 +159,7 @@ export default function ArticlesPage({
               </button>
               <div className="article-meta">
                 {a.data.nas_issue && <span>{a.data.nas_issue}호</span>}
-                <span>{a.data.reporter || '기자명 미입력'}</span>
+                {a.data.reporter?.trim() && <span>{a.data.reporter}</span>}
               </div>
               <button className="article-edit" onClick={() => edit(a)}>
                 더보기

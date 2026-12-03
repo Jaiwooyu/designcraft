@@ -394,23 +394,23 @@ h4 {
   min-height: 124px;
 }
 .job-card h3 {
-  font-size: 16px;
-  line-height: 24px;
+  font-size: 18px;
+  line-height: 26px;
   font-weight: 500;
   margin: 0;
   letter-spacing: 0;
 }
 .job-card p {
-  font-size: 12px;
-  line-height: 18px;
+  font-size: 13px;
+  line-height: 20px;
   margin-top: 10px;
 }
 .job-card-foot {
   padding-top: 4px;
   border: 0;
   color: var(--ink);
-  font-size: 13px;
-  line-height: 21px;
+  font-size: 14px;
+  line-height: 22px;
 }
 .page-miniature {
   display: grid;

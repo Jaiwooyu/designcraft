@@ -50,6 +50,8 @@ select optgroup {
   background-position: right 0 center;
   background-size: 14px 14px;
   line-height: 18px;
+  text-align: start;
+  text-align-last: start;
 }
 
 /* Browsers with a styleable native picker also share the menu surface. */
@@ -60,6 +62,10 @@ select optgroup {
   }
 
   select::picker-icon {
+    display: none;
+  }
+
+  select option::checkmark {
     display: none;
   }
 
@@ -78,6 +84,7 @@ select optgroup {
   select option {
     display: flex;
     align-items: center;
+    justify-content: flex-start;
     gap: 8px;
     min-height: 36px;
     padding: 8px 10px;
@@ -86,6 +93,8 @@ select optgroup {
     font-weight: 400;
     line-height: 20px;
     white-space: normal;
+    text-align: start;
+    text-indent: 0;
     overflow-wrap: anywhere;
   }
 

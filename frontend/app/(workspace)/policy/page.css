@@ -31,6 +31,15 @@
   min-height: 42px;
 }
 
+:root[data-theme='light'] .policy-layout .exception-row > .field > :is(input, textarea) {
+  background: var(--surface);
+  border-color: var(--line-strong);
+}
+
+:root[data-theme='light'] .policy-layout .exception-row > .field > :is(input, textarea):focus {
+  border-color: var(--accent);
+}
+
 .policy-layout .exception-row > .icon-button {
   grid-column: 3;
   grid-row: 1 / span 2;

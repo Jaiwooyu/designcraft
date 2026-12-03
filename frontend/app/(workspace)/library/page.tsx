@@ -12,6 +12,14 @@ const assetLabels: Record<string, string> = {
   template: '템플릿 IDML',
 };
 
+const assetFilters = [
+  ['all', '모든 자료'],
+  ['pages', '지면'],
+  ['photo', '사진'],
+  ['reference', 'PDF'],
+  ['font', '폰트'],
+] as const;
+
 export default function LibraryPage({
   assets,
   upload,
@@ -27,7 +35,13 @@ export default function LibraryPage({
 }) {
   const api = useApi();
   const [filter, setFilter] = useState('all');
-  const shown = assets.items.filter((a) => filter === 'all' || a.data.type === filter);
+  const shown = assets.items.filter((asset) =>
+    filter === 'all'
+      ? true
+      : filter === 'pages'
+        ? ['source', 'template'].includes(asset.data.type)
+        : asset.data.type === filter,
+  );
   return (
     <>
       <div className="page-heading">
@@ -44,19 +58,13 @@ export default function LibraryPage({
           </button>
         </div>
       </div>
-      <div className="tabs">
-        <button type="button" className="active">
-          자료 <span>{assets.total}</span>
-        </button>
-      </div>
       <div className="list-toolbar">
         <select
           aria-label="자료 종류 필터"
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
         >
-          <option value="all">모든 자료</option>
-          {Object.entries(assetTypes).map(([key, label]) => (
+          {assetFilters.map(([key, label]) => (
             <option key={key} value={key}>
               {label}
             </option>

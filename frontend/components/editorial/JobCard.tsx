@@ -1,4 +1,3 @@
-import { FileText } from 'lucide-react';
 import { dateLabel } from '@/lib/api/client';
 import { type Job } from '@/types/editorial';
 import { useBlob } from '@/hooks/useBlob';
@@ -15,9 +14,6 @@ export function JobCard({ job, open }: { job: Job; open: () => void }) {
   return (
     <button className="job-card card" onClick={open}>
       <div className="job-card-top">
-        <span className="paper-icon">
-          <FileText size={19} />
-        </span>
         <JobStatusBadge status={job.data.status} />
       </div>
       <div className="job-card-body">
@@ -27,9 +23,11 @@ export function JobCard({ job, open }: { job: Job; open: () => void }) {
           </h3>
           <p>{identity.publication_date || dateLabel(job.updated_at)}</p>
         </div>
-        <div className={`page-miniature ${url ? 'has-preview' : ''}`} aria-hidden="true">
-          {url ? <img src={url} alt="" /> : <FileText size={28} strokeWidth={1.3} />}
-        </div>
+        {url && (
+          <div className="page-miniature has-preview" aria-hidden="true">
+            <img src={url} alt="" />
+          </div>
+        )}
       </div>
       <div className="job-card-foot">
         <span>작업 열기</span>
